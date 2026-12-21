@@ -15,17 +15,24 @@ const MAX_ROOMS = 300;
 const ROOM_TTL_MS = 6 * 3600 * 1000;
 const rooms = new Map();
 
-// профили и баллы: Postgres по DATABASE_URL, иначе временная база в памяти
-let store;
-try { store = await openStore(process.env.DATABASE_URL); }
-catch (e) { console.error('База недоступна, работаю с временной базой в памяти:', e.message); store = await openStore(null); }
-if (store.kind === 'memory') console.warn('DATABASE_URL не задан: профили и баллы живут до перезапуска');
+// профили и баллы: Postgres по DATABASE_URL, иначе временная база в памяти.
+// База поднимается фоном: порт открываем сразу, иначе слабый сервер Render не дождётся запуска.
+// Без базы и без входа через Twitch база не нужна вовсе: баллы получают только вошедшие
+const env = process.env;
+const needStore = !!env.DATABASE_URL || !!(env.TWITCH_CLIENT_ID && env.TWITCH_CLIENT_SECRET) || env.SQ_DEV_LOGIN === '1';
+const storeReady = !needStore ? Promise.resolve(null) : openStore(env.DATABASE_URL)
+  .catch(e => { console.error('База недоступна, работаю с временной базой в памяти:', e.message); return openStore(null); })
+  .then(s => { console.log(s.kind === 'memory' ? 'База: временная в памяти, профили и баллы живут до перезапуска' : 'База: Postgres подключён'); return s; })
+  .catch(e => { console.error('База не поднялась:', e.message); return null; });
+// любой вызов store.* ждёт, пока база поднимется
+const store = new Proxy({}, { get: (_, k) => async (...a) => { const s = await storeReady; if (!s) throw new Error('база не настроена'); return s[k](...a); } });
 const auth = makeAuth(store);
 
 // рейтинг и публичные профили. Рейтинг кэшируем на минуту, чтобы не дёргать базу на каждый заход
 const topCache = new Map();
 async function api(req, res, url) {
   const json = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
+  if (!needStore) return url.pathname === '/api/top' ? json(200, { p: 'month', acc: false, rows: [], me: null }) : json(404, { error: 'профили выключены' });
   if (url.pathname === '/api/top') {
     const p = ['month', 'half', 'year'].includes(url.searchParams.get('p')) ? url.searchParams.get('p') : 'month';
     let c = topCache.get(p);
@@ -37,7 +44,7 @@ async function api(req, res, url) {
   const prof = /^[a-z0-9_]{1,25}$/.test(login) ? await store.publicProfile(login) : null;
   return prof ? json(200, prof) : json(404, { error: 'нет такого зрителя' });
 }
-setStore(store, auth.on);
+setStore(needStore ? store : null, auth.on);
 console.log(auth.on ? 'Вход через Twitch включён' : 'Вход через Twitch выключен: нет TWITCH_CLIENT_ID и TWITCH_CLIENT_SECRET');
 
 // ---------- страницы ----------
