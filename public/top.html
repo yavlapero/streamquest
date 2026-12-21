@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1d36">
+<title>Рейтинг зрителей · StreamQuest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<link rel="stylesheet" href="/sq.css">
+<link rel="icon" href="/favicon.svg">
+<style>
+body{background:var(--sea);color:#fff;color-scheme:dark}
+.wrap{max-width:640px;margin:auto;padding:16px 14px 48px;display:flex;flex-direction:column;gap:16px}
+.nav{display:flex;align-items:center;gap:18px;font-size:15px}
+.nav a{color:var(--mute);text-decoration:none;font-weight:600}
+.nav a.brand{color:#fff;font-weight:800;margin-right:auto}
+.nav a[aria-current]{color:var(--y)}
+.card{background:var(--card);border-radius:16px;padding:16px}
+.card h2{font-size:20px;margin-bottom:10px}
+.muted{color:var(--mute)}
+h1.disp{font-size:56px;line-height:.95}
+</style>
+<style>
+.tabs{display:flex;gap:6px;background:#0f2a4d;border-radius:12px;padding:4px}
+.tabs button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:var(--mute);font-weight:700;font-size:15px}
+.tabs button[aria-selected="true"]{background:var(--y);color:#111}
+.rows{list-style:none;margin:0;padding:0}
+.rows li a{display:flex;align-items:center;gap:12px;padding:10px 4px;color:#fff;text-decoration:none;border-radius:10px}
+.rows li+li a{border-top:1px solid #23466f}
+.rows li a:hover{background:#1a3a63}
+.rows .pl{width:34px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums;color:var(--mute);flex:none}
+.rows li:nth-child(-n+3) .pl{color:#111;background:var(--y);border-radius:8px;padding:4px 0}
+.rows .ava{width:36px;height:36px;font-size:16px}
+.rows .nm{flex:1;min-width:0}
+.rows .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rows .nm small{font-size:13px;color:var(--mute)}
+.rows .pt{font-size:26px;font-variant-numeric:tabular-nums}
+.mine{display:flex;align-items:center;gap:12px;border:2px solid var(--y)}
+.mine b.disp{font-size:34px;color:var(--y)}
+.mine p{flex:1;font-size:15px}
+.mine .tw{width:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav" aria-label="Разделы"><a class="brand" href="/">StreamQuest</a><a href="/top" aria-current="page">Рейтинг</a><a href="/me">Профиль</a></nav>
+  <header><h1 class="disp">Рейтинг зрителей</h1><p class="muted">Кто больше всех заработал баллов в турнирах у стримеров. Считается только заработанное, траты не отнимают место.</p></header>
+  <div class="tabs" role="tablist" aria-label="Период">
+    <button role="tab" id="t-month" aria-controls="list" data-p="month">Месяц</button>
+    <button role="tab" id="t-half" aria-controls="list" data-p="half">6 месяцев</button>
+    <button role="tab" id="t-year" aria-controls="list" data-p="year">Год</button>
+  </div>
+  <section class="card mine" id="mine" hidden></section>
+  <section class="card" id="list" role="tabpanel" aria-live="polite"><p class="muted">Загружаю…</p></section>
+</div>
+<script src="/sq.js"></script>
+<script>
+{
+const { $, el, avatar, pts, plural, twitchLink } = SQ;
+const NAMES = { month: 'за последние 30 дней', half: 'за последние 6 месяцев', year: 'за последний год' };
+let cur = new URLSearchParams(location.search).get('p');
+if (!NAMES[cur]) cur = 'month';
+const tabs = [...document.querySelectorAll('[role=tab]')];
+tabs.forEach(b => { b.onclick = () => go(b.dataset.p); });
+document.querySelector('.tabs').onkeydown = e => {
+  const i = tabs.findIndex(b => b.dataset.p === cur), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+  if (d) { const n = tabs[(i + d + tabs.length) % tabs.length]; go(n.dataset.p); n.focus(); }
+};
+function go(p) {
+  cur = p;
+  history.replaceState(null, '', p === 'month' ? '/top' : `/top?p=${p}`);
+  tabs.forEach(b => { const on = b.dataset.p === p; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+  $('list').setAttribute('aria-labelledby', 't-' + p);
+  fetch(`/api/top?p=${p}`, { cache: 'no-store' }).then(r => r.json()).then(render).catch(() => $('list').replaceChildren(el('p', 'muted', 'Не получилось загрузить рейтинг. Обнови страницу.')));
+}
+function render(d) {
+  if (d.p !== cur) return;
+  const mine = $('mine');
+  mine.hidden = !d.acc;
+  if (d.me?.place) mine.replaceChildren(el('b', 'disp', `#${d.me.place}`), el('p', '', `Ты, ${d.me.name}: ${pts(d.me.pts)} ${NAMES[d.p]}`));
+  else if (d.me) mine.replaceChildren(el('p', '', `${d.me.name}, ${NAMES[d.p]} у тебя пока нет баллов. Сыграй в турнире у стримера, и попадёшь в рейтинг.`));
+  else if (d.acc) mine.replaceChildren(el('p', '', 'Войди через Twitch, чтобы попасть в рейтинг.'), twitchLink('/top' + (d.p === 'month' ? '' : `?p=${d.p}`), 'Войти'));
+  if (!d.rows.length) return $('list').replaceChildren(el('p', 'muted', `${NAMES[d.p][0].toUpperCase() + NAMES[d.p].slice(1)} никто ещё не заработал баллов.`));
+  const ol = el('ol', 'rows');
+  ol.append(...d.rows.map((r, i) => {
+    const a = el('a'); a.href = `/u/${r.login}`;
+    const nm = el('span', 'nm'); nm.append(el('b', '', r.name), el('small', '', `${r.tours} ${plural(r.tours, 'турнир', 'турнира', 'турниров')}`));
+    a.append(el('span', 'pl', String(i + 1)), avatar(r.avatar, r.name), nm, el('b', 'pt disp', String(r.pts)));
+    a.setAttribute('aria-label', `${i + 1} место, ${r.name}, ${pts(r.pts)}`);
+    const li = el('li'); li.append(a); return li;
+  }));
+  $('list').replaceChildren(ol);
+}
+go(cur);
+}
+</script>
+</body>
+</html>

@@ -172,6 +172,19 @@ const want = P.play + P.win + P.champ + P.final + P.beat;
 console.log(`цепочка: чемпион +${gotC} (ждали ${want}), проигравший +${gotL} (ждали ${P.play}), статус чемпиона ${cw.you.st}`);
 if (cw.you.st !== 'won' || gotC !== want || gotL !== P.play) fail('цепочка баллов посчитана неверно');
 
+// рейтинг и публичный профиль
+const champLogin = champ === 'V' ? 'vlad' : 'mira', champCookie = champ === 'V' ? vS : mS;
+const top = await (await fetch(`${B}/api/top?p=month`, { headers: { Cookie: champCookie } })).json();
+console.log('рейтинг за месяц:', top.rows.map(r => `${r.name} ${r.pts}`).join(', '), '| я:', JSON.stringify(top.me));
+if (top.rows[0].login !== champLogin || top.me.place !== 1 || top.rows.some((r, i) => i && r.pts > top.rows[i - 1].pts)) fail('рейтинг неверный');
+if ((await (await fetch(`${B}/api/top?p=evil`)).json()).p !== 'month') fail('неизвестный период не сброшен на месяц');
+if ((await (await fetch(`${B}/api/top?p=year`)).json()).rows.length !== top.rows.length) fail('годовой рейтинг не совпал с месячным в первый день');
+const pub = await (await fetch(`${B}/api/u/${champLogin}`)).json();
+console.log('публичный профиль:', JSON.stringify(pub.stats), JSON.stringify(pub.periods));
+if (pub.stats.beat !== 1 || pub.stats.champs < 1 || pub.periods.month.place !== 1 || pub.user.id !== undefined) fail('публичный профиль неверный');
+for (const bad of ['nobody', '..%2Fetc', 'a'.repeat(30)]) if ((await fetch(`${B}/api/u/${bad}`)).status !== 404) fail('несуществующий профиль не 404: ' + bad);
+for (const pg of ['/top', '/top?p=half', `/u/${champLogin}`, '/me']) if ((await fetch(B + pg)).status !== 200) fail('страница не открылась: ' + pg);
+
 // дневной лимит: больше 300 за сутки не начисляется
 const { openStore, DAY_CAP } = await import('../store.js');
 const st = await openStore(null);

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1d36">
+<title>Профиль зрителя · StreamQuest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<link rel="stylesheet" href="/sq.css">
+<link rel="icon" href="/favicon.svg">
+<style>
+body{background:var(--sea);color:#fff;color-scheme:dark}
+.wrap{max-width:640px;margin:auto;padding:16px 14px 48px;display:flex;flex-direction:column;gap:16px}
+.nav{display:flex;align-items:center;gap:18px;font-size:15px}
+.nav a{color:var(--mute);text-decoration:none;font-weight:600}
+.nav a.brand{color:#fff;font-weight:800;margin-right:auto}
+.nav a[aria-current]{color:var(--y)}
+.card{background:var(--card);border-radius:16px;padding:16px}
+.card h2{font-size:20px;margin-bottom:10px}
+.muted{color:var(--mute)}
+h1.disp{font-size:56px;line-height:.95}
+</style>
+<style>
+.hero{display:flex;align-items:center;gap:14px}
+.hero .ava{width:72px;height:72px;font-size:30px}
+.hero h1{font-size:30px;line-height:1.1}
+.hero a{color:var(--y)}
+.per{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.per div{background:#0f2a4d;border-radius:12px;padding:12px}
+.per span{display:block;font-size:13px;color:var(--mute)}
+.per b{display:block;font-size:38px;line-height:1;margin:4px 0}
+.per small{font-size:13px;color:var(--y)}
+.facts{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.facts b{display:block;font-size:34px;line-height:1}
+.facts span{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav" aria-label="Разделы"><a class="brand" href="/">StreamQuest</a><a href="/top">Рейтинг</a><a href="/me">Профиль</a></nav>
+  <main id="main"><p class="muted">Загружаю профиль…</p></main>
+</div>
+<script src="/sq.js"></script>
+<script>
+{
+const { $, el, avatar, plural } = SQ;
+const login = location.pathname.split('/').pop();
+fetch(`/api/u/${login}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(render).catch(() => render(null));
+const card = (title, ...k) => { const c = el('section', 'card'); if (title) c.append(el('h2', '', title)); c.append(...k); return c; };
+function render(d) {
+  if (!d) { document.title = 'Не найдено · StreamQuest'; return $('main').replaceChildren(card('Такого зрителя нет', el('p', 'muted', 'Возможно, он ещё ни разу не входил через Twitch.'))); }
+  const u = d.user, s = d.stats;
+  document.title = `${u.name} · StreamQuest`;
+  const hero = el('section', 'card hero'), t = el('div');
+  t.append(el('h1', '', u.name));
+  const tw = el('a', '', `twitch.tv/${u.login}`); tw.href = `https://twitch.tv/${u.login}`; tw.rel = 'noopener'; tw.target = '_blank';
+  t.append(tw);
+  hero.append(avatar(u.avatar, u.name), t);
+  const per = el('div', 'per');
+  for (const [p, n] of [['month', 'Месяц'], ['half', '6 месяцев'], ['year', 'Год']]) {
+    const x = d.periods[p], b = el('div');
+    const link = el('a'); link.href = p === 'month' ? '/top' : `/top?p=${p}`; link.append(el('small', '', x.place ? `#${x.place} в рейтинге` : 'нет в рейтинге'));
+    b.append(el('span', '', n), el('b', 'disp', String(x.pts || 0)), link);
+    per.append(b);
+  }
+  const facts = el('div', 'facts');
+  for (const [v, a, b2, c] of [[s.tours, 'турнир', 'турнира', 'турниров'], [s.wins, 'победа в матче', 'победы в матчах', 'побед в матчах'], [s.champs, 'раз выиграл отбор', 'раза выиграл отбор', 'раз выиграл отбор'], [s.beat, 'раз обыграл стримера', 'раза обыграл стримера', 'раз обыграл стримера']]) {
+    const f = el('div'); f.append(el('b', 'disp', String(v)), el('span', '', plural(v, a, b2, c))); facts.append(f);
+  }
+  $('main').replaceChildren(hero, card('Баллы за период', per), card('Достижения', facts));
+}
+}
+</script>
+</body>
+</html>

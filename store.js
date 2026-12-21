@@ -34,6 +34,8 @@ create table if not exists ledger (
 );
 create index if not exists ledger_user on ledger (user_id, id desc);
 create index if not exists ledger_day on ledger (user_id, created_at);
+alter table ledger add column if not exists kind text;
+create index if not exists ledger_time on ledger (created_at);
 `;
 
 async function connect(url) {
@@ -59,6 +61,7 @@ async function connect(url) {
 }
 
 export const DAY_CAP = 300; // баллов в сутки на одного зрителя
+export const PERIODS = { month: '30 days', half: '182 days', year: '365 days' }; // вкладки рейтинга
 
 export async function openStore(url) {
   const db = await connect(url);
@@ -84,7 +87,7 @@ export async function openStore(url) {
       for (const r of rows) {
         const today = (await q(`select coalesce(sum(delta), 0)::int as s from ledger where user_id = $1 and delta > 0 and created_at > now() - interval '24 hours'`, [r.user])).rows[0].s;
         const delta = Math.max(0, Math.min(r.delta, DAY_CAP - today));
-        if (delta > 0) await q('insert into ledger (user_id, tournament_id, channel, delta, reason) values ($1, $2, $3, $4, $5)', [r.user, tour, channel, delta, r.why]);
+        if (delta > 0) await q('insert into ledger (user_id, tournament_id, channel, delta, reason, kind) values ($1, $2, $3, $4, $5, $6)', [r.user, tour, channel, delta, r.why, r.kind || null]);
         const b = (await q('update users set balance = balance + $2, earned = earned + $2 where id = $1 returning balance', [r.user, delta])).rows[0].balance;
         const o = out.get(r.user) || { user: r.user, balance: 0, given: 0, capped: false };
         o.balance = b; o.given += delta; o.capped ||= delta < r.delta;
@@ -92,6 +95,32 @@ export async function openStore(url) {
       }
       return [...out.values()];
     }),
+
+    // рейтинг: сколько заработано за период (траты на рейтинг не влияют)
+    leaders: async (period, n = 100) => (await db.q(
+      `select u.login, u.name, u.avatar, sum(l.delta)::int as pts, count(distinct l.tournament_id)::int as tours
+       from ledger l join users u on u.id = l.user_id
+       where l.delta > 0 and l.created_at > now() - $1::interval
+       group by u.id order by pts desc, max(l.id) asc limit $2`, [PERIODS[period] || PERIODS.month, n])).rows,
+
+    rank: async (user, period) => one(
+      `with t as (select user_id, sum(delta)::int as pts, max(id) as last from ledger where delta > 0 and created_at > now() - $1::interval group by user_id)
+       select pts, (select count(*)::int from t x where x.pts > t.pts or (x.pts = t.pts and x.last < t.last)) + 1 as place from t where user_id = $2`,
+      [PERIODS[period] || PERIODS.month, user]),
+
+    // публичный профиль: только итоги, без истории по каналам
+    publicProfile: async login => {
+      const u = await one('select id, login, name, avatar, created_at from users where login = $1', [login]);
+      if (!u) return null;
+      const st = await one(`select count(distinct tournament_id)::int as tours, count(*) filter (where kind = 'win')::int as wins,
+          count(*) filter (where kind = 'champ')::int as champs, count(*) filter (where kind = 'beat')::int as beat from ledger where user_id = $1`, [u.id]);
+      const periods = {};
+      for (const p of Object.keys(PERIODS)) periods[p] = (await one(
+        `with t as (select user_id, sum(delta)::int as pts, max(id) as last from ledger where delta > 0 and created_at > now() - $1::interval group by user_id)
+         select pts, (select count(*)::int from t x where x.pts > t.pts or (x.pts = t.pts and x.last < t.last)) + 1 as place from t where user_id = $2`,
+        [PERIODS[p], u.id])) || { pts: 0, place: null };
+      return { user: { login: u.login, name: u.name, avatar: u.avatar, since: u.created_at }, stats: st, periods };
+    },
 
     balance: async user => (await one('select balance from users where id = $1', [user]))?.balance ?? 0,
 

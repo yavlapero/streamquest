@@ -219,9 +219,9 @@ export class Room {
     store.balance(p.uid).then(b => { this.bal.set(p.uid, b); this.freshFor(p); }).catch(() => {});
   }
 
-  award(p, delta, why) {
+  award(p, delta, why, kind) {
     if (!p || p.bot || !p.uid || !store || !this.tour) return;
-    this.queue.push({ user: p.uid, delta, why });
+    this.queue.push({ user: p.uid, delta, why, kind });
     if (!this.qt) this.qt = setTimeout(() => this.flushAwards(), 0);
   }
 
@@ -282,7 +282,7 @@ export class Room {
   advance(node) {
     if (node.r === this.rounds.length - 1) {
       this.champion = node.w; this.phase = 'champ';
-      if (this.tour?.humans >= 2) this.award(this.who(node.w), POINTS.champ, 'Выиграл отбор');
+      if (this.tour?.humans >= 2) this.award(this.who(node.w), POINTS.champ, 'Выиграл отбор', 'champ');
       return;
     }
     const parent = this.rounds[node.r + 1][node.up];
@@ -326,14 +326,14 @@ export class Room {
       this.winner = w; this.phase = 'done';
       const cp = this.who(this.champion);
       if (this.tour?.humans >= 2) {
-        this.award(cp, POINTS.final, 'Сыграл финал со стримером');
-        if (w === this.champion) this.award(cp, POINTS.beat, 'Обыграл стримера');
+        this.award(cp, POINTS.final, 'Сыграл финал со стримером', 'final');
+        if (w === this.champion) this.award(cp, POINTS.beat, 'Обыграл стримера', 'beat');
       }
       this.finishTour();
       return;
     }
-    if (this.tour?.humans >= 2) for (const id of humans) { const p = this.who(id); if (!p.played) { p.played = true; this.award(p, POINTS.play, 'Участие в турнире'); } }
-    if (humans.includes(w) && humans.length >= 2) this.award(this.who(w), POINTS.win, 'Победа в матче');
+    if (this.tour?.humans >= 2) for (const id of humans) { const p = this.who(id); if (!p.played) { p.played = true; this.award(p, POINTS.play, 'Участие в турнире', 'play'); } }
+    if (humans.includes(w) && humans.length >= 2) this.award(this.who(w), POINTS.win, 'Победа в матче', 'win');
     for (const id of m.ids) if (id !== w) { const lp = this.who(id); if (lp) lp.out = true; }
     m.node.w = w;
     this.advance(m.node);

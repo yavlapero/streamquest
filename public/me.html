@@ -14,7 +14,7 @@
 <style>
 body{background:var(--sea);color:#fff;color-scheme:dark}
 .wrap{max-width:560px;margin:auto;padding:16px 14px 48px;display:flex;flex-direction:column;gap:16px}
-.brand{font-weight:800;color:#fff;text-decoration:none}
+.nav{display:flex;align-items:center;gap:18px;font-size:15px}.nav a{color:var(--mute);text-decoration:none;font-weight:600}.nav a.brand{color:#fff;font-weight:800;margin-right:auto}.nav a[aria-current]{color:var(--y)}
 .card{background:var(--card);border-radius:16px;padding:16px}
 .card h2{font-size:20px;margin-bottom:10px}
 .muted{color:var(--mute)}
@@ -42,7 +42,7 @@ body{background:var(--sea);color:#fff;color-scheme:dark}
 </head>
 <body>
 <div class="wrap">
-  <a class="brand" href="/">StreamQuest</a>
+  <nav class="nav" aria-label="Разделы"><a class="brand" href="/">StreamQuest</a><a href="/top">Рейтинг</a><a href="/me" aria-current="page">Профиль</a></nav>
   <main id="main"><p class="muted">Загружаю профиль…</p></main>
 </div>
 <script src="/sq.js"></script>
@@ -62,7 +62,7 @@ function render({ acc, user, data }) {
   const u = data?.user || user, st = data?.stats || {}, where = data?.where || [], hist = data?.history || [];
   const hero = el('section', 'card hero');
   const t = el('div'); t.append(el('h1', '', u.name), el('p', '', `twitch.tv/${u.login} · `));
-  t.lastChild.append(Object.assign(el('a', '', 'выйти'), { href: '/auth/out?next=/' }));
+  t.lastChild.append(Object.assign(el('a', '', 'публичный профиль'), { href: `/u/${u.login}` }), ' · ', Object.assign(el('a', '', 'выйти'), { href: '/auth/out?next=/' }));
   hero.append(avatar(u.avatar, u.name), t);
 
   const bal = u.balance ?? 0;

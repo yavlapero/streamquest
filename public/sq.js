@@ -118,8 +118,9 @@
   const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
   const pts = n => `${n} ${plural(n, 'балл', 'балла', 'баллов')}`;
   function avatar(url, name, cls = 'ava') {
-    if (url && /^https:\/\/static-cdn\.jtvnw\.net\//.test(url)) { const i = el('img', cls + ' pic'); i.src = url; i.alt = ''; i.referrerPolicy = 'no-referrer'; return i; }
-    return el('i', cls, (name || '?')[0].toUpperCase());
+    const letter = () => el('i', cls, (name || '?')[0].toUpperCase());
+    if (url && /^https:\/\/static-cdn\.jtvnw\.net\//.test(url)) { const i = el('img', cls + ' pic'); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.onerror = () => i.replaceWith(letter()); i.src = url; return i; }
+    return letter();
   }
   function twitchLink(next, text = 'Войти через Twitch') {
     const a = el('a', 'tw');

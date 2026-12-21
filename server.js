@@ -21,6 +21,22 @@ try { store = await openStore(process.env.DATABASE_URL); }
 catch (e) { console.error('База недоступна, работаю с временной базой в памяти:', e.message); store = await openStore(null); }
 if (store.kind === 'memory') console.warn('DATABASE_URL не задан: профили и баллы живут до перезапуска');
 const auth = makeAuth(store);
+
+// рейтинг и публичные профили. Рейтинг кэшируем на минуту, чтобы не дёргать базу на каждый заход
+const topCache = new Map();
+async function api(req, res, url) {
+  const json = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
+  if (url.pathname === '/api/top') {
+    const p = ['month', 'half', 'year'].includes(url.searchParams.get('p')) ? url.searchParams.get('p') : 'month';
+    let c = topCache.get(p);
+    if (!c || Date.now() - c.at > 60000) { c = { at: Date.now(), rows: await store.leaders(p, 100) }; topCache.set(p, c); }
+    const s = auth.session(req);
+    return json(200, { p, acc: auth.on, rows: c.rows, me: s ? { login: s.login, name: s.name, ...(await store.rank(s.id, p)) } : null });
+  }
+  const login = url.pathname.slice(7).toLowerCase();
+  const prof = /^[a-z0-9_]{1,25}$/.test(login) ? await store.publicProfile(login) : null;
+  return prof ? json(200, prof) : json(404, { error: 'нет такого зрителя' });
+}
 setStore(store, auth.on);
 console.log(auth.on ? 'Вход через Twitch включён' : 'Вход через Twitch выключен: нет TWITCH_CLIENT_ID и TWITCH_CLIENT_SECRET');
 
@@ -28,7 +44,7 @@ console.log(auth.on ? 'Вход через Twitch включён' : 'Вход ч
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 const files = new Map();
 for (const f of fs.readdirSync(path.join(DIR, 'public'))) files.set(f, fs.readFileSync(path.join(DIR, 'public', f)));
-const ROUTES = [[/^\/$/, 'index.html'], [/^\/me$/, 'me.html'], [/^\/h\/[A-Z0-9]{5}$/, 'host.html'], [/^\/p\/[A-Z0-9]{5}$/, 'play.html'], [/^\/o\/[A-Z0-9]{5}$/, 'overlay.html']];
+const ROUTES = [[/^\/$/, 'index.html'], [/^\/me$/, 'me.html'], [/^\/top$/, 'top.html'], [/^\/u\/[a-z0-9_]{1,25}$/, 'u.html'], [/^\/h\/[A-Z0-9]{5}$/, 'host.html'], [/^\/p\/[A-Z0-9]{5}$/, 'play.html'], [/^\/o\/[A-Z0-9]{5}$/, 'overlay.html']];
 
 function origin(req) {
   const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim() === 'https' ? 'https' : 'http';
@@ -46,6 +62,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
   if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
+  if (p === '/api/top' || p.startsWith('/api/u/')) return api(req, res, url).catch(e => { console.error('api:', e.message); send(res, 500, '{}', 'application/json'); });
   if (p.startsWith('/auth/') || p === '/api/me') { try { if (await auth.handle(req, res, url, origin(req))) return; } catch (e) { console.error(e); return send(res, 500, 'Ошибка', 'text/plain'); } }
   const qr = p.match(/^\/qr\/([A-Z0-9]{5})\.svg$/);
   if (qr) {
