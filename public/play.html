@@ -26,6 +26,7 @@ body{background:var(--sea);color:#fff;color-scheme:dark}
 .err{color:#ffb3a6;font-size:14px;margin-top:8px;min-height:1px}
 .bks h2{font-size:20px;margin-bottom:10px}
 .foot{font-size:13px;color:var(--mute);text-align:center}
+.rules{margin-top:10px;font-size:14px!important;color:var(--mute)!important}
 </style>
 </head>
 <body class="sea">
@@ -33,7 +34,7 @@ body{background:var(--sea);color:#fff;color-scheme:dark}
   <header class="top"><i class="ava" id="ava">S</i><div><h1 id="title">Турнир</h1><p><span class="dot" id="dot"></span><span id="net">подключаюсь</span></p></div></header>
 
   <section class="card" id="s-nick" hidden>
-    <h2>Морской бой на выбывание</h2>
+    <h2 id="ntitle">Турнир на выбывание</h2>
     <p id="nickp" style="margin-bottom:14px"></p>
     <form id="nf"><label for="nick">Твой ник на стриме</label><input id="nick" maxlength="16" autocomplete="nickname" enterkeyhint="go"><button class="pb">Войти в турнир</button></form>
     <p class="err" id="err" role="alert"></p>
@@ -43,6 +44,7 @@ body{background:var(--sea);color:#fff;color-scheme:dark}
     <p>Ты в списке</p>
     <h2 id="lnick"></h2>
     <p id="lwait"></p>
+    <p class="rules" id="lrules"></p>
     <p class="big disp" id="lcount"></p><p>игроков в лобби</p>
     <div class="chips" id="chips"></div>
     <button class="pb ghost" id="leave" style="margin-top:14px">Выйти из списка</button>
@@ -57,16 +59,17 @@ body{background:var(--sea);color:#fff;color-scheme:dark}
   <p class="foot">StreamQuest · прототип</p>
 </div>
 <script src="/sq.js"></script>
+<script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script>
 <script>
 {
-const { $, el, connect, game, bracket, names } = SQ;
+const { $, el, connect, match, bracket, names, blurb } = SQ;
 const code = location.pathname.split('/').pop();
 const store = 'sq-' + code;
 let saved = null; try { saved = JSON.parse(localStorage.getItem(store)); } catch {}
 let pub = null, you = null, kicked = false, left = false;
 
 const send = connect(() => saved?.token ? { t: 'join', room: code, token: saved.token } : { t: 'watch', room: code }, on);
-const G = game($('s-game'), send);
+const G = match($('s-game'), send);
 
 $('nf').onsubmit = e => {
   e.preventDefault();
@@ -87,6 +90,8 @@ function on(m) {
   if (m.t === 'noroom') { forget(); showRes('Турнир не найден', 'Попроси у стримера свежую ссылку. Турниры живут, пока идёт стрим.'); return; }
   if (m.t === 'err') { $('err').textContent = m.e; if (saved && (!you || you.role !== 'player')) forget(); render(); return; }
   if (m.t === 'state') { pub = m.pub; you = m.you; render(); }
+  if (m.t === 'you') { you = m.you; render(); }
+  if (m.t === 'rt' && you?.match?.id === m.m) G.rt(m);
 }
 
 function show(id) { for (const s of ['s-nick', 's-lobby', 's-game', 's-res']) $(s).hidden = s !== id; }
@@ -95,6 +100,7 @@ function showRes(h, p) { $('rh').textContent = h; $('rp').textContent = p; show(
 function render() {
   if (!pub) return;
   const nm = names(pub), S = pub.name;
+  $('ntitle').textContent = blurb[pub.game] || 'Турнир на выбывание';
   $('ava').textContent = (S[0] || 'S').toUpperCase();
   $('title').textContent = `Турнир у ${S}`;
   document.title = `Турнир у ${S} · StreamQuest`;
@@ -110,19 +116,21 @@ function render() {
     return show('s-nick');
   }
 
-  const v = you.match, done = pub.phase === 'done', winTxt = done ? (pub.winner === 'host' ? `В финале ${S} обыграл ${nm(pub.champion)}.` : `Победил ${nm(pub.winner)}.`) : '';
+  const v = you.match, done = pub.phase === 'done', vs = v ? (v.opp.length > 1 ? `соперники ${v.opp.join(' и ')}` : `соперник ${v.opp[0]}`) : '', winTxt = done ? (pub.winner === 'host' ? `В финале ${S} обыграл ${nm(pub.champion)}.` : `Победил ${nm(pub.winner)}.`) : '';
+  if (you.st !== 'match') G.clear();
   switch (you.st) {
     case 'lobby': {
       $('lnick').textContent = you.nick;
       $('lwait').textContent = `Ждём, когда ${S} запустит турнир. Не закрывай страницу.`;
+      $('lrules').textContent = `${pub.gname}. ${pub.rules}`;
       const ps = pub.players.filter(p => p.on);
       $('lcount').textContent = ps.length;
       $('chips').replaceChildren(...ps.map(p => el('span', p.id === you.id ? 'me' : '', p.nick)));
       return show('s-lobby');
     }
     case 'match': G.update(v); return show('s-game');
-    case 'wait': return showRes('Победа!', v ? `${v.moves} выстрелов. Ждём, кто выйдет из соседней пары, матч начнётся сам.` : 'Ждём следующий матч, он начнётся сам.');
-    case 'out': return showRes('Ты вылетел', `${v ? `${v.round}, соперник ${v.opp}. ` : ''}${done ? winTxt : `Смотри в сетке, кто дойдёт до ${S}.`}`);
+    case 'wait': return showRes('Победа!', `${v?.sum ? v.sum + '. ' : ''}Ждём, кто выйдет из соседней группы, матч начнётся сам.`);
+    case 'out': return showRes('Ты вылетел', `${v ? `${v.round}, ${vs}. ` : ''}${done ? winTxt : `Смотри в сетке, кто дойдёт до ${S}.`}`);
     case 'champ': return showRes('Ты выиграл отбор!', `Дальше финал против ${S} в эфире. Он начнёт, когда будет готов. Не закрывай страницу.`);
     case 'won': return showRes(pub.final ? `Ты обыграл ${S}!` : 'Ты выиграл турнир!', pub.final ? 'Из всего отбора до финала дошёл только ты.' : 'Финала со стримером в этот раз не было.');
     case 'lostfinal': return showRes(`${S} отбился`, 'Ты прошёл весь отбор и сыграл со стримером при всём чате.');

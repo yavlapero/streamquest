@@ -48,6 +48,92 @@ button.c:disabled{cursor:default}
 .lbl{font-size:13px;color:var(--mute)}
 .tally{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tally i{height:8px;border-radius:2px;background:var(--ship)}.tally i.x{background:var(--sunk)}
 
+/* дурак */
+.pk{position:relative;display:block;width:50px;height:72px;border-radius:7px;background:#fff;color:#16181d;border:0;padding:0;box-shadow:0 1px 0 rgba(0,0,0,.35);flex:none;font-weight:800}
+.pk.red{color:#d42a1e}
+.pk b{position:absolute;left:5px;top:4px;font-size:17px;line-height:1;letter-spacing:-.04em}
+.pk .s1{position:absolute;left:5px;top:23px;width:12px;height:12px;fill:currentColor}
+.pk .s2{position:absolute;right:5px;bottom:6px;width:25px;height:25px;fill:currentColor}
+.pk.back{background:repeating-linear-gradient(45deg,#d23a22 0 5px,#a92b17 5px 10px);border:3px solid #fff}
+.pk.ghost{background:transparent;border:2px dashed #6d8fbf;color:#8fb2de;box-shadow:none}.pk.ghost.red{color:#ff8a7a}
+.pk.ghost .s2{right:50%;bottom:50%;transform:translate(50%,50%)}
+.hand{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:80px;padding-top:10px}
+.hand .pk{transition:transform .12s}
+.hand .pk:disabled{cursor:default}
+.dk.act .hand .pk:disabled{opacity:.45}
+.hand .pk.ok{transform:translateY(-6px);box-shadow:0 0 0 2px var(--y)}
+.hand .pk.sel{transform:translateY(-12px);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--y)}
+.hand .pk.tr:not(.ok)::after{content:"";position:absolute;left:4px;right:4px;bottom:3px;height:3px;border-radius:2px;background:var(--y)}
+.dk-opp{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:700}
+.backs{display:flex;padding-left:14px}
+.backs .pk{width:26px;height:38px;border-width:2px;margin-left:-14px}
+.dk-mid{display:flex;gap:12px;align-items:flex-start;min-height:124px;background:#0f2a4d;border-radius:14px;padding:12px}
+.deck{position:relative;width:84px;height:100px;flex:none}
+.deck .pk{position:absolute;left:0;top:2px}
+.deck .trump{left:22px;top:13px;transform:rotate(90deg)}
+.deck i{position:absolute;left:0;right:0;top:82px;font-size:12px;font-style:normal;color:var(--mute);line-height:1.2}
+.tbl{display:flex;flex-wrap:wrap;gap:10px 6px;flex:1;align-content:flex-start;min-height:96px}
+.tbl .empty{font-size:14px;color:var(--mute);align-self:center;margin:auto}
+.pair{position:relative;width:64px;height:92px;border:0;padding:0;background:none;display:block}
+.pair .pk{position:absolute;left:0;top:0}
+.pair .pk.def{left:13px;top:19px;box-shadow:-2px -2px 6px rgba(0,0,0,.35)}
+.pair.tgt{cursor:pointer;border-radius:9px;outline:2px dashed var(--y);outline-offset:3px}
+
+/* шахматы */
+.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:100%;aspect-ratio:1;border-radius:8px;overflow:hidden}
+.sq{position:relative;display:block;border:0;padding:0;background:#dfe6ef;aspect-ratio:1}
+.sq.dq{background:#7f97b8}
+.sq.last{background:#efe08a}.sq.dq.last{background:#c4b45a}
+.sq.sel{background:var(--y)!important}
+.sq.dot::after{content:"";position:absolute;inset:37%;border-radius:50%;background:rgba(11,29,54,.42)}
+.sq.cap::after{content:"";position:absolute;inset:5%;border-radius:50%;border:4px solid rgba(11,29,54,.42)}
+.sq.chk{background:radial-gradient(#ff6a4d 0 30%,#c23a25 75%)!important}
+.sq .pc{position:absolute;left:4%;top:4%;width:92%;height:92%;stroke-width:1.5;stroke-linejoin:round;pointer-events:none}
+.pc.w{fill:#fbfbfb;stroke:#1b1b1b;--dt:#1b1b1b}
+.pc.b{fill:#232b38;stroke:#0a0a0a;--dt:#e9eef6}
+.sq i{position:absolute;font-size:9px;font-style:normal;font-weight:700;color:#4a6384;line-height:1;pointer-events:none}
+.sq.dq i{color:#eef2f8}
+.sq .rk{left:2px;top:2px}.sq .fl{right:2px;bottom:2px}
+.ch-p{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.clk{font-variant-numeric:tabular-nums;font-size:20px;padding:2px 10px;border-radius:8px;background:var(--card);min-width:78px;text-align:center}
+.clk.run{background:#fff;color:#111}
+.clk.low.run{background:var(--hit);color:#fff}
+
+/* танки */
+.tk{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.tk canvas{display:block;width:100%;max-width:min(100%,calc(100dvh - 400px));margin:0 auto;aspect-ratio:1;border-radius:12px;touch-action:none;background:#0f2442}
+.tk-list{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px}
+.tk-p{display:flex;align-items:center;gap:6px}
+.tk-p i{width:12px;height:12px;border-radius:3px;flex:none}
+.tk-p b{letter-spacing:1px;color:#ff8a7a;font-size:13px}
+.tk-p.dead{opacity:.45}.tk-p.dead span{text-decoration:line-through}
+.tk-p.me span{font-weight:800}
+.hold{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:112px;border:0;border-radius:16px;background:var(--y);color:#111;font-weight:800;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hold small{font-size:14px;font-weight:600;opacity:.75}
+.hold.on{background:#fff;transform:scale(.985)}
+.hold:disabled{opacity:.4}
+
+/* вид для сцены OBS: сцена 720×480, дальше масштабируется */
+.spec{width:720px;height:480px;padding:20px;color:#fff}
+.sea-spec{display:flex;gap:36px;align-items:center;justify-content:center}
+.sea-spec .ss-side{width:300px;display:flex;flex-direction:column;gap:8px}
+.ss-n{font-size:20px;font-weight:800}.ss-side.hot .ss-n{color:var(--y)}
+.dk-spec{display:flex;flex-direction:column;justify-content:center;gap:16px}
+.dk-row{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:20px;font-weight:700}
+.dk-row.hot .nm{color:var(--y)}
+.dk-spec .dk-mid{min-height:250px;padding:18px}
+.ch-spec{display:flex;gap:28px;align-items:center}
+.ch-spec .board{width:440px;flex:none}
+.ch-side{flex:1;display:flex;flex-direction:column;gap:18px}
+.ch-pl{display:flex;flex-direction:column;gap:6px;font-size:19px;font-weight:700}
+.ch-pl .clk{align-self:flex-start;font-size:30px}
+.ch-st{font-size:22px;font-weight:800;color:var(--y);min-height:30px}
+.tk-spec{display:flex;gap:24px;align-items:center}
+.tk-spec canvas{width:440px;max-width:none;flex:none;margin:0}
+.tk-spec .tk-list{flex-direction:column;font-size:20px;gap:12px}
+.tk-spec .tk-p i{width:18px;height:18px}
+.tk-spec .tk-p b{font-size:18px}
+
 /* сетка турнира */
 .bk{display:flex;gap:16px;overflow-x:auto;padding-bottom:10px}
 .col{flex:0 0 176px;display:flex;flex-direction:column}

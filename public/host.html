@@ -35,7 +35,11 @@
 .ppl div.off{opacity:.5}
 .ppl small{font-size:12px;color:var(--soft)}
 .ppl button{border:0;background:var(--field);border-radius:8px;min-width:36px;min-height:36px;font-weight:700}
-.gamebox{max-width:420px;border-radius:18px;padding:16px;margin-top:16px}
+.gamebox{max-width:460px;border-radius:18px;padding:16px;margin-top:16px}
+.pick{margin:14px 0 6px}.games{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}
+.gm{display:flex;flex-direction:column;align-items:flex-start;min-height:52px;padding:6px 14px;border:1.5px solid var(--line);border-radius:10px;background:transparent;font-weight:700;text-align:left}
+.gm small{font-weight:500;font-size:12px;color:var(--soft)}
+.gm.on{border-color:var(--lamp);box-shadow:0 0 0 1px var(--lamp)}
 .bks{max-width:1280px;margin:auto;padding:4px 20px 40px}
 .bks h2{font-size:24px;margin-bottom:10px}
 </style>
@@ -68,6 +72,7 @@
     <h2 id="mh">Лобби</h2>
     <p id="mp"></p>
     <div class="nums" id="nums"></div>
+    <div class="pick" id="pick" hidden><p class="muted">Во что играем</p><div class="games" id="games"></div><p class="muted" id="rules"></p></div>
     <div class="acts" id="acts"></div>
     <p class="err" id="err" role="alert"></p>
     <div class="ppl" id="ppl"></div>
@@ -78,9 +83,10 @@
 <section class="bks"><h2>Сетка</h2><div class="bk" id="bk"></div></section>
 
 <script src="/sq.js"></script>
+<script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script>
 <script>
 {
-const { $, el, connect, game, bracket, names, copy } = SQ;
+const { $, el, connect, match, bracket, names, copy, blurb } = SQ;
 const code = location.pathname.split('/').pop(), key = location.hash.slice(1);
 const play = `${location.origin}/p/${code}`, over = `${location.origin}/o/${code}`;
 let pub = null, you = null, armed = '';
@@ -93,7 +99,7 @@ $('ocopy').onclick = e => copy(e.target, over);
 try { localStorage.setItem('sq-host', JSON.stringify({ code, key, at: Date.now() })); } catch {}
 
 const send = connect(() => ({ t: 'host', room: code, key }), on);
-const G = game($('game'), send);
+const G = match($('game'), send);
 
 function on(m) {
   if (m.t === '_open') { $('dot').className = 'dot on'; $('net').textContent = 'на связи'; return; }
@@ -101,6 +107,8 @@ function on(m) {
   if (m.t === 'noroom') { $('mh').textContent = 'Турнир не найден'; $('mp').textContent = 'Сервер перезапускался, и турнир пропал. Создай новый на главной.'; $('acts').replaceChildren(link('Создать новый турнир', '/')); return; }
   if (m.t === 'err') { $('err').textContent = m.e; setTimeout(() => ($('err').textContent = ''), 5000); return; }
   if (m.t === 'state') { pub = m.pub; you = m.you; render(); }
+  if (m.t === 'you') { you = m.you; render(); }
+  if (m.t === 'rt' && you?.match?.id === m.m) G.rt(m);
 }
 function link(t, href) { const a = el('a', 'btn main', t); a.href = href; a.style.cssText = 'display:inline-flex;align-items:center;text-decoration:none'; return a; }
 function btn(t, cls, f, confirmKey) {
@@ -120,7 +128,13 @@ function render() {
   bracket($('bk'), pub, null);
   const mine = you?.match && pub.phase === 'final';
   $('gamebox').hidden = !mine;
-  if (mine) G.update(you.match);
+  if (mine) G.update(you.match); else G.clear();
+  $('pick').hidden = pub.phase !== 'lobby';
+  if (pub.phase === 'lobby') {
+    const gsig = pub.game + pub.games.length;
+    if ($('games').dataset.sig !== gsig) { $('games').dataset.sig = gsig; $('games').replaceChildren(...pub.games.map(x => { const b = el('button', 'gm' + (x.id === pub.game ? ' on' : ''), x.name); b.type = 'button'; b.setAttribute('aria-pressed', x.id === pub.game); b.onclick = () => send({ t: 'game', id: x.id }); b.append(el('small', '', x.group === 3 ? 'по трое' : '1 на 1')); return b; })); }
+    $('rules').textContent = pub.rules;
+  }
   let h, p, acts = [], n = [];
   switch (pub.phase) {
     case 'lobby': {
@@ -147,7 +161,7 @@ function render() {
       acts = [btn('Начать финал со мной', 'main', () => send({ t: 'final' })), btn('Завершить без финала', '', () => send({ t: 'nofinal' }), 'nofinal')];
       break;
     case 'final':
-      h = `Финал: ты против ${nm(pub.champion)}`; p = 'Играй здесь. Сцена OBS показывает счёт.';
+      h = `Финал: ты против ${nm(pub.champion)}`; p = 'Играй здесь, а на стрим выводи сцену OBS: там та же игра, но без твоих кнопок.';
       acts = [btn('Сбросить турнир', '', () => send({ t: 'reset' }), 'reset')];
       break;
     case 'done':

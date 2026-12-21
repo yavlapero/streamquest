@@ -32,6 +32,12 @@ body.clear{background:transparent}
 .vs small{display:block;font-size:1.8cqw;margin-top:.6cqw;opacity:.85}
 .bar{display:block;height:1.5cqw;border-radius:.75cqw;background:rgba(255,255,255,.22);overflow:hidden;margin-top:.8cqw}
 .bar i{display:block;height:100%;width:0;background:var(--y);transition:width .4s}
+.o.fin{grid-template-columns:28cqw minmax(0,1fr)}
+.o.fin .o-side{display:none}
+.o.fin .o-title{font-size:5cqw}
+.o.fin .o-sub{font-size:2cqw}
+.o-game{grid-column:2;grid-row:1/4;position:relative;background:var(--sea);border-radius:2cqw;overflow:hidden}
+#stage{position:absolute;left:0;top:0;width:720px;height:480px;transform-origin:0 0}
 .o-qr{grid-row:3;justify-self:start;display:flex;align-items:center;gap:1.8cqw;background:rgba(255,255,255,.13);border-radius:1.6cqw;padding:1cqw 1.8cqw 1cqw 1cqw;font-size:2.1cqw;line-height:1.25;font-weight:500;max-width:42cqw}
 .o-qr img{width:10.5cqw;height:10.5cqw;border-radius:1cqw;flex:none;background:#fff}
 .o-qr b{display:block;font-size:1.8cqw;opacity:.85;font-weight:500;margin-top:.4cqw}
@@ -40,45 +46,61 @@ body.clear{background:transparent}
 <body>
 <div class="obs">
   <svg class="waves" viewBox="0 0 1600 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120q100-50 200 0t200 0 200 0 200 0 200 0 200 0 200 0 200 0V300H0z" fill="#2a50e8"/><path d="M0 190q100-50 200 0t200 0 200 0 200 0 200 0 200 0 200 0 200 0V300H0z" fill="#3560f0"/><path d="M0 255q100-45 200 0t200 0 200 0 200 0 200 0 200 0 200 0 200 0V300H0z" fill="#4471f5"/></svg>
-  <div class="o">
+  <div class="o" id="o">
     <div class="o-who"><i class="ava" id="ava">S</i><span id="sname"></span><span class="live">в эфире</span></div>
     <div class="o-main"><p class="o-kick" id="kick"></p><h1 class="o-title disp" id="title">Загружаю турнир</h1><p class="o-sub" id="sub"></p></div>
     <div class="o-side" id="side"></div>
+    <div class="o-game" id="ogame" hidden><div id="stage"></div></div>
     <div class="o-qr" id="qrb"><img id="qr" alt=""><span>Сканируй и заходи в турнир<b id="url"></b></span></div>
   </div>
 </div>
 <script src="/sq.js"></script>
+<script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script>
 <script>
 {
-const { $, el, connect, names } = SQ;
+const { $, el, connect, names, match, blurb } = SQ;
 const code = location.pathname.split('/').pop();
 if (new URLSearchParams(location.search).get('bg') === '0') document.body.className = 'clear';
 $('qr').src = `/qr/${code}.svg`;
 $('url').textContent = `${location.host}/p/${code}`;
-connect(() => ({ t: 'watch', room: code }), m => {
+const SP = match($('stage'), () => {}, { spec: true });
+let pub = null;
+connect(() => ({ t: 'watch', room: code, spec: 1 }), m => {
   if (m.t === 'noroom') { $('title').textContent = 'Турнир не найден'; $('sub').textContent = 'Создай новый турнир и обнови ссылку в OBS'; return; }
-  if (m.t === 'state') render(m.pub);
+  if (m.t === 'state') { pub = m.pub; render(pub); }
+  if (m.t === 'rt' && pub?.final?.id === m.m) SP.rt(m);
 });
+// сцена игры всегда 720×480, вписываем её в свободное место
+function fit() {
+  const b = $('ogame').getBoundingClientRect(), k = Math.min(b.width / 720, b.height / 480);
+  $('stage').style.transform = `translate(${(b.width - 720 * k) / 2}px,${(b.height - 480 * k) / 2}px) scale(${k})`;
+}
+new ResizeObserver(fit).observe($('ogame'));
 function stats(list) { $('side').replaceChildren(...list.map(([b, s]) => { const d = el('div', 'st'); d.append(el('b', 'disp', String(b)), el('span', '', s)); return d; })); }
-function versus(a, S, sa, sb, ships) {
-  const row = (n, v, who) => { const d = el('div', 'vs'), p = el('p'), bar = el('span', 'bar'), i = el('i'); p.append(el('span', '', n), el('span', '', `${v} из ${ships}`)); i.style.width = v / ships * 100 + '%'; bar.append(i); d.append(p, bar, el('small', '', who)); return d; };
-  $('side').replaceChildren(row(a, sa, `потопил кораблей у ${S}`), row(S, sb, `потопил кораблей у ${a}`));
+function scoreLine(pub, nm) {
+  const f = pub.final, [c, h] = f.ids, sc = f.score;
+  if (pub.game === 'sea') return `Потоплено кораблей: ${nm(c)} ${sc[c]} из 6, ${nm(h)} ${sc[h]} из 6`;
+  if (pub.game === 'durak') return `Карт на руках: ${nm(c)} ${sc[c]}, ${nm(h)} ${sc[h]}`;
+  if (pub.game === 'tanks') return `Жизни: ${nm(c)} ${sc[c]} из 3, ${nm(h)} ${sc[h]} из 3`;
+  return 'Блиц: по 3 минуты на партию';
 }
 function render(pub) {
   const nm = names(pub), S = pub.name, st = pub.stats, live = pub.players.filter(p => p.on).length;
   $('ava').textContent = (S[0] || 'S').toUpperCase(); $('sname').textContent = S;
-  let kick, title, sub;
+  const fin = !!pub.final && (pub.phase === 'final' || pub.phase === 'done');
+  $('o').classList.toggle('fin', fin);
+  $('ogame').hidden = !fin;
   $('qrb').hidden = !(pub.phase === 'lobby' || pub.phase === 'running');
+  let kick, title, sub;
   if (pub.phase === 'lobby') {
-    kick = 'Турнир зрителей'; title = 'Кто сыграет со мной?'; sub = 'Морской бой на выбывание, победитель отбора играет против меня';
-    let rounds = 0; while (2 ** rounds < live) rounds++;
-    stats([[live, 'в лобби'], [rounds || '—', 'раундов отбора'], ['1', 'финал в эфире']]);
+    kick = 'Турнир зрителей'; title = 'Кто сыграет со мной?'; sub = `${blurb[pub.game]}. Победитель отбора играет против меня`;
+    stats([[live, 'в лобби'], [st.plan || '—', 'раундов отбора'], ['1', 'финал в эфире']]);
   } else if (pub.phase === 'running') {
-    kick = `Отбор · ${st.round}`; title = 'Отбор идёт'; sub = `В игре ${st.left}. Победитель выйдет против меня`;
+    kick = `${pub.gname} · ${st.round}`; title = 'Отбор идёт'; sub = `В игре ${st.left}. Победитель выйдет против меня`;
     stats([[st.left, 'в игре'], [st.live, 'матчей сейчас'], [st.roundsLeft, 'раундов до финала']]);
   } else if (pub.phase === 'champ') {
     const c = nm(pub.champion);
-    kick = 'Отбор пройден'; title = `${c} выходит на меня`; sub = 'Финал начнётся в эфире';
+    kick = 'Отбор пройден'; title = `${c} выходит на меня`; sub = `${pub.gname}. Финал начнётся в эфире`;
     stats([[pub.players.filter(p => p.inB).length, 'играли в отборе'], [st.total, 'раундов пройдено'], ['1', 'финал впереди']]);
   } else {
     const c = nm(pub.champion), f = pub.final;
@@ -86,10 +108,15 @@ function render(pub) {
       kick = 'Турнир окончен';
       title = !f ? `Победил ${nm(pub.winner)}` : pub.winner === 'host' ? `${S} отбился` : `Победил ${c}`;
       sub = !f ? 'Отбор пройден, финала в этот раз не было' : pub.winner === 'host' ? `${c} прошёл весь отбор, но в финале не хватило` : `${c} прошёл весь отбор и обыграл стримера`;
-    } else { kick = 'Финал в эфире'; title = `${c} против меня`; sub = f && f.phase === 'place' ? 'Расставляем флот' : 'Победитель отбора играет со стримером на глазах у чата'; }
-    if (f) versus(c, S, f.sa, f.sb, pub.ships); else stats([['1', 'победитель']]);
+    } else { kick = `Финал в эфире · ${pub.gname}`; title = `${c} против ${S}`; sub = scoreLine(pub, nm); }
+    if (!f) stats([['1', 'победитель']]);
   }
   $('kick').textContent = kick; $('title').textContent = title; $('sub').textContent = sub;
+  if (fin) {
+    const ids = pub.final.ids;
+    SP.update({ id: pub.final.id, game: pub.game, final: true, round: 'Финал со стримером', opp: [], names: Object.fromEntries(ids.map(i => [i, nm(i)])), v: pub.final.view });
+    fit();
+  } else SP.clear();
 }
 }
 </script>

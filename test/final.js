@@ -10,13 +10,13 @@ await wait(500);
 function client() {
   const ws = new WebSocket(`ws://localhost:${PORT}/ws`);
   const c = { ws, msgs: [], last: null, play: true, send: o => ws.readyState === 1 && ws.send(JSON.stringify(o)) };
-  ws.on('message', d => { const m = JSON.parse(d); c.msgs.push(m); if (m.t === 'state') { c.last = m; if (c.play) auto(c, m); } });
+  ws.on('message', d => { const m = JSON.parse(d); c.msgs.push(m); if (m.t === 'state' || (m.t === 'you' && c.last)) { c.last = m.t === 'state' ? m : { ...c.last, you: m.you }; if (c.play) auto(c, c.last); } });
   return new Promise(r => ws.on('open', () => r(c)));
 }
 function auto(c, m) {
-  const v = m.you?.match; if (!v || v.phase === 'over') return;
-  if (v.phase === 'place' && !v.ready) return c.send({ t: 'ready' });
-  if (v.phase === 'battle' && v.turn === 'me') { const f = [...v.theirs.shot].map((s, i) => s === '0' ? i : -1).filter(i => i >= 0); setTimeout(() => c.send({ t: 'fire', i: f[Math.floor(Math.random() * f.length)] }), 3); }
+  const v = m.you?.match?.v; if (!v || v.over) return;
+  if (v.phase === 'place' && !v.ready) return c.send({ t: 'g', a: { k: 'ready' } });
+  if (v.phase === 'battle' && v.turn === 'me') { const f = [...v.theirs.shot].map((s, i) => s === '0' ? i : -1).filter(i => i >= 0); setTimeout(() => c.send({ t: 'g', a: { k: 'fire', i: f[Math.floor(Math.random() * f.length)] } }), 3); }
 }
 const st = c => c.last?.you?.st;
 
@@ -43,7 +43,7 @@ a = await client(); b = await client();
 a.send({ t: 'join', room: cr.room, nick: 'vlad' }); b.send({ t: 'join', room: cr.room, nick: 'mira' }); await wait(150);
 a.play = false; b.play = false;
 h.send({ t: 'start' }); await wait(150);
-a.send({ t: 'ready' }); b.send({ t: 'ready' }); await wait(100);
+a.send({ t: 'g', a: { k: 'ready' } }); b.send({ t: 'g', a: { k: 'ready' } }); await wait(100);
 a.ws.close();
 const t0 = Date.now();
 while (h.last.pub.phase === 'running') await wait(100);
@@ -53,7 +53,7 @@ if (st(b) !== 'champ') fail('оставшийся не выиграл по не�
 
 // 3) мусорные сообщения не роняют сервер
 const z = await client();
-for (const junk of ['{', '[]', 'null', '{"t":"fire","i":"x"}', '{"t":"join","room":123}', JSON.stringify({ t: 'create', name: 'x'.repeat(5000) })]) z.ws.send(junk);
+for (const junk of ['{', '[]', 'null', '{"t":"g","a":{"k":"fire","i":"x"}}', '{"t":"g","a":null}', '{"t":"g","a":{"k":"in","d":1,"a":"NaN"}}', '{"t":"game","id":"__proto__"}', '{"t":"join","room":123}', JSON.stringify({ t: 'create', name: 'x', game: 'toString' }), JSON.stringify({ t: 'create', name: 'x'.repeat(5000) })]) z.ws.send(junk);
 await wait(300);
 const ok = await fetch(`http://localhost:${PORT}/healthz`).then(r => r.text());
 if (ok !== 'ok') fail('сервер упал на мусоре');

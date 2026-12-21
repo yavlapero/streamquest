@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>StreamQuest · турнир зрителей на стриме</title>
-<meta name="description" content="Зрители играют в морской бой на выбывание по ссылке или QR, победитель играет со стримером в эфире.">
+<meta name="description" content="Зрители играют на выбывание по ссылке или QR: морской бой, дурак, шахматы, танки. Победитель играет со стримером в эфире.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
@@ -23,6 +23,13 @@
 .form .field{background:#f4f4f4;border-color:#dcdcdc;color:#121212;margin-bottom:12px}
 .form .btn{width:100%}
 .form .err{color:var(--lamp);font-size:14px;margin-top:8px;min-height:1px}
+.gp{border:0;padding:0;margin:0 0 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gp legend{font-size:14px;color:#5c5c5c;margin-bottom:6px;padding:0}
+.gp label{position:relative;display:flex;flex-direction:column;border:1.5px solid #dcdcdc;border-radius:10px;padding:8px 10px;cursor:pointer;line-height:1.3}
+.gp label:has(input:checked){border-color:var(--lamp);box-shadow:0 0 0 1px var(--lamp)}
+.gp label:has(input:focus-visible){outline:3px solid var(--lamp);outline-offset:2px}
+.gp input{position:absolute;opacity:0;pointer-events:none}
+.gp b{font-size:15px}.gp small{font-size:12px;color:#5c5c5c}
 .last{margin-top:10px;font-size:14px}.last a{color:var(--b);font-weight:700}
 .how{max-width:1120px;margin:auto;padding:36px 20px 48px}
 .how h2{font-size:30px;line-height:1.1;margin-bottom:20px}
@@ -36,12 +43,18 @@
   <p class="brand">StreamQuest</p>
   <div>
     <h1 class="disp">Кто сыграет со мной?</h1>
-    <p>Зрители заходят по ссылке или QR и играют в морской бой на выбывание. Победитель отбора играет с тобой прямо в эфире.</p>
+    <p>Зрители заходят по ссылке или QR и играют на выбывание: морской бой, дурак, шахматы или танки. Победитель отбора играет с тобой прямо в эфире.</p>
   </div>
   <form class="form" id="f">
     <h2>Создать турнир</h2>
     <label for="name">Твой ник на стриме</label>
     <input class="field" id="name" maxlength="16" autocomplete="nickname" required>
+    <fieldset class="gp"><legend>Во что играют зрители</legend>
+      <label><input type="radio" name="game" value="sea" checked><b>Морской бой</b><small>1 на 1</small></label>
+      <label><input type="radio" name="game" value="durak"><b>Дурак</b><small>1 на 1, подкидной</small></label>
+      <label><input type="radio" name="game" value="chess"><b>Шахматы</b><small>блиц 3 минуты</small></label>
+      <label><input type="radio" name="game" value="tanks"><b>Танки</b><small>по трое, одна кнопка</small></label>
+    </fieldset>
     <button class="btn main" id="go">Создать турнир</button>
     <p class="err" id="err" role="alert"></p>
     <p class="last" id="last" hidden>Последний турнир: <a id="lastlink">открыть панель</a></p>
@@ -53,8 +66,8 @@
   <ol>
     <li><h3>Создаёшь турнир</h3><p>Получаешь панель стримера, ссылку для зрителей и сцену для OBS.</p></li>
     <li><h3>Зрители заходят</h3><p>По ссылке в чате или QR на экране. Без регистрации, только ник.</p></li>
-    <li><h3>Отбор по сетке</h3><p>Пары играют в морской бой одновременно, проигравший выбывает.</p></li>
-    <li><h3>Финал с тобой</h3><p>Лучший зритель играет против тебя, а сцена в OBS показывает счёт.</p></li>
+    <li><h3>Отбор по сетке</h3><p>Все матчи идут одновременно, проигравший выбывает. Игру можно сменить между турнирами.</p></li>
+    <li><h3>Финал с тобой</h3><p>Лучший зритель играет против тебя, а сцена в OBS показывает игру всему чату.</p></li>
   </ol>
 </section>
 
@@ -77,7 +90,7 @@ $('f').onsubmit = e => {
   const name = $('name').value.trim();
   if (!name) return;
   $('go').disabled = true;
-  send({ t: 'create', name });
+  send({ t: 'create', name, game: document.querySelector('input[name=game]:checked')?.value || 'sea' });
 };
 }
 </script>

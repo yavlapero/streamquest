@@ -1,8 +1,7 @@
-// Общий код страниц: связь с сервером, поле боя, сетка турнира.
+// Общий код страниц: связь с сервером, рамка матча, сетка турнира. Каждая игра рисуется своим файлом g-*.js.
 (() => {
   const $ = id => document.getElementById(id);
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-  const L = 'АБВГДЕЖЗ', N = 8;
 
   // связь: переподключается сама, первое сообщение после подключения даёт hello()
   function connect(hello, on) {
@@ -22,98 +21,55 @@
     };
     open();
     setInterval(() => { if (ws.readyState === 1) ws.send('{"t":"ping"}'); }, 20000);
-    return o => { const s = JSON.stringify(o); if (ws.readyState === 1) ws.send(s); else q.push(s); };
+    return o => { const s = JSON.stringify(o); if (ws.readyState === 1) ws.send(s); else if (o.t !== 'g' || o.a?.k !== 'in') q.push(s); };
   }
 
   const names = pub => { const m = new Map(pub.players.map(p => [p.id, p.nick])); m.set('host', pub.name); return id => m.get(id) || '—'; };
 
-  function grid(box, labels, onShot) {
-    box.replaceChildren();
-    box.className = 'grid ' + (labels ? 'big' : 'small');
-    if (labels) box.append(el('span'), ...[...L].map(l => el('span', 'lb', l)));
-    for (let y = 0; y < N; y++) {
-      if (labels) box.append(el('span', 'lb', String(y + 1)));
-      for (let x = 0; x < N; x++) {
-        const c = el(onShot ? 'button' : 'span', 'c');
-        c.dataset.i = y * N + x;
-        if (onShot) c.type = 'button';
-        box.append(c);
-      }
-    }
-    if (onShot) box.onclick = e => { const b = e.target.closest('button[data-i]'); if (b && !b.disabled) onShot(+b.dataset.i); };
-  }
-
-  function paint(box, shot, { ships = null, last = -1, active = false } = {}) {
-    const own = new Set(ships ? ships.flat() : []);
-    box.querySelectorAll('[data-i]').forEach(c => {
-      const i = +c.dataset.i, s = +shot[i];
-      const cls = 'c' + (own.has(i) ? ' ship' : '') + (s === 1 ? ' m' : s === 2 ? ' h' : s === 3 ? ' s' : '') + (i === last ? ' last' : '');
-      if (c.className !== cls) c.className = cls;
-      if (c.tagName === 'BUTTON') {
-        c.disabled = !active || s > 0;
-        c.setAttribute('aria-label', `${L[i % N]}${Math.floor(i / N) + 1}` + (s === 1 ? ', мимо' : s === 2 ? ', ранил' : s === 3 ? ', убит' : ''));
-      }
-    });
-  }
-
-  const tally = (box, t) => box.replaceChildren(...t.map(([len, dead]) => { const i = el('i', dead ? 'x' : ''); i.style.width = len * 9 + 'px'; return i; }));
-
-  // экран матча: расстановка, потом бой
-  function game(root, send) {
-    root.className = 'g';
+  // рамка матча: заголовок, строка хода с таймером
+  function frame(root, extra = '') {
     root.innerHTML = `<div class="g-head"><b data-k="round"></b><span data-k="vs"></span></div>
-      <div class="turn" data-k="turn" aria-live="polite"><span data-k="msg"></span><b data-k="time"></b></div>
-      <div data-k="place" class="g"><div data-k="pg"></div>
-        <div class="row2"><button class="pb ghost" type="button" data-k="shuf">Перемешать</button><button class="pb" type="button" data-k="ready">Готов</button></div>
-        <p class="lbl">Корабли не касаются друг друга. Не успеешь нажать «Готов», бой начнётся сам.</p></div>
-      <div data-k="battle" class="g"><div data-k="eg"></div>
-        <div><p class="lbl">Флот соперника</p><div class="tally" data-k="et"></div></div>
-        <div class="mine"><div data-k="mg"></div><div><p class="lbl">Твой флот. Сюда стреляет соперник</p><div class="tally" data-k="mt"></div></div></div></div>`;
+      <div class="turn" data-k="turn" aria-live="polite"><span data-k="msg"></span><b data-k="time"></b></div>${extra}`;
     const k = n => root.querySelector(`[data-k="${n}"]`);
-    let v = null, deadline = 0, lastTurn = '';
-    grid(k('pg'), true, null);
-    grid(k('eg'), true, i => { if (v && v.phase === 'battle' && v.turn === 'me') send({ t: 'fire', i }); });
-    grid(k('mg'), false, null);
-    k('shuf').onclick = () => send({ t: 'shuffle' });
-    k('ready').onclick = () => send({ t: 'ready' });
-    const clock = () => {
-      if (!v) return;
-      const s = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      k('time').textContent = v.phase === 'place' ? `бой через ${s} с` : v.turn === 'me' ? `твой ход · ${s} с` : `ход соперника · ${s} с`;
-    };
-    setInterval(clock, 250);
+    let end = 0, fmt = () => '';
+    const tick = () => { k('time').textContent = end ? fmt(Math.max(0, Math.ceil((end - Date.now()) / 1000))) : ''; };
+    const iv = setInterval(tick, 250);
     return {
-      update(nv) {
-        v = nv;
-        deadline = Date.now() + v.left * 1000;
-        root.classList.toggle('final', v.final);
-        k('round').textContent = v.round;
-        k('vs').textContent = `ты против ${v.opp}`;
-        k('msg').textContent = v.msg;
-        k('turn').className = 'turn' + (v.phase === 'battle' && v.turn === 'me' ? ' me' : '');
-        const place = v.phase === 'place';
-        k('place').hidden = !place;
-        k('battle').hidden = place;
-        if (place) {
-          paint(k('pg'), v.mine.shot, { ships: v.mine.ships });
-          k('shuf').disabled = v.ready;
-          k('ready').disabled = v.ready;
-          k('ready').textContent = v.ready ? (v.oppReady ? 'Оба готовы' : 'Ждём соперника') : 'Готов';
-        } else {
-          paint(k('eg'), v.theirs.shot, { active: v.phase === 'battle' && v.turn === 'me' });
-          paint(k('mg'), v.mine.shot, { ships: v.mine.ships, last: v.last });
-          tally(k('et'), v.theirs.tally);
-          tally(k('mt'), v.mine.tally);
-        }
-        const turnKey = v.phase + v.turn;
-        if (v.phase === 'battle' && v.turn === 'me' && lastTurn !== turnKey) navigator.vibrate?.(60);
-        lastTurn = turnKey;
-        clock();
+      k,
+      head(M) {
+        root.classList.toggle('final', !!M.final);
+        k('round').textContent = M.round;
+        k('vs').textContent = M.opp.length > 1 ? `против ${M.opp.join(' и ')}` : `ты против ${M.opp[0]}`;
       },
+      msg(text, mine) { k('msg').textContent = text; k('turn').className = 'turn' + (mine ? ' me' : ''); },
+      timer(sec, f) { end = sec == null ? 0 : Date.now() + sec * 1000; fmt = f || (s => `${s} с`); tick(); },
+      destroy() { clearInterval(iv); },
     };
   }
 
-  // сетка турнира плюс финал со стримером
+  // контроллер матча: подключает нужную игру, меняет её, если игра сменилась
+  const games = {};
+  function match(root, send, opts = {}) {
+    let cur = null, id = null;
+    const g = a => send({ t: 'g', a });
+    return {
+      update(M) {
+        if (!M) return;
+        if (!cur || id !== M.game + (M.id || '')) {
+          cur?.destroy?.();
+          root.replaceChildren();
+          const make = games[M.game];
+          if (!make) { root.textContent = 'Эта игра ещё не загрузилась. Обнови страницу.'; cur = null; return; }
+          cur = make(root, g, opts); id = M.game + (M.id || '');
+        }
+        cur.update(M);
+      },
+      rt(s) { cur?.rt?.(s); },
+      clear() { cur?.destroy?.(); cur = null; id = null; root.replaceChildren(); },
+    };
+  }
+
+  // сетка: группы по 2 или 3 плюс финал со стримером
   function bracket(box, pub, me) {
     const nm = names(pub);
     if (!pub.rounds) { box.replaceChildren(el('p', 'muted', 'Сетка появится, когда стример запустит турнир.')); return; }
@@ -122,10 +78,13 @@
       col.append(el('h3', '', r.name), sl);
       for (const n of r.n) {
         const m = el('div', 'mt' + (n.live ? ' live' : ''));
-        for (const x of [n.a, n.b]) {
-          const row = el('p', !x || x === 'BYE' ? 'e' : n.w ? (n.w === x ? 'w' : 'l') : '');
+        if (n.p.length === 1) {
+          const row = el('p', 'e'); if (n.p[0] === me) row.classList.add('me');
+          row.append(el('span', '', nm(n.p[0])), el('span', 'tag', 'без пары')); m.append(row);
+        } else for (const x of n.p) {
+          const row = el('p', !x ? 'e' : n.w ? (n.w === x ? 'w' : 'l') : '');
           if (x && x === me) row.classList.add('me');
-          row.append(el('span', '', !x ? '—' : x === 'BYE' ? 'без пары' : nm(x)));
+          row.append(el('span', '', x ? nm(x) : '—'));
           if (n.w && n.w === x) row.append(el('span', 'tag', 'прошёл'));
           m.append(row);
         }
@@ -152,5 +111,8 @@
     setTimeout(() => (btn.textContent = t), 1600);
   }
 
-  window.SQ = { $, el, connect, names, grid, paint, tally, game, bracket, copy };
+  // одинаково для всех страниц: как называется игра в заголовках
+  const blurb = { sea: 'Морской бой на выбывание', durak: 'Дурак на выбывание', chess: 'Шахматный блиц на выбывание', tanks: 'Танковая битва на выбывание' };
+
+  window.SQ = { $, el, connect, names, frame, match, games, bracket, copy, blurb };
 })();

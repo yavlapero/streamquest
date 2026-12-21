@@ -12,19 +12,19 @@ await wait(500);
 function client(name) {
   const ws = new WebSocket(`ws://localhost:${PORT}/ws`);
   const c = { ws, last: null, msgs: [], send: o => ws.send(JSON.stringify(o)) };
-  ws.on('message', d => { const m = JSON.parse(d); c.msgs.push(m); if (m.t === 'state') c.last = m; c.on?.(m); });
+  ws.on('message', d => { const m = JSON.parse(d); c.msgs.push(m); if (m.t === 'state') c.last = m; if (m.t === 'you' && c.last) c.last = { ...c.last, you: m.you }; c.on?.(m); });
   return new Promise(r => ws.on('open', () => r(c)));
 }
 // живой игрок: жмёт «Готов» и стреляет в случайную свободную клетку, когда его ход
 function autoplay(c, id) {
   c.on = m => {
-    if (m.t !== 'state') return;
-    const v = m.you.match;
-    if (!v || v.phase === 'over') return;
-    if (v.phase === 'place' && !v.ready) return c.send({ t: 'ready' });
+    if (m.t !== 'state' && m.t !== 'you') return;
+    const v = m.you.match?.v;
+    if (!v || v.over) return;
+    if (v.phase === 'place' && !v.ready) return c.send({ t: 'g', a: { k: 'ready' } });
     if (v.phase === 'battle' && v.turn === 'me') {
       const free = [...v.theirs.shot].map((s, i) => (s === '0' ? i : -1)).filter(i => i >= 0);
-      setTimeout(() => c.send({ t: 'fire', i: free[Math.floor(Math.random() * free.length)] }), 5);
+      setTimeout(() => c.send({ t: 'g', a: { k: 'fire', i: free[Math.floor(Math.random() * free.length)] } }), 5);
     }
   };
 }
@@ -68,7 +68,7 @@ if (p0.phase !== 'running') fail('турнир не стартовал');
 console.log('сетка:', p0.rounds.map(r => `${r.name} ${r.n.length}`).join(', '));
 
 // ни один игрок не видит чужой флот
-const v = a2.last.you.match || b.last.you.match;
+const v = (a2.last.you.match || b.last.you.match)?.v;
 if (v && JSON.stringify(v.theirs).includes('ships')) fail('флот соперника утёк');
 
 while (host.last.pub.phase === 'running') await wait(100);
@@ -80,7 +80,7 @@ autoplay(host, 'host');
 host.on({ t: 'state', ...host.last });
 while (host.last.pub.phase === 'final') await wait(100);
 const p = host.last.pub;
-console.log('финал:', p.winner === 'host' ? 'стример отбился' : 'победил ' + nm, `| счёт ${p.final.sa}:${p.final.sb}`);
+console.log('финал:', p.winner === 'host' ? 'стример отбился' : 'победил ' + nm, `| потоплено ${p.final.score[ch]}:${p.final.score.host}`);
 if (p.phase !== 'done' || !p.winner) fail('нет победителя');
 
 host.send({ t: 'reset' }); await wait(150);

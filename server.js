@@ -51,7 +51,7 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 });
 
 wss.on('connection', ws => {
   const conn = {
-    ws, room: null, role: null, pid: null, alive: true, budget: 30,
+    ws, room: null, role: null, pid: null, spec: false, fresh: false, alive: true, budget: 30,
     raw: s => { if (ws.readyState === 1) ws.send(s); },
     send: o => conn.raw(JSON.stringify(o)),
   };
@@ -72,7 +72,7 @@ wss.on('connection', ws => {
       case 'ping': return;
       case 'create': {
         if (rooms.size >= MAX_ROOMS) return err('Сервер переполнен, попробуй позже');
-        const r = new Room(m.name);
+        const r = new Room(m.name, m.game);
         rooms.set(r.code, r);
         return conn.send({ t: 'created', room: r.code, key: r.key });
       }
@@ -87,7 +87,7 @@ wss.on('connection', ws => {
           const res = r.join(conn, m.nick, typeof m.token === 'string' ? m.token : null);
           if (typeof res === 'string') { r.attach(conn, 'watch', null); return err(res); }
           conn.send({ t: 'joined', ...res });
-        } else r.attach(conn, 'watch', null);
+        } else { r.attach(conn, 'watch', null); conn.spec = !!m.spec; }
         return;
       }
     }
@@ -98,9 +98,7 @@ wss.on('connection', ws => {
     if (!actor) return;
     let e;
     switch (m.t) {
-      case 'shuffle': r.shuffleFleet(actor); break;
-      case 'ready': r.ready(actor); break;
-      case 'fire': r.shoot(actor, m.i); break;
+      case 'g': r.act(actor, m.a); break;
       case 'leave': if (actor !== 'host' && r.phase === 'lobby') { r.kick(actor); } break;
       default:
         if (conn.role !== 'host') return;
@@ -111,17 +109,18 @@ wss.on('connection', ws => {
         else if (m.t === 'final') e = r.startFinal();
         else if (m.t === 'nofinal') e = r.noFinal();
         else if (m.t === 'reset') e = r.reset();
+        else if (m.t === 'game') e = r.setGame(m.id);
     }
     if (typeof e === 'string') err(e);
   });
   ws.on('close', () => conn.room?.detach(conn));
 });
 
-// таймеры матчей
+// такт сервера: таймеры ходов, боты, физика танков (30 раз в секунду)
 setInterval(() => {
   const now = Date.now();
   for (const r of rooms.values()) r.tick(now);
-}, 250);
+}, 33);
 // пинги: отвалившиеся соединения закрываем, старые пустые турниры убираем
 setInterval(() => {
   for (const ws of wss.clients) {

@@ -1,0 +1,8 @@
+// Каталог игр. Новая игра = новый модуль с тем же набором функций.
+import sea from './sea.js';
+import durak from './durak.js';
+import chess from './chess.js';
+import tanks from './tanks.js';
+
+export const GAMES = { sea, durak, chess, tanks };
+export const LIST = Object.values(GAMES).map(g => ({ id: g.id, name: g.name, group: g.group, rules: g.rules }));
