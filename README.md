@@ -1,5 +1,7 @@
 # StreamQuest
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/yavlapero/streamquest)
+
 Турнир зрителей прямо на стриме. Зрители заходят по ссылке или QR, играют в морской бой на выбывание, победитель отбора играет со стримером в эфире.
 
 ## Что внутри
