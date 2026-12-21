@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Сцена OBS · StreamQuest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<link rel="stylesheet" href="/sq.css">
+<link rel="icon" href="/favicon.svg">
+<style>
+/* сцена 16:9, все размеры в долях её ширины */
+html,body{height:100%;background:#000;color-scheme:dark}
+body.clear{background:transparent}
+.obs{position:relative;overflow:hidden;width:min(100vw,177.78vh);aspect-ratio:16/9;margin:auto;top:50%;transform:translateY(-50%);background:var(--b);color:#fff;container-type:inline-size}
+.waves{position:absolute;inset:auto 0 0;width:100%;height:34%;display:block}
+.o{position:absolute;inset:0;padding:4cqw;display:grid;grid-template-columns:minmax(0,1fr) 34cqw;grid-template-rows:auto 1fr auto;gap:0 4cqw}
+.o-who{display:flex;align-items:center;gap:1.4cqw;font-size:2.4cqw;font-weight:700}
+.o-who .ava{width:5cqw;height:5cqw;font-size:2.5cqw}
+.o-who .live{margin-left:1cqw;padding:.3cqw 1cqw;border-radius:.6cqw;background:var(--lamp);font-size:1.7cqw}
+.o-main{align-self:center}
+.o-kick{font-size:2.2cqw;font-weight:700;color:var(--y)}
+.o-title{font-size:7.4cqw;line-height:.95;margin:.6cqw 0 1.4cqw;overflow-wrap:anywhere}
+.o-sub{font-size:2.4cqw;line-height:1.3;max-width:46cqw}
+.o-side{grid-column:2;grid-row:1/4;align-self:center;background:rgba(255,255,255,.13);border-radius:2cqw;padding:2.6cqw 3cqw}
+.st+.st{margin-top:1.6cqw;padding-top:1.6cqw;border-top:1px solid rgba(255,255,255,.22)}
+.st b{display:block;font-size:7cqw;line-height:1}.st span{font-size:2cqw}
+.vs+.vs{margin-top:2.4cqw}
+.vs p{display:flex;justify-content:space-between;gap:1cqw;font-size:2.4cqw;font-weight:700}
+.vs small{display:block;font-size:1.8cqw;margin-top:.6cqw;opacity:.85}
+.bar{display:block;height:1.5cqw;border-radius:.75cqw;background:rgba(255,255,255,.22);overflow:hidden;margin-top:.8cqw}
+.bar i{display:block;height:100%;width:0;background:var(--y);transition:width .4s}
+.o-qr{grid-row:3;justify-self:start;display:flex;align-items:center;gap:1.8cqw;background:rgba(255,255,255,.13);border-radius:1.6cqw;padding:1cqw 1.8cqw 1cqw 1cqw;font-size:2.1cqw;line-height:1.25;font-weight:500;max-width:42cqw}
+.o-qr img{width:10.5cqw;height:10.5cqw;border-radius:1cqw;flex:none;background:#fff}
+.o-qr b{display:block;font-size:1.8cqw;opacity:.85;font-weight:500;margin-top:.4cqw}
+</style>
+</head>
+<body>
+<div class="obs">
+  <svg class="waves" viewBox="0 0 1600 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120q100-50 200 0t200 0 200 0 200 0 200 0 200 0 200 0 200 0V300H0z" fill="#2a50e8"/><path d="M0 190q100-50 200 0t200 0 200 0 200 0 200 0 200 0 200 0 200 0V300H0z" fill="#3560f0"/><path d="M0 255q100-45 200 0t200 0 200 0 200 0 200 0 200 0 200 0 200 0V300H0z" fill="#4471f5"/></svg>
+  <div class="o">
+    <div class="o-who"><i class="ava" id="ava">S</i><span id="sname"></span><span class="live">в эфире</span></div>
+    <div class="o-main"><p class="o-kick" id="kick"></p><h1 class="o-title disp" id="title">Загружаю турнир</h1><p class="o-sub" id="sub"></p></div>
+    <div class="o-side" id="side"></div>
+    <div class="o-qr" id="qrb"><img id="qr" alt=""><span>Сканируй и заходи в турнир<b id="url"></b></span></div>
+  </div>
+</div>
+<script src="/sq.js"></script>
+<script>
+{
+const { $, el, connect, names } = SQ;
+const code = location.pathname.split('/').pop();
+if (new URLSearchParams(location.search).get('bg') === '0') document.body.className = 'clear';
+$('qr').src = `/qr/${code}.svg`;
+$('url').textContent = `${location.host}/p/${code}`;
+connect(() => ({ t: 'watch', room: code }), m => {
+  if (m.t === 'noroom') { $('title').textContent = 'Турнир не найден'; $('sub').textContent = 'Создай новый турнир и обнови ссылку в OBS'; return; }
+  if (m.t === 'state') render(m.pub);
+});
+function stats(list) { $('side').replaceChildren(...list.map(([b, s]) => { const d = el('div', 'st'); d.append(el('b', 'disp', String(b)), el('span', '', s)); return d; })); }
+function versus(a, S, sa, sb, ships) {
+  const row = (n, v, who) => { const d = el('div', 'vs'), p = el('p'), bar = el('span', 'bar'), i = el('i'); p.append(el('span', '', n), el('span', '', `${v} из ${ships}`)); i.style.width = v / ships * 100 + '%'; bar.append(i); d.append(p, bar, el('small', '', who)); return d; };
+  $('side').replaceChildren(row(a, sa, `потопил кораблей у ${S}`), row(S, sb, `потопил кораблей у ${a}`));
+}
+function render(pub) {
+  const nm = names(pub), S = pub.name, st = pub.stats, live = pub.players.filter(p => p.on).length;
+  $('ava').textContent = (S[0] || 'S').toUpperCase(); $('sname').textContent = S;
+  let kick, title, sub;
+  $('qrb').hidden = !(pub.phase === 'lobby' || pub.phase === 'running');
+  if (pub.phase === 'lobby') {
+    kick = 'Турнир зрителей'; title = 'Кто сыграет со мной?'; sub = 'Морской бой на выбывание, победитель отбора играет против меня';
+    let rounds = 0; while (2 ** rounds < live) rounds++;
+    stats([[live, 'в лобби'], [rounds || '—', 'раундов отбора'], ['1', 'финал в эфире']]);
+  } else if (pub.phase === 'running') {
+    kick = `Отбор · ${st.round}`; title = 'Отбор идёт'; sub = `В игре ${st.left}. Победитель выйдет против меня`;
+    stats([[st.left, 'в игре'], [st.live, 'матчей сейчас'], [st.roundsLeft, 'раундов до финала']]);
+  } else if (pub.phase === 'champ') {
+    const c = nm(pub.champion);
+    kick = 'Отбор пройден'; title = `${c} выходит на меня`; sub = 'Финал начнётся в эфире';
+    stats([[pub.players.filter(p => p.inB).length, 'играли в отборе'], [st.total, 'раундов пройдено'], ['1', 'финал впереди']]);
+  } else {
+    const c = nm(pub.champion), f = pub.final;
+    if (pub.phase === 'done') {
+      kick = 'Турнир окончен';
+      title = !f ? `Победил ${nm(pub.winner)}` : pub.winner === 'host' ? `${S} отбился` : `Победил ${c}`;
+      sub = !f ? 'Отбор пройден, финала в этот раз не было' : pub.winner === 'host' ? `${c} прошёл весь отбор, но в финале не хватило` : `${c} прошёл весь отбор и обыграл стримера`;
+    } else { kick = 'Финал в эфире'; title = `${c} против меня`; sub = f && f.phase === 'place' ? 'Расставляем флот' : 'Победитель отбора играет со стримером на глазах у чата'; }
+    if (f) versus(c, S, f.sa, f.sb, pub.ships); else stats([['1', 'победитель']]);
+  }
+  $('kick').textContent = kick; $('title').textContent = title; $('sub').textContent = sub;
+}
+}
+</script>
+</body>
+</html>

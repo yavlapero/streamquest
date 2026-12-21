@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Панель стримера · StreamQuest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<link rel="stylesheet" href="/sq.css">
+<link rel="icon" href="/favicon.svg">
+<style>
+.top{border-bottom:1px solid var(--line)}
+.top>div{max-width:1280px;margin:auto;padding:12px 20px;display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap}
+.top h1{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.top .code{font-weight:700}
+.warn{background:light-dark(#fff3cd,#3a3216);font-size:14px}
+.warn p{max-width:1280px;margin:auto;padding:8px 20px}
+.work{max-width:1280px;margin:auto;padding:20px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px 28px;align-items:start}
+@media(max-width:860px){.work{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px}
+.card+.card{margin-top:16px}
+.card h2{font-size:18px;margin-bottom:6px}
+.card .muted{font-size:14px}
+.copy{display:flex;gap:8px;margin:10px 0 6px}.copy input{flex:1;height:44px;border-radius:9px;border:1px solid var(--line);background:var(--field);padding:0 10px;font-size:14px}
+.qr{display:block;width:150px;height:150px;border-radius:10px;margin-top:8px;background:#fff}
+.main h2{font-size:34px;line-height:1.05;letter-spacing:-.02em}
+.main>p{margin-top:6px;color:var(--soft)}
+.nums{display:flex;gap:28px;margin:16px 0}.nums b{display:block;font-size:46px;line-height:1}.nums span{font-size:14px;color:var(--soft)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.err{color:var(--lamp);font-weight:700;min-height:1px;margin-top:8px}
+.ppl{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.ppl div{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 12px;font-size:15px}
+.ppl div.off{opacity:.5}
+.ppl small{font-size:12px;color:var(--soft)}
+.ppl button{border:0;background:var(--field);border-radius:8px;min-width:36px;min-height:36px;font-weight:700}
+.gamebox{max-width:420px;border-radius:18px;padding:16px;margin-top:16px}
+.bks{max-width:1280px;margin:auto;padding:4px 20px 40px}
+.bks h2{font-size:24px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<header class="top"><div>
+  <h1>StreamQuest · панель стримера</h1>
+  <span class="code" id="code"></span>
+  <span><span class="dot" id="dot"></span><span id="net">подключаюсь</span></span>
+</div></header>
+<div class="warn"><p>Не показывай эту страницу на стриме: по её ссылке управляют турниром. Для эфира есть сцена OBS слева.</p></div>
+
+<main class="work">
+  <aside>
+    <section class="card">
+      <h2>1. Позови зрителей</h2>
+      <p class="muted">Кинь ссылку в чат или покажи QR. Зрители играют с телефона или компьютера.</p>
+      <div class="copy"><input id="plink" readonly aria-label="Ссылка для зрителей"><button class="btn" id="pcopy">Копировать</button></div>
+      <img class="qr" id="qr" alt="QR-код ссылки для зрителей">
+    </section>
+    <section class="card">
+      <h2>2. Сцена для OBS</h2>
+      <p class="muted">В OBS добавь источник «Браузер», вставь ссылку, размер 1920 × 1080. На сцене QR, цифры турнира и финал.</p>
+      <div class="copy"><input id="olink" readonly aria-label="Ссылка на сцену OBS"><button class="btn" id="ocopy">Копировать</button></div>
+      <p class="muted"><a id="oopen" target="_blank" rel="noopener">Открыть сцену в новой вкладке</a></p>
+    </section>
+  </aside>
+
+  <section class="main">
+    <h2 id="mh">Лобби</h2>
+    <p id="mp"></p>
+    <div class="nums" id="nums"></div>
+    <div class="acts" id="acts"></div>
+    <p class="err" id="err" role="alert"></p>
+    <div class="ppl" id="ppl"></div>
+    <div class="gamebox sea" id="gamebox" hidden><div id="game"></div></div>
+  </section>
+</main>
+
+<section class="bks"><h2>Сетка</h2><div class="bk" id="bk"></div></section>
+
+<script src="/sq.js"></script>
+<script>
+{
+const { $, el, connect, game, bracket, names, copy } = SQ;
+const code = location.pathname.split('/').pop(), key = location.hash.slice(1);
+const play = `${location.origin}/p/${code}`, over = `${location.origin}/o/${code}`;
+let pub = null, you = null, armed = '';
+
+$('code').textContent = `турнир ${code}`;
+$('plink').value = play; $('olink').value = over; $('oopen').href = over;
+$('qr').src = `/qr/${code}.svg`;
+$('pcopy').onclick = e => copy(e.target, play);
+$('ocopy').onclick = e => copy(e.target, over);
+try { localStorage.setItem('sq-host', JSON.stringify({ code, key, at: Date.now() })); } catch {}
+
+const send = connect(() => ({ t: 'host', room: code, key }), on);
+const G = game($('game'), send);
+
+function on(m) {
+  if (m.t === '_open') { $('dot').className = 'dot on'; $('net').textContent = 'на связи'; return; }
+  if (m.t === '_close') { $('dot').className = 'dot'; $('net').textContent = 'связь пропала, переподключаюсь'; return; }
+  if (m.t === 'noroom') { $('mh').textContent = 'Турнир не найден'; $('mp').textContent = 'Сервер перезапускался, и турнир пропал. Создай новый на главной.'; $('acts').replaceChildren(link('Создать новый турнир', '/')); return; }
+  if (m.t === 'err') { $('err').textContent = m.e; setTimeout(() => ($('err').textContent = ''), 5000); return; }
+  if (m.t === 'state') { pub = m.pub; you = m.you; render(); }
+}
+function link(t, href) { const a = el('a', 'btn main', t); a.href = href; a.style.cssText = 'display:inline-flex;align-items:center;text-decoration:none'; return a; }
+function btn(t, cls, f, confirmKey) {
+  const b = el('button', 'btn' + (cls ? ' ' + cls : ''), armed === confirmKey && confirmKey ? 'Точно? Нажми ещё раз' : t);
+  b.type = 'button';
+  b.onclick = () => {
+    if (confirmKey && armed !== confirmKey) { armed = confirmKey; render(); setTimeout(() => { if (armed === confirmKey) { armed = ''; render(); } }, 4000); return; }
+    armed = ''; f();
+  };
+  return b;
+}
+const nums = list => $('nums').replaceChildren(...list.map(([b, s]) => { const d = el('div'); d.append(el('b', 'disp', String(b)), el('span', '', s)); return d; }));
+
+function render() {
+  if (!pub) return;
+  const nm = names(pub), st = pub.stats, live = pub.players.filter(p => p.on);
+  bracket($('bk'), pub, null);
+  const mine = you?.match && pub.phase === 'final';
+  $('gamebox').hidden = !mine;
+  if (mine) G.update(you.match);
+  let h, p, acts = [], n = [];
+  switch (pub.phase) {
+    case 'lobby': {
+      h = live.length ? `В лобби ${live.length}` : 'Лобби пустое';
+      p = live.length < 2 ? 'Для турнира нужно хотя бы 2 игрока. Пока зрители заходят, можно проверить всё на тестовых ботах.' : 'Когда все соберутся, жми «Начать турнир». Кто зайдёт позже, попадёт в следующий.';
+      acts = [btn('Начать турнир', 'main', () => send({ t: 'start' })), btn('Добавить 7 тестовых ботов', '', () => send({ t: 'bots', n: 7 }))];
+      if (pub.players.some(x => x.bot)) acts.push(btn('Убрать ботов', '', () => send({ t: 'unbots' })));
+      const psig = pub.players.map(x => x.id + x.on).join();
+      if ($('ppl').dataset.sig !== psig) { $('ppl').dataset.sig = psig; $('ppl').replaceChildren(...pub.players.map(x => {
+        const d = el('div', x.on ? '' : 'off'); d.append(el('span', '', x.nick));
+        if (x.bot) d.append(el('small', '', 'бот')); else if (!x.on) d.append(el('small', '', 'не в сети'));
+        const k = el('button', '', '✕'); k.type = 'button'; k.setAttribute('aria-label', `Убрать ${x.nick}`); k.onclick = () => send({ t: 'kick', id: x.id }); d.append(k);
+        return d;
+      })); }
+      break;
+    }
+    case 'running':
+      h = 'Отбор идёт'; p = `${st.round}. Победитель отбора выйдет против тебя.`;
+      n = [[st.left, 'в игре'], [st.live, 'матчей сейчас'], [st.roundsLeft, 'раундов до конца отбора']];
+      acts = [btn('Сбросить турнир', '', () => send({ t: 'reset' }), 'reset')];
+      break;
+    case 'champ':
+      h = `Отбор выиграл ${nm(pub.champion)}`; p = 'Начни финал, когда будешь готов играть на стриме. Поле появится здесь.';
+      acts = [btn('Начать финал со мной', 'main', () => send({ t: 'final' })), btn('Завершить без финала', '', () => send({ t: 'nofinal' }), 'nofinal')];
+      break;
+    case 'final':
+      h = `Финал: ты против ${nm(pub.champion)}`; p = 'Играй здесь. Сцена OBS показывает счёт.';
+      acts = [btn('Сбросить турнир', '', () => send({ t: 'reset' }), 'reset')];
+      break;
+    case 'done':
+      h = !pub.final ? `Турнир выиграл ${nm(pub.winner)}` : pub.winner === 'host' ? `Ты отбился от ${nm(pub.champion)}` : `${nm(pub.winner)} обыграл тебя`;
+      p = 'Назови победителя в эфире. Игроки из лобби останутся на следующий турнир.';
+      acts = [btn('Новый турнир', 'main', () => send({ t: 'reset' }))];
+      break;
+  }
+  if (pub.phase !== 'lobby') { $('ppl').dataset.sig = ''; $('ppl').replaceChildren(); }
+  $('mh').textContent = h; $('mp').textContent = p;
+  nums(n);
+  const asig = acts.map(b => b.textContent + b.className).join('|');
+  if ($('acts').dataset.sig !== asig) { $('acts').dataset.sig = asig; $('acts').replaceChildren(...acts); }
+}
+}
+</script>
+</body>
+</html>

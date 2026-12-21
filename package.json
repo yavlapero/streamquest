@@ -1,0 +1,19 @@
+{
+  "name": "streamquest",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Турниры зрителей для стримов: морской бой на выбывание, победитель играет со стримером",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/smoke.js && node test/final.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "qrcode": "1.5.4",
+    "ws": "8.18.3"
+  }
+}

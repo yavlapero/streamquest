@@ -1,0 +1,67 @@
+/* Общие стили StreamQuest. Оболочка нейтральная, у игры своё ночное море, у сцены OBS цвета стримера. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151515);--ink:light-dark(#121212,#f3f3f3);--soft:light-dark(#5c5c5c,#ababab);--line:light-dark(#dcdcdc,#383838);--field:light-dark(#f4f4f4,#222);--lamp:#e8321a;--b:#1d3fd6;--y:#ffd83d;
+  --sea:#0b1d36;--water:#16365f;--miss:#8fb2de;--hit:#ff5a3d;--sunk:#7d1a10;--ship:#c9d3e0;--card:#132c4f;--mute:#c4d3ea}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.disp{font-family:"Sofia Sans Extra Condensed",Onest,sans-serif;font-weight:800}
+.btn{min-height:44px;padding:0 18px;border:1.5px solid var(--ink);border-radius:10px;background:transparent;font-weight:700}
+.btn.main{background:var(--lamp);border-color:var(--lamp);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.field{width:100%;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--field);padding:0 12px;font-size:16px}
+.muted{color:var(--soft)}
+.ava{display:inline-grid;place-items:center;border-radius:50%;background:var(--y);color:#111;font-style:normal;font-weight:800;flex:none}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9a9a9a;vertical-align:middle;margin-right:6px}.dot.on{background:#1fbf5a}
+
+/* игра */
+.sea{background:var(--sea);color:#fff}
+.pb{display:block;width:100%;min-height:48px;border:0;border-radius:10px;background:var(--y);color:#111;font-weight:800;padding:0 12px}
+.pb:disabled{opacity:.6;cursor:default}
+.pb.ghost{background:transparent;color:#fff;border:1.5px solid #6d8fbf}
+.g{display:flex;flex-direction:column;gap:12px}
+.g-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.g-head b{font-size:15px;color:var(--y)}.g-head span{font-size:15px;font-weight:700;text-align:end}
+.g.final .g-head b{color:#111;background:var(--y);padding:1px 8px;border-radius:6px}
+.turn{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 8px;min-height:46px;padding:8px 12px;border-radius:10px;background:var(--card);font-size:15px;line-height:1.3}
+.turn.me{background:#1d4b2e}.turn b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid{display:grid;gap:2px}
+.grid.big{grid-template-columns:16px repeat(8,minmax(0,1fr))}
+.grid.small{grid-template-columns:repeat(8,16px);flex:none}
+.grid .lb{font-size:11px;color:var(--miss);display:grid;place-items:center}
+.c{aspect-ratio:1;border:0;padding:0;border-radius:4px;background:var(--water);position:relative;display:block}
+.grid.small .c{border-radius:3px}
+button.c:not(:disabled):hover{background:#24508a}
+button.c:disabled{cursor:default}
+.c.m::after{content:"";position:absolute;inset:38%;border-radius:50%;background:var(--miss)}
+.c.h{background:var(--hit)}
+.c.h::after,.c.s::after{content:"";position:absolute;inset:22%;background:linear-gradient(45deg,transparent 42%,#fff 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,#fff 42% 58%,transparent 58%)}
+.c.s{background:var(--sunk)}
+.c.ship{background:var(--ship)}
+.c.ship.h,.c.ship.s{background:var(--hit)}
+.c.last{outline:2px solid #fff;outline-offset:-2px}
+.mine{display:flex;gap:14px;align-items:flex-start}
+.lbl{font-size:13px;color:var(--mute)}
+.tally{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.tally i{height:8px;border-radius:2px;background:var(--ship)}.tally i.x{background:var(--sunk)}
+
+/* сетка турнира */
+.bk{display:flex;gap:16px;overflow-x:auto;padding-bottom:10px}
+.col{flex:0 0 176px;display:flex;flex-direction:column}
+.col h3{font-size:15px;margin-bottom:8px;opacity:.75}
+.slots{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:8px}
+.mt{border:1px solid var(--bl,var(--line));border-radius:10px;overflow:hidden;background:var(--bb,var(--bg))}
+.mt p{display:flex;justify-content:space-between;gap:6px;padding:6px 10px;font-size:14px;line-height:1.35}
+.mt p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt p+p{border-top:1px solid var(--bl,var(--line))}
+.mt .w{font-weight:800}.mt .l{opacity:.6;text-decoration:line-through}.mt .e{opacity:.6}
+.mt .me{background:color-mix(in srgb,var(--y) 50%,var(--bb,var(--bg)))}
+.mt.live{border-color:var(--lamp);box-shadow:0 0 0 1px var(--lamp)}
+.mt.boss{border:2px solid var(--b)}
+.mt .tag{flex:none;font-size:12px;opacity:.7}
+.sea .bk{--bl:#2c4b78;--bb:#0f2546}.sea .mt .me{background:var(--y);color:#111}.sea .mt.boss{border-color:var(--y)}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

@@ -1,0 +1,10 @@
+# Render: один бесплатный веб-сервис. Подключи репозиторий в Render, и он поднимет всё по этому файлу.
+services:
+  - type: web
+    name: streamquest
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
