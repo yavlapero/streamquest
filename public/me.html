@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1d36">
+<meta name="robots" content="noindex">
+<title>Профиль · StreamQuest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<link rel="stylesheet" href="/sq.css">
+<link rel="icon" href="/favicon.svg">
+<style>
+body{background:var(--sea);color:#fff;color-scheme:dark}
+.wrap{max-width:560px;margin:auto;padding:16px 14px 48px;display:flex;flex-direction:column;gap:16px}
+.brand{font-weight:800;color:#fff;text-decoration:none}
+.card{background:var(--card);border-radius:16px;padding:16px}
+.card h2{font-size:20px;margin-bottom:10px}
+.muted{color:var(--mute)}
+.hero{display:flex;align-items:center;gap:14px}
+.hero .ava{width:64px;height:64px;font-size:28px}
+.hero h1{font-size:28px;line-height:1.1}
+.hero p{font-size:14px;color:var(--mute)}
+.hero a{color:var(--y)}
+.sum{display:flex;gap:28px;margin-top:4px}
+.sum b{display:block;font-size:44px;line-height:1}.sum span{font-size:13px;color:var(--mute)}
+.ch{display:flex;align-items:center;gap:12px;padding:10px 0}
+.ch+.ch{border-top:1px solid #23466f}
+.ch .ava{width:40px;height:40px;font-size:18px}
+.ch div{flex:1;min-width:0}
+.ch div p{font-size:13px;color:var(--mute)}
+.ch>b{font-size:28px;line-height:1;font-variant-numeric:tabular-nums;color:var(--y)}
+.hs{list-style:none;margin:0;padding:0}
+.hs li{display:flex;gap:10px;align-items:baseline;padding:8px 0;font-size:15px}
+.hs li+li{border-top:1px solid #23466f}
+.hs b{min-width:52px;color:var(--y);font-variant-numeric:tabular-nums}
+.hs span{flex:1}
+.hs small{color:var(--mute);font-size:12px;white-space:nowrap}
+.soon{font-size:14px;color:var(--mute);line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="brand" href="/">StreamQuest</a>
+  <main id="main"><p class="muted">Загружаю профиль…</p></main>
+</div>
+<script src="/sq.js"></script>
+<script>
+{
+const { $, el, avatar, twitchLink, pts, plural } = SQ;
+const main = $('main');
+const when = d => new Date(d).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+fetch('/api/me', { cache: 'no-store' }).then(r => r.json()).then(render).catch(() => { main.replaceChildren(el('p', 'muted', 'Не получилось загрузить профиль. Обнови страницу.')); });
+
+function card(title, ...kids) { const c = el('section', 'card'); if (title) c.append(el('h2', '', title)); c.append(...kids); return c; }
+
+function render({ acc, user, data }) {
+  if (!acc) return main.replaceChildren(card('Профили пока выключены', el('p', 'muted', 'На этом сервере ещё не настроен вход через Twitch.')));
+  if (!user) return main.replaceChildren(card('Твой профиль StreamQuest', el('p', 'muted', 'Войди через Twitch, и баллы за турниры у любых стримеров будут копиться здесь, на одном счёте.'), el('br'), twitchLink('/me')));
+  const u = data?.user || user, st = data?.stats || {}, where = data?.where || [], hist = data?.history || [];
+  const hero = el('section', 'card hero');
+  const t = el('div'); t.append(el('h1', '', u.name), el('p', '', `twitch.tv/${u.login} · `));
+  t.lastChild.append(Object.assign(el('a', '', 'выйти'), { href: '/auth/out?next=/' }));
+  hero.append(avatar(u.avatar, u.name), t);
+
+  const bal = u.balance ?? 0;
+  const sum = el('div', 'sum');
+  for (const [v, s] of [[bal, plural(bal, 'балл', 'балла', 'баллов')], [st.tours || 0, plural(st.tours || 0, 'турнир', 'турнира', 'турниров')], [st.beat || 0, 'раз обыграл стримера']]) { const d = el('div'); d.append(el('b', 'disp', String(v)), el('span', '', s)); sum.append(d); }
+  const today = el('p', 'soon', `Сегодня заработано ${data?.today ?? 0} из ${data?.cap ?? 300}. Больше за сутки не начисляем, чтобы баллы нельзя было накрутить.`);
+
+  const list = where.length ? where.map(c => {
+    const r = el('div', 'ch'), d = el('div');
+    d.append(el('strong', '', c.channel), el('p', '', 'у этого стримера'));
+    r.append(avatar(null, c.channel), d, el('b', 'disp', '+' + c.pts));
+    return r;
+  }) : [el('p', 'muted', 'Пока пусто. Заходи в турниры через Twitch, и баллы появятся здесь.')];
+
+  const hs = el('ul', 'hs');
+  hs.append(...hist.map(h => { const li = el('li'); li.append(el('b', '', (h.delta > 0 ? '+' : '') + h.delta), el('span', '', `${h.reason} · ${h.channel}`), el('small', '', when(h.created_at))); return li; }));
+
+  main.replaceChildren(hero, card('', sum, today), card('Где заработал', ...list),
+    ...(hist.length ? [card('Последние начисления', hs)] : []),
+    card('На что тратить', el('p', 'soon', 'Скоро. Пока копи: у кого больше баллов, тот виден в лобби турнира и на сцене стрима.')));
+}
+}
+</script>
+</body>
+</html>

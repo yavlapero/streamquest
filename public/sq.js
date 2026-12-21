@@ -114,5 +114,35 @@
   // одинаково для всех страниц: как называется игра в заголовках
   const blurb = { sea: 'Морской бой на выбывание', durak: 'Дурак на выбывание', chess: 'Шахматный блиц на выбывание', tanks: 'Танковая битва на выбывание' };
 
-  window.SQ = { $, el, connect, names, frame, match, games, bracket, copy, blurb };
+  // профиль и баллы
+  const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
+  const pts = n => `${n} ${plural(n, 'балл', 'балла', 'баллов')}`;
+  function avatar(url, name, cls = 'ava') {
+    if (url && /^https:\/\/static-cdn\.jtvnw\.net\//.test(url)) { const i = el('img', cls + ' pic'); i.src = url; i.alt = ''; i.referrerPolicy = 'no-referrer'; return i; }
+    return el('i', cls, (name || '?')[0].toUpperCase());
+  }
+  function twitchLink(next, text = 'Войти через Twitch') {
+    const a = el('a', 'tw');
+    a.href = '/auth/twitch?next=' + encodeURIComponent(next);
+    a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 2 3 5.4v13.8h4.7V22h2.6l2.7-2.8h3.9L22 14V2zm15.9 11.1-3 3h-4.7l-2.6 2.7v-2.7h-4V3.8h14.3zM17.3 7v5.5h-1.8V7zm-4.9 0v5.5h-1.8V7z"/></svg>';
+    a.append(text);
+    return a;
+  }
+  function topList(box, top, title = 'Топ зрителей канала') {
+    box.hidden = !top?.length;
+    if (!top?.length) return;
+    box.replaceChildren(el('h3', '', title), ...top.map((t, i) => {
+      const r = el('p', 'tr');
+      r.append(el('b', 'n', String(i + 1)), avatar(t.avatar, t.name, 'ava sm'), el('span', 'nm', t.name), el('b', 'v', String(t.pts)));
+      return r;
+    }));
+  }
+  function toast(text) {
+    let t = document.getElementById('sq-toast');
+    if (!t) { t = el('div', 'toast'); t.id = 'sq-toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+    t.textContent = text; t.classList.add('on');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2800);
+  }
+
+  window.SQ = { $, el, connect, names, frame, match, games, bracket, copy, blurb, plural, pts, avatar, twitchLink, topList, toast };
 })();

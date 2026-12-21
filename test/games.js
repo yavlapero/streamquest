@@ -7,7 +7,7 @@ const only = process.argv[2];
 const srv = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT, SQ_FAST: '1' }, stdio: 'inherit' });
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const fail = m => { console.error('ПРОВАЛ:', m); srv.kill(); process.exit(1); };
-await wait(500);
+for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://localhost:${PORT}/healthz`)).ok) break; } catch {} await wait(150); }
 
 function client() {
   const ws = new WebSocket(`ws://localhost:${PORT}/ws`);

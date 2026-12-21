@@ -33,8 +33,9 @@
 .ppl{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .ppl div{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 12px;font-size:15px}
 .ppl div.off{opacity:.5}
-.ppl small{font-size:12px;color:var(--soft)}
+.ppl small{font-size:12px;color:var(--soft)}.ppl small.badge{color:#fff}
 .ppl button{border:0;background:var(--field);border-radius:8px;min-width:36px;min-height:36px;font-weight:700}
+.tops{margin-top:12px}
 .gamebox{max-width:460px;border-radius:18px;padding:16px;margin-top:16px}
 .pick{margin:14px 0 6px}.games{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}
 .gm{display:flex;flex-direction:column;align-items:flex-start;min-height:52px;padding:6px 14px;border:1.5px solid var(--line);border-radius:10px;background:transparent;font-weight:700;text-align:left}
@@ -66,6 +67,7 @@
       <div class="copy"><input id="olink" readonly aria-label="Ссылка на сцену OBS"><button class="btn" id="ocopy">Копировать</button></div>
       <p class="muted"><a id="oopen" target="_blank" rel="noopener">Открыть сцену в новой вкладке</a></p>
     </section>
+    <section class="card" id="ptsinfo" hidden><h2>Баллы зрителей</h2><p class="muted" id="ptsp"></p><div class="tops" id="tops" hidden></div></section>
   </aside>
 
   <section class="main">
@@ -86,7 +88,7 @@
 <script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script>
 <script>
 {
-const { $, el, connect, match, bracket, names, copy, blurb } = SQ;
+const { $, el, connect, match, bracket, names, copy, blurb, topList } = SQ;
 const code = location.pathname.split('/').pop(), key = location.hash.slice(1);
 const play = `${location.origin}/p/${code}`, over = `${location.origin}/o/${code}`;
 let pub = null, you = null, armed = '';
@@ -125,6 +127,12 @@ const nums = list => $('nums').replaceChildren(...list.map(([b, s]) => { const d
 function render() {
   if (!pub) return;
   const nm = names(pub), st = pub.stats, live = pub.players.filter(p => p.on);
+  $('ptsinfo').hidden = !pub.acc;
+  if (pub.acc) {
+    const P = pub.points;
+    $('ptsp').textContent = `Зрители, которые вошли через Twitch, получают баллы в свой профиль: участие +${P.play}, победа в матче +${P.win}, отбор +${P.champ}, финал с тобой +${P.final}, победа над тобой +${P.beat}. Гости и боты баллов не получают. Тебе входить не нужно.`;
+    topList($('tops'), pub.top, 'Больше всех баллов в турнире');
+  }
   bracket($('bk'), pub, null);
   const mine = you?.match && pub.phase === 'final';
   $('gamebox').hidden = !mine;
@@ -142,9 +150,10 @@ function render() {
       p = live.length < 2 ? 'Для турнира нужно хотя бы 2 игрока. Пока зрители заходят, можно проверить всё на тестовых ботах.' : 'Когда все соберутся, жми «Начать турнир». Кто зайдёт позже, попадёт в следующий.';
       acts = [btn('Начать турнир', 'main', () => send({ t: 'start' })), btn('Добавить 7 тестовых ботов', '', () => send({ t: 'bots', n: 7 }))];
       if (pub.players.some(x => x.bot)) acts.push(btn('Убрать ботов', '', () => send({ t: 'unbots' })));
-      const psig = pub.players.map(x => x.id + x.on).join();
+      const psig = pub.players.map(x => x.id + x.on + x.tw).join();
       if ($('ppl').dataset.sig !== psig) { $('ppl').dataset.sig = psig; $('ppl').replaceChildren(...pub.players.map(x => {
         const d = el('div', x.on ? '' : 'off'); d.append(el('span', '', x.nick));
+        if (x.tw) d.append(el('small', 'badge', 'twitch'));
         if (x.bot) d.append(el('small', '', 'бот')); else if (!x.on) d.append(el('small', '', 'не в сети'));
         const k = el('button', '', '✕'); k.type = 'button'; k.setAttribute('aria-label', `Убрать ${x.nick}`); k.onclick = () => send({ t: 'kick', id: x.id }); d.append(k);
         return d;

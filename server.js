@@ -5,7 +5,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
-import { Room } from './room.js';
+import { Room, setStore } from './room.js';
+import { openStore } from './store.js';
+import { makeAuth } from './auth.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 8080;
@@ -13,11 +15,20 @@ const MAX_ROOMS = 300;
 const ROOM_TTL_MS = 6 * 3600 * 1000;
 const rooms = new Map();
 
+// профили и баллы: Postgres по DATABASE_URL, иначе временная база в памяти
+let store;
+try { store = await openStore(process.env.DATABASE_URL); }
+catch (e) { console.error('База недоступна, работаю с временной базой в памяти:', e.message); store = await openStore(null); }
+if (store.kind === 'memory') console.warn('DATABASE_URL не задан: профили и баллы живут до перезапуска');
+const auth = makeAuth(store);
+setStore(store, auth.on);
+console.log(auth.on ? 'Вход через Twitch включён' : 'Вход через Twitch выключен: нет TWITCH_CLIENT_ID и TWITCH_CLIENT_SECRET');
+
 // ---------- страницы ----------
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
 const files = new Map();
 for (const f of fs.readdirSync(path.join(DIR, 'public'))) files.set(f, fs.readFileSync(path.join(DIR, 'public', f)));
-const ROUTES = [[/^\/$/, 'index.html'], [/^\/h\/[A-Z0-9]{5}$/, 'host.html'], [/^\/p\/[A-Z0-9]{5}$/, 'play.html'], [/^\/o\/[A-Z0-9]{5}$/, 'overlay.html']];
+const ROUTES = [[/^\/$/, 'index.html'], [/^\/me$/, 'me.html'], [/^\/h\/[A-Z0-9]{5}$/, 'host.html'], [/^\/p\/[A-Z0-9]{5}$/, 'play.html'], [/^\/o\/[A-Z0-9]{5}$/, 'overlay.html']];
 
 function origin(req) {
   const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim() === 'https' ? 'https' : 'http';
@@ -35,6 +46,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
   if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
+  if (p.startsWith('/auth/') || p === '/api/me') { try { if (await auth.handle(req, res, url, origin(req))) return; } catch (e) { console.error(e); return send(res, 500, 'Ошибка', 'text/plain'); } }
   const qr = p.match(/^\/qr\/([A-Z0-9]{5})\.svg$/);
   if (qr) {
     const svg = await QRCode.toString(`${origin(req)}/p/${qr[1]}`, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#111111', light: '#ffffff' } });
@@ -49,13 +61,15 @@ const server = http.createServer(async (req, res) => {
 // ---------- живая связь ----------
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 });
 
-wss.on('connection', ws => {
+wss.on('connection', (ws, req) => {
   const conn = {
     ws, room: null, role: null, pid: null, spec: false, fresh: false, alive: true, budget: 30,
     raw: s => { if (ws.readyState === 1) ws.send(s); },
     send: o => conn.raw(JSON.stringify(o)),
   };
   ws._conn = conn;
+  conn.user = auth.wsUser(req);
+  conn.send({ t: 'hello', acc: auth.on, user: conn.user });
   const err = e => conn.send({ t: 'err', e });
 
   ws.on('error', () => {}); // слишком длинное или битое сообщение просто закрывает соединение

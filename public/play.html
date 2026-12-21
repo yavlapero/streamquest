@@ -21,21 +21,33 @@ body{background:var(--sea);color:#fff;color-scheme:dark}
 .card p{font-size:15px;line-height:1.45;color:#d4e0f2}
 .card label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
 .card input{width:100%;height:48px;border-radius:10px;border:1.5px solid #3a5f92;background:var(--sea);padding:0 12px;font-size:16px;margin-bottom:12px}
-.big{font-size:44px;line-height:1;margin:10px 0 2px}
+.card .big{font-size:44px;line-height:1;margin:10px 0 2px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.chips span{padding:4px 10px;border-radius:8px;background:#1b3a66;font-size:14px}.chips .me{background:var(--y);color:#111;font-weight:700}
 .err{color:#ffb3a6;font-size:14px;margin-top:8px;min-height:1px}
 .bks h2{font-size:20px;margin-bottom:10px}
 .foot{font-size:13px;color:var(--mute);text-align:center}
 .rules{margin-top:10px;font-size:14px!important;color:var(--mute)!important}
+.top .tt{flex:1}
+.mechip{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:22px;background:var(--card);color:#fff;text-decoration:none;font-size:14px;font-weight:700;max-width:52%}
+.mechip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mechip .ava{width:30px;height:30px;font-size:14px}
+.small{font-size:13px!important;color:var(--mute)!important;margin-top:10px}
+.small a,.pinfo a{color:var(--y)}
+.lnk{background:none;border:0;padding:8px 0 0;color:var(--mute);text-decoration:underline;font-size:14px}
+.pinfo{margin-top:12px;padding:10px 12px;border-radius:10px;background:#0f2a4d;font-size:14px;line-height:1.45;color:#d4e0f2}
+.pinfo b{color:var(--y)}
+.tops{background:var(--card);border-radius:16px;padding:14px 16px}
 </style>
 </head>
 <body class="sea">
 <div class="wrap">
-  <header class="top"><i class="ava" id="ava">S</i><div><h1 id="title">Турнир</h1><p><span class="dot" id="dot"></span><span id="net">подключаюсь</span></p></div></header>
+  <header class="top"><i class="ava" id="ava">S</i><div class="tt"><h1 id="title">Турнир</h1><p><span class="dot" id="dot"></span><span id="net">подключаюсь</span></p></div><a class="mechip" id="mechip" href="/me" hidden></a></header>
 
   <section class="card" id="s-nick" hidden>
     <h2 id="ntitle">Турнир на выбывание</h2>
     <p id="nickp" style="margin-bottom:14px"></p>
+    <div id="as-user" hidden><button class="pb" type="button" id="joinme">Войти в турнир</button><p class="small">Не ты? <a id="outlink">Выйти из профиля</a></p></div>
+    <div id="as-tw" hidden><div id="twbtn"></div><p class="small" id="twnote"></p><button class="lnk" type="button" id="guestbtn">Играть гостем, без баллов</button></div>
     <form id="nf"><label for="nick">Твой ник на стриме</label><input id="nick" maxlength="16" autocomplete="nickname" enterkeyhint="go"><button class="pb">Войти в турнир</button></form>
     <p class="err" id="err" role="alert"></p>
   </section>
@@ -47,12 +59,15 @@ body{background:var(--sea);color:#fff;color-scheme:dark}
     <p class="rules" id="lrules"></p>
     <p class="big disp" id="lcount"></p><p>игроков в лобби</p>
     <div class="chips" id="chips"></div>
+    <div class="pinfo" id="lpts" hidden></div>
     <button class="pb ghost" id="leave" style="margin-top:14px">Выйти из списка</button>
   </section>
 
   <section id="s-game" hidden></section>
 
-  <section class="card" id="s-res" hidden><h2 id="rh"></h2><p id="rp"></p></section>
+  <section class="card" id="s-res" hidden><h2 id="rh"></h2><p id="rp"></p><div class="pinfo" id="rpts" hidden></div></section>
+
+  <section class="tops" id="tops" hidden></section>
 
   <section class="bks" id="bks" hidden><h2>Сетка</h2><div class="bk" id="bk"></div></section>
 
@@ -62,11 +77,16 @@ body{background:var(--sea);color:#fff;color-scheme:dark}
 <script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script>
 <script>
 {
-const { $, el, connect, match, bracket, names, blurb } = SQ;
+const { $, el, connect, match, bracket, names, blurb, pts, avatar, twitchLink, topList, toast } = SQ;
 const code = location.pathname.split('/').pop();
 const store = 'sq-' + code;
 let saved = null; try { saved = JSON.parse(localStorage.getItem(store)); } catch {}
-let pub = null, you = null, kicked = false, left = false;
+let pub = null, you = null, kicked = false, left = false, acc = false, user = null, guest = false, lastPts = null;
+const autoJoin = new URLSearchParams(location.search).has('join');
+if (autoJoin) history.replaceState(null, '', location.pathname);
+$('outlink').href = `/auth/out?next=/p/${code}`;
+$('joinme').onclick = () => { kicked = false; send({ t: 'join', room: code, token: saved?.token }); };
+$('guestbtn').onclick = () => { guest = true; render(); $('nick').focus(); };
 
 const send = connect(() => saved?.token ? { t: 'join', room: code, token: saved.token } : { t: 'watch', room: code }, on);
 const G = match($('s-game'), send);
@@ -85,6 +105,11 @@ function forget() { saved = null; try { localStorage.removeItem(store); } catch 
 function on(m) {
   if (m.t === '_open') { $('dot').className = 'dot on'; $('net').textContent = 'на связи'; return; }
   if (m.t === '_close') { $('dot').className = 'dot'; $('net').textContent = 'связь пропала, переподключаюсь'; return; }
+  if (m.t === 'hello') {
+    acc = m.acc; user = m.user;
+    if (user && autoJoin && !saved?.token) send({ t: 'join', room: code });
+    return render();
+  }
   if (m.t === 'joined') { saved = { token: m.token, nick: m.nick }; try { localStorage.setItem(store, JSON.stringify(saved)); } catch {} return; }
   if (m.t === 'kicked') { forget(); kicked = !left; left = false; return; }
   if (m.t === 'noroom') { forget(); showRes('Турнир не найден', 'Попроси у стримера свежую ссылку. Турниры живут, пока идёт стрим.'); return; }
@@ -94,6 +119,8 @@ function on(m) {
   if (m.t === 'rt' && you?.match?.id === m.m) G.rt(m);
 }
 
+// текст с жирными кусками без innerHTML
+function rich(box, parts) { box.replaceChildren(...parts.map(x => (Array.isArray(x) ? el(x[0], '', x[1]) : document.createTextNode(x)))); }
 function show(id) { for (const s of ['s-nick', 's-lobby', 's-game', 's-res']) $(s).hidden = s !== id; }
 function showRes(h, p) { $('rh').textContent = h; $('rp').textContent = p; show('s-res'); }
 
@@ -107,14 +134,39 @@ function render() {
   const player = you?.role === 'player';
   $('bks').hidden = !player && pub.phase === 'lobby';
   bracket($('bk'), pub, player ? you.id : null);
+  // профиль в шапке и «+N баллов»
+  $('mechip').hidden = !user;
+  if (user) {
+    const bal = you?.pts?.bal;
+    const sig = user.name + bal;
+    if ($('mechip').dataset.sig !== sig) { $('mechip').dataset.sig = sig; $('mechip').replaceChildren(avatar(user.avatar, user.name), el('span', '', bal != null ? pts(bal) : user.name)); }
+    $('mechip').setAttribute('aria-label', `Профиль ${user.name}` + (bal != null ? `, ${pts(bal)}` : ''));
+  }
+  const last = you?.pts?.last;
+  if (last && lastPts != null && last.n !== lastPts) toast(last.d > 0 ? `+${pts(last.d)} · ${last.why}${last.capped ? ' (упёрся в дневной лимит)' : ''}` : last.why);
+  lastPts = last ? last.n : 0;
+  const onTop = (!player || ['lobby', 'out', 'won', 'lostfinal', 'late'].includes(you.st));
+  topList($('tops'), onTop ? pub.top : null, 'Больше всех баллов в этом турнире');
+  const P = pub.points, rulesPts = P ? `Участие +${P.play}, победа в матче +${P.win}, выиграть отбор +${P.champ}, финал +${P.final}, обыграть ${S} +${P.beat}. Боты и гости баллов не дают.` : '';
 
   if (!player) {
     $('nickp').textContent = kicked ? `${S} убрал тебя из списка. Можно войти заново.` : pub.phase === 'lobby'
       ? `Играешь против других зрителей. Победитель отбора играет с ${S} в эфире.`
       : `Турнир уже идёт. Войди сейчас, и попадёшь в следующий.`;
     if (!$('nick').value && saved?.nick) $('nick').value = saved.nick;
+    const twOn = acc;
+    $('as-user').hidden = !user;
+    $('joinme').textContent = user ? `Войти в турнир как ${user.name}` : '';
+    $('as-tw').hidden = !!user || !twOn || guest;
+    $('nf').hidden = !!user || (twOn && !guest);
+    if (!$('as-tw').hidden && !$('twbtn').firstChild) $('twbtn').append(twitchLink(`/p/${code}?join=1`, 'Войти через Twitch и играть'));
+    $('twnote').textContent = `Баллы копятся в твоём профиле и переходят с тобой от стримера к стримеру. ${rulesPts}`;
     return show('s-nick');
   }
+  // баллы этого турнира
+  const balTxt = you.pts?.bal != null ? pts(you.pts.bal) : '…';
+  $('rpts').hidden = !(pub.acc && you.tw);
+  if (pub.acc && you.tw) rich($('rpts'), ['За этот турнир: ', ['b', '+' + pts(you.pts?.got || 0)], '. Всего в профиле: ', ['b', balTxt], '.']);
 
   const v = you.match, done = pub.phase === 'done', vs = v ? (v.opp.length > 1 ? `соперники ${v.opp.join(' и ')}` : `соперник ${v.opp[0]}`) : '', winTxt = done ? (pub.winner === 'host' ? `В финале ${S} обыграл ${nm(pub.champion)}.` : `Победил ${nm(pub.winner)}.`) : '';
   if (you.st !== 'match') G.clear();
@@ -126,6 +178,12 @@ function render() {
       const ps = pub.players.filter(p => p.on);
       $('lcount').textContent = ps.length;
       $('chips').replaceChildren(...ps.map(p => el('span', p.id === you.id ? 'me' : '', p.nick)));
+      $('lpts').hidden = !pub.acc;
+      if (pub.acc) {
+        if (you.tw) rich($('lpts'), ['У тебя в профиле ', ['b', balTxt], '. ']);
+        else { $('lpts').textContent = 'Ты играешь гостем, баллы не копятся. '; if (acc) $('lpts').append(Object.assign(el('a', '', 'Войти через Twitch'), { href: `/auth/twitch?next=${encodeURIComponent(`/p/${code}?join=1`)}` })); }
+        $('lpts').append(el('br'), rulesPts);
+      }
       return show('s-lobby');
     }
     case 'match': G.update(v); return show('s-game');

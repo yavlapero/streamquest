@@ -13,6 +13,11 @@ const FORFEIT_MS = FAST ? 3000 : 45000;      // столько ждём верн
 const BOT_MS = FAST ? 15 : 750;              // пауза бота перед ходом
 export const MAX_PLAYERS = 64;
 
+// баллы зрителя: сколько за что. Копятся в профиле зрителя (вход через Twitch). Боты и гости баллов не получают
+export const POINTS = { play: 10, win: 15, champ: 50, final: 25, beat: 100 };
+let store = null, accounts = false;
+export const setStore = (s, on) => { store = s; accounts = !!on; };
+
 const BOT_NICKS = ['night_owl', 'kira.exe', 'борщ77', 'mira', 'kot_v_kedah', 'seryoga_gg', 'lampa', 'zefir', 'pixel_ded', 'rina', 'moroz', 'jokerok', 'полтергейст', 'syrnik', 'fox_on_fire', 'tapok', 'gvozd', 'buba', 'limon4ik', 'darkhleb', 'oduvan', 'shum', 'anna_k', 'vasya2k', 'tihiy', 'moon_cat', 'kolobok', 'sputnik', 'ezhik', 'barsik', 'pelmen', 'tuman'];
 
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -41,6 +46,9 @@ export function plan(n, k) {
 export class Room {
   constructor(name, game) {
     this.code = rid(5, AB);
+    this.bal = new Map();   // баланс зрителей с профилем: id профиля → баллы
+    this.queue = [];
+    this.tour = null;
     this.key = rid(24);
     this.name = cleanNick(name) || 'стример';
     this.game = Object.hasOwn(GAMES, game) ? game : 'sea';
@@ -65,6 +73,7 @@ export class Room {
     this.final = null;
     this.winner = null;
     this.host.m = null;
+    this.tour = null;
   }
 
   get G() { return this.cur || GAMES[this.game]; }
@@ -98,20 +107,35 @@ export class Room {
   }
 
   join(conn, nick, token) {
-    let p = token && this.players.get(this.tokens.get(token));
+    const u = conn.user;
+    let p = u ? [...this.players.values()].find(x => x.uid === u.id) : token && this.players.get(this.tokens.get(token));
+    // гость вошёл через Twitch: тот же игрок, но теперь с профилем
+    const guest = u && !p && token && this.players.get(this.tokens.get(token));
+    if (guest && !guest.uid) {
+      p = guest; p.uid = u.id; p.avatar = u.avatar ?? null;
+      p.nick = this.freeNick(cleanNick(u.name) || p.nick, p.id);
+      this.loadBal(p);
+    }
+    if (!p && u) nick = u.name;
     if (!p) {
       nick = cleanNick(nick);
       if (!nick) return 'Напиши ник';
       if (this.players.size >= MAX_PLAYERS) return 'Мест нет: в турнире уже 64 игрока';
-      const taken = n => n.toLowerCase() === this.name.toLowerCase() || [...this.players.values()].some(x => x.nick.toLowerCase() === n.toLowerCase());
-      const base = nick; let k = 2;
-      while (taken(nick)) nick = `${base.slice(0, 13)}_${k++}`;
-      p = { id: rid(8), token: rid(20), nick, bot: false, conns: 0, online: false, lastSeen: Date.now(), inB: false, out: false, m: null };
+      nick = this.freeNick(nick);
+      p = { id: rid(8), token: rid(20), nick, bot: false, conns: 0, online: false, lastSeen: Date.now(), inB: false, out: false, m: null, uid: u?.id ?? null, avatar: u?.avatar ?? null, got: 0, last: null };
       this.players.set(p.id, p);
       this.tokens.set(p.token, p.id);
+      this.loadBal(p);
     }
     this.attach(conn, 'player', p.id);
     return { id: p.id, token: p.token, nick: p.nick };
+  }
+
+  freeNick(nick, self = null) {
+    const taken = n => n.toLowerCase() === this.name.toLowerCase() || [...this.players.values()].some(x => x.id !== self && x.nick.toLowerCase() === n.toLowerCase());
+    const base = nick; let k = 2;
+    while (taken(nick)) nick = `${base.slice(0, 13)}_${k++}`;
+    return nick;
   }
 
   // ---------- действия стримера ----------
@@ -155,7 +179,9 @@ export class Room {
     const pl = [...this.players.values()].filter(p => this.live(p));
     if (pl.length < 2) return 'Нужно хотя бы 2 игрока. Позови зрителей или добавь тестовых ботов';
     this.cur = GAMES[this.game];
-    for (const p of this.players.values()) { p.inB = false; p.out = false; p.m = null; }
+    for (const p of this.players.values()) { p.inB = false; p.out = false; p.m = null; p.played = false; p.got = 0; }
+    const humans = pl.filter(p => !p.bot).length;
+    this.tour = { humans, id: store ? store.startTour({ channel: this.name, code: this.code, game: this.game, humans }).catch(e => { console.error('турнир в базу:', e.message); return null; }) : null };
     const ids = shuffle(pl.map(p => { p.inB = true; return p.id; }));
     const sizes = plan(ids.length, this.cur.group);
     if (this.cur.group === 2) sizes[0] = shuffle(sizes[0]);
@@ -183,7 +209,50 @@ export class Room {
     if (this.phase !== 'champ') return;
     this.winner = this.champion;
     this.phase = 'done';
+    this.finishTour();
     this.changed();
+  }
+
+  // ---------- баллы ----------
+  loadBal(p) {
+    if (!p.uid || !store) return;
+    store.balance(p.uid).then(b => { this.bal.set(p.uid, b); this.freshFor(p); }).catch(() => {});
+  }
+
+  award(p, delta, why) {
+    if (!p || p.bot || !p.uid || !store || !this.tour) return;
+    this.queue.push({ user: p.uid, delta, why });
+    if (!this.qt) this.qt = setTimeout(() => this.flushAwards(), 0);
+  }
+
+  async flushAwards() {
+    this.qt = null;
+    const rows = this.queue.splice(0);
+    if (!rows.length) return;
+    let res = [];
+    try { res = await store.award(this.name, (await this.tour?.id) ?? null, rows); }
+    catch (e) { console.error('баллы не записались:', e.message); }
+    for (const r of res) {
+      this.bal.set(r.user, r.balance);
+      const p = [...this.players.values()].find(x => x.uid === r.user);
+      if (!p) continue;
+      p.got = (p.got || 0) + r.given;
+      const why = [...new Set(rows.filter(x => x.user === r.user).map(x => x.why))].join(', ');
+      p.last = { d: r.given, why: r.given ? why : 'Дневной лимит баллов уже набран', n: (p.last?.n || 0) + 1, capped: r.capped };
+      this.freshFor(p, false);
+    }
+    this.changed();
+  }
+
+  freshFor(p, flush = true) {
+    for (const c of this.conns) if (c.pid === p.id) c.fresh = true;
+    if (flush) this.changed();
+  }
+
+  finishTour() {
+    if (!store || !this.tour) return;
+    const w = this.who(this.winner);
+    this.tour.id?.then(id => id && store.finishTour(id, { winner: w?.uid ?? null, beat: !!this.final && this.winner !== 'host' })).catch(e => console.error('итог турнира:', e.message));
   }
 
   reset() {
@@ -211,7 +280,11 @@ export class Room {
   }
 
   advance(node) {
-    if (node.r === this.rounds.length - 1) { this.champion = node.w; this.phase = 'champ'; return; }
+    if (node.r === this.rounds.length - 1) {
+      this.champion = node.w; this.phase = 'champ';
+      if (this.tour?.humans >= 2) this.award(this.who(node.w), POINTS.champ, 'Выиграл отбор');
+      return;
+    }
     const parent = this.rounds[node.r + 1][node.up];
     parent.p[node.slot] = node.w;
     this.tryStart(parent);
@@ -248,7 +321,19 @@ export class Room {
   endMatch(m) {
     m.done = true;
     const w = m.st.winner;
-    if (m.final) { this.winner = w; this.phase = 'done'; return; }
+    const humans = m.ids.filter(id => id !== 'host' && !this.who(id)?.bot);
+    if (m.final) {
+      this.winner = w; this.phase = 'done';
+      const cp = this.who(this.champion);
+      if (this.tour?.humans >= 2) {
+        this.award(cp, POINTS.final, 'Сыграл финал со стримером');
+        if (w === this.champion) this.award(cp, POINTS.beat, 'Обыграл стримера');
+      }
+      this.finishTour();
+      return;
+    }
+    if (this.tour?.humans >= 2) for (const id of humans) { const p = this.who(id); if (!p.played) { p.played = true; this.award(p, POINTS.play, 'Участие в турнире'); } }
+    if (humans.includes(w) && humans.length >= 2) this.award(this.who(w), POINTS.win, 'Победа в матче');
     for (const id of m.ids) if (id !== w) { const lp = this.who(id); if (lp) lp.out = true; }
     m.node.w = w;
     this.advance(m.node);
@@ -310,11 +395,19 @@ export class Room {
     return {
       code: this.code, name: this.name, phase: this.phase,
       game: G.id, gname: G.name, group: G.group, rules: G.rules, games: LIST,
-      players: [...this.players.values()].map(p => ({ id: p.id, nick: p.nick, on: this.live(p), bot: !!p.bot, inB: p.inB, out: p.out })),
+      players: [...this.players.values()].map(p => ({ id: p.id, nick: p.nick, on: this.live(p), bot: !!p.bot, inB: p.inB, out: p.out, tw: !!p.uid })),
+      acc: accounts, top: this.topNow(), points: POINTS,
       host: this.host.online,
       rounds: this.rounds && this.rounds.map((r, i) => ({ name: this.roundName(i), n: r.map(x => ({ p: x.p, w: x.w, live: !!x.m && !this.matches.get(x.m)?.done })) })),
       champion: this.champion, final: fin, winner: this.winner, stats: this.stats(),
     };
+  }
+
+  // у кого больше всего баллов среди тех, кто сейчас в турнире
+  topNow() {
+    return [...this.players.values()].filter(p => p.uid && this.bal.get(p.uid) > 0)
+      .sort((a, b) => this.bal.get(b.uid) - this.bal.get(a.uid)).slice(0, 5)
+      .map(p => ({ name: p.nick, avatar: p.avatar, pts: this.bal.get(p.uid) }));
   }
 
   mview(m, id) {
@@ -347,7 +440,8 @@ export class Room {
     const p = this.players.get(conn.pid);
     if (!p) return { role: 'watch' };
     const m = this.matches.get(p.m);
-    return { role: 'player', id: p.id, nick: p.nick, st: this.status(p), match: m ? this.mview(m, p.id) : null };
+    const pts = p.uid ? { bal: this.bal.get(p.uid) ?? null, got: p.got || 0, last: p.last } : null;
+    return { role: 'player', id: p.id, nick: p.nick, tw: !!p.uid, pts, st: this.status(p), match: m ? this.mview(m, p.id) : null };
   }
 
   // общая картина уходит всем, только когда она изменилась. Иначе только тем, чей матч сдвинулся

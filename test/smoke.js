@@ -7,7 +7,7 @@ const srv = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const fail = m => { console.error('ПРОВАЛ:', m); srv.kill(); process.exit(1); };
 setTimeout(() => fail('турнир не закончился за 90 секунд'), 90000);
-await wait(500);
+for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://localhost:${PORT}/healthz`)).ok) break; } catch {} await wait(150); }
 
 function client(name) {
   const ws = new WebSocket(`ws://localhost:${PORT}/ws`);

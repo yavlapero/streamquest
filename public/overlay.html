@@ -38,6 +38,11 @@ body.clear{background:transparent}
 .o.fin .o-sub{font-size:2cqw}
 .o-game{grid-column:2;grid-row:1/4;position:relative;background:var(--sea);border-radius:2cqw;overflow:hidden}
 #stage{position:absolute;left:0;top:0;width:720px;height:480px;transform-origin:0 0}
+.o-side .tops b{display:inline;font-size:inherit;line-height:inherit}
+.o-side .tops h3{font-size:1.8cqw;margin-bottom:.6cqw}
+.o-side .tops .tr{font-size:2cqw;gap:.8cqw;padding:.4cqw 0}
+.o-side .tops .ava.sm{width:2.6cqw;height:2.6cqw;font-size:1.3cqw}
+.o-side .tops .n{width:1.6cqw}
 .o-qr{grid-row:3;justify-self:start;display:flex;align-items:center;gap:1.8cqw;background:rgba(255,255,255,.13);border-radius:1.6cqw;padding:1cqw 1.8cqw 1cqw 1cqw;font-size:2.1cqw;line-height:1.25;font-weight:500;max-width:42cqw}
 .o-qr img{width:10.5cqw;height:10.5cqw;border-radius:1cqw;flex:none;background:#fff}
 .o-qr b{display:block;font-size:1.8cqw;opacity:.85;font-weight:500;margin-top:.4cqw}
@@ -58,7 +63,7 @@ body.clear{background:transparent}
 <script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script>
 <script>
 {
-const { $, el, connect, names, match, blurb } = SQ;
+const { $, el, connect, names, match, blurb, topList } = SQ;
 const code = location.pathname.split('/').pop();
 if (new URLSearchParams(location.search).get('bg') === '0') document.body.className = 'clear';
 $('qr').src = `/qr/${code}.svg`;
@@ -95,6 +100,7 @@ function render(pub) {
   if (pub.phase === 'lobby') {
     kick = 'Турнир зрителей'; title = 'Кто сыграет со мной?'; sub = `${blurb[pub.game]}. Победитель отбора играет против меня`;
     stats([[live, 'в лобби'], [st.plan || '—', 'раундов отбора'], ['1', 'финал в эфире']]);
+    if (pub.top?.length) { const t = el('div', 'st tops'); topList(t, pub.top.slice(0, 3), 'Больше всех баллов'); $('side').append(t); }
   } else if (pub.phase === 'running') {
     kick = `${pub.gname} · ${st.round}`; title = 'Отбор идёт'; sub = `В игре ${st.left}. Победитель выйдет против меня`;
     stats([[st.left, 'в игре'], [st.live, 'матчей сейчас'], [st.roundsLeft, 'раундов до финала']]);
