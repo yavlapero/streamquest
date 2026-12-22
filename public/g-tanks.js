@@ -136,8 +136,8 @@
       const k = size(), W = C.W * k;
       const age = Math.min(0.25, (now - snapAt) / 1000), T = snap.T + age * 1000, on = T >= 0 && !V.over;
       ctx.clearRect(0, 0, cv.width, cv.height);
-      ctx.fillStyle = '#0f2442'; ctx.fillRect(0, 0, W, W);
-      ctx.strokeStyle = 'rgba(143,178,222,.08)'; ctx.lineWidth = 1;
+      ctx.fillStyle = '#141418'; ctx.fillRect(0, 0, W, W);
+      ctx.strokeStyle = 'rgba(173,173,184,.07)'; ctx.lineWidth = 1;
       for (let x = 10; x < C.W; x += 10) { ctx.beginPath(); ctx.moveTo(x * k, 0); ctx.lineTo(x * k, W); ctx.moveTo(0, x * k); ctx.lineTo(W, x * k); ctx.stroke(); }
       ctx.fillStyle = '#c9d3e0';
       for (const w of V.walls) { ctx.beginPath(); ctx.roundRect(w[0] * k, w[1] * k, w[2] * k, w[3] * k, 0.8 * k); ctx.fill(); }
@@ -181,7 +181,7 @@
 
       // отсчёт и итог поверх поля
       const big = (txt, sub) => {
-        ctx.fillStyle = 'rgba(11,29,54,.55)'; ctx.fillRect(0, 0, W, W);
+        ctx.fillStyle = 'rgba(14,14,16,.6)'; ctx.fillRect(0, 0, W, W);
         ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.font = `800 ${Math.round(16 * k)}px "Sofia Sans Extra Condensed", Onest, sans-serif`;
         ctx.fillText(txt, W / 2, W / 2 - (sub ? 4 * k : 0));

@@ -99,5 +99,89 @@
     };
   }
 
-  SQ.games.sea = (root, g, opts) => (opts.spec ? spectator(root) : player(root, g));
+  // ---------- 3D ----------
+  const has3d = () => !!window.SQ3D && SQ3D.ok() && !/[?&]2d\b/.test(location.search);
+  const cellName = i => `${L[i % N]}${Math.floor(i / N) + 1}`;
+
+  function player3d(root, g) {
+    root.className = 'g';
+    const F = frame(root, `
+      <div data-k="place" class="g"><div class="b3" data-k="pg"></div>
+        <div class="row2"><button class="pb ghost" type="button" data-k="shuf">Перемешать</button><button class="pb" type="button" data-k="ready">Готов</button></div>
+        <p class="lbl">Корабли не касаются друг друга. Не успеешь нажать «Готов», бой начнётся сам.</p></div>
+      <div data-k="battle" class="g"><div class="b3" data-k="eg"></div>
+        <button class="pb fire" type="button" data-k="fire" disabled>Выбери клетку на поле</button>
+        <div><p class="lbl">Флот соперника</p><div class="tally" data-k="et"></div></div>
+        <div class="mine3"><div class="b3 mini" data-k="mg"></div><div><p class="lbl">Твой флот. Сюда стреляет соперник</p><div class="tally" data-k="mt"></div></div></div></div>`);
+    const k = F.k;
+    let v = null, lastTurn = '', aim = -1, P = null, E = null, M = null;
+    const can = () => v && v.phase === 'battle' && v.turn === 'me';
+    const shoot = i => { if (!can() || v.theirs.shot[i] !== '0') return; g({ k: 'fire', i }); aim = -1; draw(); };
+    // первый тап наводит прицел, второй по той же клетке стреляет
+    const pick = i => { if (!can() || v.theirs.shot[i] !== '0') return; if (aim === i) return shoot(i); aim = i; navigator.vibrate?.(15); draw(); };
+    k('fire').onclick = () => { if (aim >= 0) shoot(aim); };
+    k('shuf').onclick = () => g({ k: 'shuffle' });
+    k('ready').onclick = () => g({ k: 'ready' });
+    function draw() {
+      if (!v) return;
+      const place = v.phase === 'place';
+      k('place').hidden = !place; k('battle').hidden = place;
+      if (place) {
+        P ||= new SQ3D.Board3D(k('pg'), { aspect: 1.05 });
+        P.set({ shot: v.mine.shot, ships: v.mine.ships });
+        k('shuf').disabled = v.ready; k('ready').disabled = v.ready;
+        k('ready').textContent = v.ready ? (v.oppReady ? 'Оба готовы' : 'Ждём соперника') : 'Готов';
+        return;
+      }
+      if (P) { P.destroy(); P = null; }
+      E ||= new SQ3D.Board3D(k('eg'), { aspect: 1.05, pick });
+      M ||= new SQ3D.Board3D(k('mg'), { aspect: 1, mini: true });
+      if (!can() || (aim >= 0 && v.theirs.shot[aim] !== '0')) aim = -1;
+      E.set({ shot: v.theirs.shot, active: can(), aim });
+      M.set({ shot: v.mine.shot, ships: v.mine.ships, last: v.last });
+      tally(k('et'), v.theirs.tally); tally(k('mt'), v.mine.tally);
+      const f = k('fire');
+      f.disabled = aim < 0;
+      f.textContent = !can() ? (v.over ? 'Бой окончен' : 'Ход соперника') : aim >= 0 ? `Огонь по ${cellName(aim)}` : 'Выбери клетку на поле';
+      f.classList.toggle('armed', aim >= 0);
+    }
+    return {
+      update(Mv) {
+        v = Mv.v;
+        F.head(Mv);
+        F.msg(v.msg, can());
+        F.timer(v.over ? null : v.left, s => (v.phase === 'place' ? `бой через ${s} с` : v.turn === 'me' ? `твой ход · ${s} с` : `ход соперника · ${s} с`));
+        draw();
+        const tk = v.phase + v.turn;
+        if (can() && lastTurn !== tk) navigator.vibrate?.(60);
+        lastTurn = tk;
+      },
+      destroy() { F.destroy(); for (const b of [P, E, M]) b?.destroy(); },
+    };
+  }
+
+  function spectator3d(root) {
+    root.className = 'spec sea-spec s3';
+    root.innerHTML = `<div class="ss-side" data-s="0"><p class="ss-n"></p><div class="b3"></div><div class="tally"></div></div>
+      <div class="ss-side" data-s="1"><p class="ss-n"></p><div class="b3"></div><div class="tally"></div></div>`;
+    const sides = [...root.querySelectorAll('.ss-side')].map(s => ({ s, n: s.querySelector('.ss-n'), b: new SQ3D.Board3D(s.querySelector('.b3'), { aspect: 1, bg: '#0e0e10', cam: [0, 15.2, 7.6] }), t: s.querySelector('.tally') }));
+    return {
+      update(M) {
+        const v = M.v;
+        [v.a, v.b].forEach((id, i) => {
+          const x = sides[i], b = v.boards[id], hot = v.phase === 'battle' && v.turn !== id;
+          x.n.textContent = `Флот ${M.names[id]}` + (hot ? ' · под огнём' : '');
+          x.s.classList.toggle('hot', hot);
+          x.b.set({ shot: b.shot, active: hot });
+          tally(x.t, b.tally);
+        });
+      },
+      destroy() { sides.forEach(x => x.b.destroy()); },
+    };
+  }
+
+  SQ.games.sea = (root, g, opts) => {
+    if (has3d()) { try { return opts.spec ? spectator3d(root) : player3d(root, g); } catch (e) { console.warn('3D не завёлся, рисую плоское поле', e); root.replaceChildren(); } }
+    return opts.spec ? spectator(root) : player(root, g);
+  };
 })();

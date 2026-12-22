@@ -5,6 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
+import zlib from 'node:zlib';
+import crypto from 'node:crypto';
 import { Room, setStore } from './room.js';
 import { openStore } from './store.js';
 import { makeAuth } from './auth.js';
@@ -14,6 +16,9 @@ const PORT = Number(process.env.PORT) || 8080;
 const MAX_ROOMS = 300;
 const ROOM_TTL_MS = 6 * 3600 * 1000;
 const rooms = new Map();
+const chanRooms = new Map();   // канал стримера (логин Twitch) → код его турнира
+const chanWait = new Map();    // зрители на странице канала, пока турнира нет: логин → соединения
+const SLUG = /^[a-z0-9_]{1,25}$/;
 
 // профили и баллы: Postgres по DATABASE_URL, иначе временная база в памяти.
 // База поднимается фоном: порт открываем сразу, иначе слабый сервер Render не дождётся запуска.
@@ -27,31 +32,140 @@ const storeReady = !needStore ? Promise.resolve(null) : openStore(env.DATABASE_U
 // любой вызов store.* ждёт, пока база поднимется
 const store = new Proxy({}, { get: (_, k) => async (...a) => { const s = await storeReady; if (!s) throw new Error('база не настроена'); return s[k](...a); } });
 const auth = makeAuth(store);
+const SUPPORT = /^https:\/\/[^\s"'<>]+$/.test(env.SUPPORT_URL || '') ? env.SUPPORT_URL : null; // куда писать за помощью
+
+const jsonOut = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(o)); };
+const json = jsonOut;
 
 // рейтинг и публичные профили. Рейтинг кэшируем на минуту, чтобы не дёргать базу на каждый заход
 const topCache = new Map();
 async function api(req, res, url) {
-  const json = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
-  if (!needStore) return url.pathname === '/api/top' ? json(200, { p: 'month', acc: false, rows: [], me: null }) : json(404, { error: 'профили выключены' });
+  if (!needStore) return url.pathname === '/api/top' ? json(res, 200, { p: 'month', acc: false, rows: [], me: null }) : json(res, 404, { error: 'профили выключены' });
   if (url.pathname === '/api/top') {
     const p = ['month', 'half', 'year'].includes(url.searchParams.get('p')) ? url.searchParams.get('p') : 'month';
     let c = topCache.get(p);
     if (!c || Date.now() - c.at > 60000) { c = { at: Date.now(), rows: await store.leaders(p, 100) }; topCache.set(p, c); }
     const s = auth.session(req);
-    return json(200, { p, acc: auth.on, rows: c.rows, me: s ? { login: s.login, name: s.name, ...(await store.rank(s.id, p)) } : null });
+    return json(res, 200, { p, acc: auth.on, rows: c.rows, me: s ? { login: s.login, name: s.name, ...(await store.rank(s.id, p)) } : null });
+  }
+  if (url.pathname.startsWith('/api/chan/')) {
+    const slug = url.pathname.slice(10).toLowerCase();
+    const brand = SLUG.test(slug) ? await store.channelBySlug(slug) : null;
+    if (!brand) return json(res, 404, { error: 'нет такого канала' });
+    const r = liveRoom(slug);
+    return json(res, 200, { brand, room: r ? r.code : null });
   }
   const login = url.pathname.slice(7).toLowerCase();
-  const prof = /^[a-z0-9_]{1,25}$/.test(login) ? await store.publicProfile(login) : null;
-  return prof ? json(200, prof) : json(404, { error: 'нет такого зрителя' });
+  const prof = SLUG.test(login) ? await store.publicProfile(login) : null;
+  return prof ? json(res, 200, prof) : json(res, 404, { error: 'нет такого зрителя' });
 }
 setStore(needStore ? store : null, auth.on);
 console.log(auth.on ? 'Вход через Twitch включён' : 'Вход через Twitch выключен: нет TWITCH_CLIENT_ID и TWITCH_CLIENT_SECRET');
 
+// ---------- студия стримера: оформление канала ----------
+const IMG_MAX = 3 * 1024 * 1024;
+const KINDS = new Set(['banner', 'bg', 'logo']);
+const uploads = new Map(); // сколько картинок залил стример за 10 минут
+function sniff(b) {
+  if (b.length > 8 && b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG') return 'image/png';
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg';
+  if (b.length > 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
+// тело запроса с лимитом. Лишнее дочитываем и выбрасываем, чтобы браузер получил понятный ответ 413, а не обрыв
+function readBody(req, max) {
+  return new Promise((ok, no) => {
+    if (Number(req.headers['content-length']) > max * 4) { req.destroy(); return no(new Error('big')); }
+    const parts = []; let n = 0;
+    req.on('data', d => { n += d.length; if (n > max * 4) req.destroy(); else if (n <= max) parts.push(d); });
+    req.on('end', () => (n > max ? no(new Error('big')) : ok(Buffer.concat(parts))));
+    req.on('error', no);
+    req.on('close', () => { if (n > max) no(new Error('big')); });
+  });
+}
+const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
+const liveRoom = slug => { const r = rooms.get(chanRooms.get(slug)); return r || null; };
+const owned = s => { const r = liveRoom(s.login); return r && r.owner === s.id ? r : null; };
+// новое оформление сразу видно в идущем турнире
+async function rebrand(s) {
+  const r = owned(s);
+  if (r) { r.brand = await store.channel(s.id); r.name = clean(r.brand.name, 16) || r.name; r.changed(); }
+}
+
+async function studio(req, res, url) {
+  // ответ до чтения тела: тело всё равно дочитываем, иначе браузер получит обрыв соединения
+  const json = (r, code, o) => {
+    if (req.method === 'GET' || req.readableEnded) return send(code, o);
+    if (Number(req.headers['content-length']) > IMG_MAX * 4) { send(code, o); return void req.destroy(); }
+    req.resume(); req.once('end', () => send(code, o));
+  };
+  const send = (code, o) => jsonOut(res, code, o);
+  const s = auth.session(req);
+  if (!needStore) return json(res, 503, { error: 'Студия не работает без базы' });
+  if (!s) return json(res, 401, { error: 'Войди через Twitch' });
+  if (req.method === 'GET') {
+    const r = owned(s);
+    return json(res, 200, { user: s, brand: await store.channel(s.id), room: r ? { code: r.code, key: r.key, phase: r.phase, game: r.game } : null, support: SUPPORT });
+  }
+  // запись только со своих страниц: чужой сайт не может менять оформление от имени стримера
+  const o = req.headers.origin;
+  let same = false; try { same = !!o && new URL(o).host === req.headers.host; } catch {}
+  if (!same) return json(res, 403, { error: 'Запрос не с этого сайта' });
+  if (url.pathname === '/api/studio/img') {
+    const kind = url.searchParams.get('kind');
+    if (!KINDS.has(kind)) return json(res, 400, { error: 'Не тот вид картинки' });
+    const u = uploads.get(s.id) || { n: 0, at: Date.now() };
+    if (Date.now() - u.at > 600e3) { u.n = 0; u.at = Date.now(); }
+    if (++u.n > 40) return json(res, 429, { error: 'Слишком много загрузок, подожди 10 минут' });
+    uploads.set(s.id, u);
+    let b;
+    try { b = await readBody(req, IMG_MAX); } catch { return json(res, 413, { error: 'Картинка больше 3 МБ' }); }
+    const mime = sniff(b);
+    if (!mime) return json(res, 415, { error: 'Нужна картинка PNG, JPEG или WebP' });
+    const id = await store.saveImage(s.id, kind, mime, b);
+    await rebrand(s);
+    return json(res, 200, { id, brand: await store.channel(s.id) });
+  }
+  let body;
+  try { body = JSON.parse((await readBody(req, 8192)).toString() || '{}'); } catch { return json(res, 400, { error: 'Битый запрос' }); }
+  if (!body || typeof body !== 'object') return json(res, 400, { error: 'Битый запрос' });
+  if (url.pathname === '/api/studio/drop') {
+    await store.dropImage(s.id, Number(body.id));
+    await rebrand(s);
+    return json(res, 200, { brand: await store.channel(s.id) });
+  }
+  if (url.pathname === '/api/studio') {
+    const n = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.round(+v))) : d);
+    await store.saveChannel(s.id, {
+      title: clean(body.title, 60), sub: clean(body.sub, 140),
+      accent: /^#[0-9a-f]{6}$/i.test(body.accent) ? body.accent.toLowerCase() : '',
+      bannerPos: n(body.bannerPos, 0, 100, 50), bgDim: n(body.bgDim, 30, 95, 70),
+    });
+    await rebrand(s);
+    return json(res, 200, { brand: await store.channel(s.id) });
+  }
+  return json(res, 404, { error: 'Нет такого адреса' });
+}
+
 // ---------- страницы ----------
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+// файлы читаем один раз: держим и сжатую копию, и метку версии, чтобы браузер не качал заново то, что у него уже есть
 const files = new Map();
-for (const f of fs.readdirSync(path.join(DIR, 'public'))) files.set(f, fs.readFileSync(path.join(DIR, 'public', f)));
-const ROUTES = [[/^\/$/, 'index.html'], [/^\/me$/, 'me.html'], [/^\/top$/, 'top.html'], [/^\/u\/[a-z0-9_]{1,25}$/, 'u.html'], [/^\/h\/[A-Z0-9]{5}$/, 'host.html'], [/^\/p\/[A-Z0-9]{5}$/, 'play.html'], [/^\/o\/[A-Z0-9]{5}$/, 'overlay.html']];
+for (const f of fs.readdirSync(path.join(DIR, 'public'))) {
+  const full = path.join(DIR, 'public', f);
+  if (!fs.statSync(full).isFile()) continue;
+  const body = fs.readFileSync(full);
+  files.set(f, { body, gz: /\.(js|css|html|svg)$/.test(f) ? zlib.gzipSync(body, { level: 9 }) : null, tag: '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 16) + '"' });
+}
+function sendFile(req, res, f, type) {
+  const x = files.get(f);
+  if (req.headers['if-none-match'] === x.tag) { res.writeHead(304, { ETag: x.tag, 'Cache-Control': 'no-cache' }); return res.end(); }
+  const gz = x.gz && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
+  send(res, 200, gz ? x.gz : x.body, type, { 'Cache-Control': 'no-cache', ETag: x.tag, Vary: 'Accept-Encoding', ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
+}
+const ROUTES = [[/^\/$/, 'index.html'], [/^\/me$/, 'me.html'], [/^\/top$/, 'top.html'], [/^\/studio$/, 'studio.html'], [/^\/u\/[a-z0-9_]{1,25}$/, 'u.html'],
+  [/^\/h\/[A-Z0-9]{5}$/, 'host.html'], [/^\/p\/[A-Z0-9]{5}$/, 'play.html'], [/^\/o\/[A-Z0-9]{5}$/, 'overlay.html'],
+  [/^\/c\/[a-z0-9_]{1,25}$/, 'play.html'], [/^\/c\/[a-z0-9_]{1,25}\/obs$/, 'overlay.html']];
 
 function origin(req) {
   const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim() === 'https' ? 'https' : 'http';
@@ -67,27 +181,74 @@ function send(res, code, body, type, extra = {}) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
+  if (p.startsWith('/api/studio')) return studio(req, res, url).catch(e => { console.error('студия:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
   if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
-  if (p === '/api/top' || p.startsWith('/api/u/')) return api(req, res, url).catch(e => { console.error('api:', e.message); send(res, 500, '{}', 'application/json'); });
+  if (p === '/api/top' || p.startsWith('/api/u/') || p.startsWith('/api/chan/')) return api(req, res, url).catch(e => { console.error('api:', e.message); send(res, 500, '{}', 'application/json'); });
   if (p.startsWith('/auth/') || p === '/api/me') { try { if (await auth.handle(req, res, url, origin(req))) return; } catch (e) { console.error(e); return send(res, 500, 'Ошибка', 'text/plain'); } }
-  const qr = p.match(/^\/qr\/([A-Z0-9]{5})\.svg$/);
+  const img = p.match(/^\/img\/(\d{1,9})$/);
+  if (img) {
+    const r = needStore ? await store.image(Number(img[1])).catch(() => null) : null;
+    if (!r) return send(res, 404, 'Нет картинки', 'text/plain');
+    return send(res, 200, r.data, r.mime, { 'Cache-Control': 'public, max-age=31536000, immutable', 'Content-Security-Policy': "default-src 'none'" });
+  }
+  const qr = p.match(/^\/qr\/([A-Z0-9]{5})\.svg$/) || p.match(/^\/qr\/c\/([a-z0-9_]{1,25})\.svg$/);
   if (qr) {
-    const svg = await QRCode.toString(`${origin(req)}/p/${qr[1]}`, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#111111', light: '#ffffff' } });
+    const target = p.startsWith('/qr/c/') ? `/c/${qr[1]}` : `/p/${qr[1]}`;
+    const svg = await QRCode.toString(origin(req) + target, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#111111', light: '#ffffff' } });
     return send(res, 200, svg, TYPES['.svg'], { 'Cache-Control': 'public, max-age=3600' });
   }
-  for (const [re, f] of ROUTES) if (re.test(p)) return send(res, 200, files.get(f), TYPES['.html'], { 'Cache-Control': 'no-cache' });
+  for (const [re, f] of ROUTES) if (re.test(p)) return sendFile(req, res, f, TYPES['.html']);
   const f = p.slice(1);
-  if (files.has(f) && !f.endsWith('.html')) return send(res, 200, files.get(f), TYPES[path.extname(f)] || 'application/octet-stream', { 'Cache-Control': 'no-cache' });
-  return send(res, 404, files.get('404.html') || 'Не найдено', TYPES['.html']);
+  if (files.has(f) && !f.endsWith('.html')) return sendFile(req, res, f, TYPES[path.extname(f)] || 'application/octet-stream');
+  return send(res, 404, files.get('404.html')?.body || 'Не найдено', TYPES['.html']);
 });
 
 // ---------- живая связь ----------
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 });
 
+function unwait(conn) {
+  if (!conn.waiting) return;
+  chanWait.get(conn.waiting)?.delete(conn);
+  conn.waiting = null;
+}
+// турнира на канале пока нет: держим зрителя на странице канала и зовём, когда стример его запустит
+async function waitChan(conn, slug) {
+  conn.room?.detach(conn);
+  unwait(conn);
+  const brand = needStore ? await store.channelBySlug(slug).catch(() => null) : null;
+  if (!brand) return conn.send({ t: 'nochan' });
+  conn.waiting = slug;
+  if (!chanWait.has(slug)) chanWait.set(slug, new Set());
+  chanWait.get(slug).add(conn);
+  conn.send({ t: 'offline', brand });
+}
+function wakeChan(slug) {
+  for (const c of chanWait.get(slug) || []) { c.waiting = null; c.send({ t: 'chanroom' }); }
+  chanWait.delete(slug);
+}
+
+// стример из студии: один канал, один турнир. Повторное создание возвращает его же турнир
+async function createOwned(conn, m) {
+  const u = conn.user;
+  let r = liveRoom(u.login);
+  if (r && r.owner === u.id) {
+    if (r.phase === 'lobby' && typeof m.game === 'string') r.setGame(m.game);
+    return conn.send({ t: 'created', room: r.code, key: r.key });
+  }
+  if (rooms.size >= MAX_ROOMS) return conn.send({ t: 'err', e: 'Сервер переполнен, попробуй позже' });
+  const brand = await store.channel(u.id);
+  r = new Room(brand?.name || u.name, m.game);
+  r.owner = u.id; r.brand = brand;
+  rooms.set(r.code, r);
+  chanRooms.set(u.login, r.code);
+  wakeChan(u.login);
+  conn.send({ t: 'created', room: r.code, key: r.key });
+}
+
 wss.on('connection', (ws, req) => {
   const conn = {
-    ws, room: null, role: null, pid: null, spec: false, fresh: false, alive: true, budget: 30,
+    ws, room: null, role: null, pid: null, spec: false, fresh: false, alive: true, budget: 30, waiting: null,
     raw: s => { if (ws.readyState === 1) ws.send(s); },
     send: o => conn.raw(JSON.stringify(o)),
   };
@@ -109,17 +270,26 @@ wss.on('connection', (ws, req) => {
     switch (m.t) {
       case 'ping': return;
       case 'create': {
+        if (m.chan && conn.user && needStore) return void createOwned(conn, m).catch(e => { console.error('турнир канала:', e.message); err('Не получилось создать турнир, попробуй ещё раз'); });
         if (rooms.size >= MAX_ROOMS) return err('Сервер переполнен, попробуй позже');
         const r = new Room(m.name, m.game);
         rooms.set(r.code, r);
         return conn.send({ t: 'created', room: r.code, key: r.key });
       }
       case 'host': case 'join': case 'watch': {
-        const r = rooms.get(code);
+        let r;
+        if (typeof m.chan === 'string') {
+          const slug = m.chan.toLowerCase();
+          if (!SLUG.test(slug)) return conn.send({ t: 'nochan' });
+          r = liveRoom(slug);
+          if (!r) { if (m.t !== 'host') void waitChan(conn, slug); else conn.send({ t: 'noroom' }); return; }
+        } else r = rooms.get(code);
+        unwait(conn);
         if (!r) return conn.send({ t: 'noroom' });
         conn.room?.detach(conn);
         if (m.t === 'host') {
-          if (m.key !== r.key) return err('Неверная ссылка стримера');
+          // свою комнату стример открывает и без ключа, если вошёл через Twitch
+          if (m.key !== r.key && !(conn.user && r.owner && conn.user.id === r.owner)) return err('Неверная ссылка стримера');
           r.attach(conn, 'host', 'host');
         } else if (m.t === 'join') {
           const res = r.join(conn, m.nick, typeof m.token === 'string' ? m.token : null);
@@ -151,7 +321,7 @@ wss.on('connection', (ws, req) => {
     }
     if (typeof e === 'string') err(e);
   });
-  ws.on('close', () => conn.room?.detach(conn));
+  ws.on('close', () => { unwait(conn); conn.room?.detach(conn); });
 });
 
 // такт сервера: таймеры ходов, боты, физика танков (30 раз в секунду)
@@ -168,6 +338,7 @@ setInterval(() => {
   }
   const now = Date.now();
   for (const [code, r] of rooms) if (r.conns.size === 0 && now - r.touched > ROOM_TTL_MS) rooms.delete(code);
+  for (const [slug, code] of chanRooms) if (!rooms.has(code)) chanRooms.delete(slug);
 }, 25000);
 
 // лимит сообщений обновляется раз в секунду

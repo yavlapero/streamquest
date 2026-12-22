@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e0e10">
+<title>Студия канала · StreamQuest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<link rel="stylesheet" href="/sq.css">
+<link rel="icon" href="/favicon.svg">
+<style>
+.top{border-bottom:1px solid var(--line);background:var(--bg2)}
+.top>div{max-width:1240px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:16px}
+.logo{font-weight:800;font-size:18px;color:var(--ink);text-decoration:none;margin-right:auto}.logo i{font-style:normal;color:var(--acc2)}
+.top nav{display:flex;gap:18px;font-size:14px}.top nav a{color:var(--soft);text-decoration:none;font-weight:600}.top nav a:hover{color:var(--ink)}
+.me{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}.me .ava{width:30px;height:30px;font-size:14px}
+.page{max-width:1240px;margin:auto;padding:24px 20px 60px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:start}
+@media(max-width:980px){.page{grid-template-columns:minmax(0,1fr)}.side{position:static!important}}
+h1.disp{font-size:52px;line-height:.95;text-transform:uppercase}
+.lead{color:var(--soft);margin-top:8px;max-width:40em}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:16px}
+.card h2{font-size:18px;display:flex;align-items:center;gap:10px}
+.card h2 .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;background:var(--accbg);color:var(--acc2);font-size:14px}
+.card>p.muted{font-size:14px;margin-top:4px}
+.lbl{display:block;font-size:13px;color:var(--soft);margin:14px 0 6px;font-weight:600}
+.cnt{float:right;font-weight:500;color:var(--dim)}
+.links{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:14px 18px;align-items:start;margin-top:12px}
+.copy{display:flex;gap:8px}.copy .field{flex:1;font-size:14px;height:44px}
+.qr{width:120px;height:120px;border-radius:8px;background:#fff;grid-row:span 2}
+.games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+@media(max-width:620px){.games{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gm{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--bg3);text-align:left;font-weight:800}
+.gm small{font-weight:500;font-size:12px;color:var(--soft)}
+.gm[aria-pressed="true"]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);background:var(--accbg)}
+.run{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.run .muted{font-size:14px}
+.drop{position:relative;display:grid;place-items:center;text-align:center;border:1.5px dashed var(--line2);border-radius:10px;background:var(--bg);color:var(--soft);font-size:14px;overflow:hidden;cursor:pointer;transition:border-color .15s}
+.drop:hover,.drop.over{border-color:var(--acc)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.drop .hint{position:relative;padding:12px;line-height:1.4}.drop .hint b{display:block;color:var(--ink)}
+.drop.has .hint{opacity:0}
+.drop.has:hover .hint{opacity:1;background:rgba(14,14,16,.7);border-radius:8px}
+.drop.busy::after{content:"Загружаю…";position:absolute;inset:0;display:grid;place-items:center;background:rgba(14,14,16,.75);color:var(--ink);font-weight:700}
+.d-banner{aspect-ratio:4/1}
+.d-bg{aspect-ratio:16/9;max-width:360px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:10px;font-size:14px;color:var(--soft)}
+.tools label{display:flex;align-items:center;gap:10px}
+input[type=range]{accent-color:var(--acc);width:180px}
+.rm{background:none;border:0;color:var(--soft);text-decoration:underline;padding:4px 0;font-size:14px}
+.rm:hover{color:var(--bad)}
+.logos-ed{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.lg{position:relative;width:132px;height:72px;border:1px solid var(--line2);border-radius:8px;background:repeating-conic-gradient(#202026 0 25%,#18181b 0 50%) 0 0/16px 16px;display:grid;place-items:center}
+.lg img{max-width:110px;max-height:52px;object-fit:contain}
+.lg button{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:1px solid var(--line2);background:var(--bg3);font-weight:800;line-height:1}
+.lg button:hover{background:var(--bad);color:#fff}
+.d-logo{width:132px;height:72px}
+.sw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.sw button{width:36px;height:36px;border-radius:8px;border:2px solid transparent;padding:0}
+.sw button[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--bg2),0 0 0 4px #fff}
+.sw input[type=color]{width:48px;height:38px;border:1px solid var(--line2);border-radius:8px;background:var(--bg3);padding:3px}
+.save{font-size:13px;color:var(--soft);min-height:20px}
+.save.ok{color:var(--ok)}.save.bad{color:var(--bad)}
+.side{position:sticky;top:16px}
+.side h3{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--soft);margin-bottom:10px}
+/* превью экрана зрителя: телефон */
+.phone{position:relative;width:100%;max-width:380px;margin:auto;border-radius:30px;border:8px solid #26262c;background:var(--bg);overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.phone .scr{position:relative;isolation:isolate;padding:12px 12px 18px;display:flex;flex-direction:column;gap:12px;min-height:560px}
+.phone .scr.has-bg::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--bgimg) center/cover}
+.phone .scr.has-bg::after{content:"";position:absolute;inset:0;z-index:-1;background:rgba(14,14,16,var(--bgdim,.75))}
+.phone .pbar{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--soft)}.phone .pbar b{color:var(--ink)}.phone .pbar i{font-style:normal;color:var(--acc2)}
+.phone .chan .ttl h2{font-size:24px}
+.phone .chan .row>.ava{width:60px;height:60px;font-size:24px}
+.phone .chan .who h1{font-size:16px}
+.phone .chan .row{margin-top:-24px}.phone .chan .who{padding-top:28px}
+.phone .mock{background:color-mix(in srgb,var(--bg2) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:14px}
+.phone .mock h4{margin:0 0 6px;font-size:20px}
+.phone .mock p{font-size:13px;color:#dedee3;margin-bottom:12px}
+.obsbox{margin-top:18px}
+.obs{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#000}
+.obs iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;transform-origin:0 0;pointer-events:none}
+.gate{max-width:520px;margin:60px auto;padding:0 20px;text-align:center}
+.gate h1{font-size:56px;line-height:.95;text-transform:uppercase}
+.gate p{color:var(--soft);margin:14px 0 22px}
+.help{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header class="top"><div>
+  <a class="logo" href="/">Stream<i>Quest</i></a>
+  <nav><a href="/top">Рейтинг</a><a href="/me">Профиль</a></nav>
+  <span class="me" id="me" hidden></span>
+</div></header>
+
+<section class="gate" id="gate" hidden>
+  <h1 class="disp">Студия канала</h1>
+  <p id="gatep">Оформи турнир под свой канал: баннер, фон, заголовок, логотипы партнёров и цвет. У канала будет постоянная ссылка для зрителей и одна сцена для OBS, которую не нужно менять.</p>
+  <div id="gatebtn"></div>
+</section>
+
+<main class="page" id="page" hidden>
+  <div>
+    <h1 class="disp">Студия канала</h1>
+    <p class="lead">Всё, что здесь настроишь, сразу видят зрители на странице турнира и на сцене в OBS. Сохраняется само.</p>
+
+    <section class="card">
+      <h2><span class="n">1</span>Ссылки канала</h2>
+      <p class="muted">Они постоянные. Закрепи ссылку в чате или в описании, а сцену один раз добавь в OBS как источник «Браузер», 1920 × 1080.</p>
+      <div class="links">
+        <div><span class="lbl">Зрителям</span><div class="copy"><input class="field" id="plink" readonly aria-label="Ссылка для зрителей"><button class="btn" type="button" id="pcopy">Копировать</button></div></div>
+        <img class="qr" id="qr" alt="QR-код ссылки для зрителей">
+        <div><span class="lbl">Сцена для OBS</span><div class="copy"><input class="field" id="olink" readonly aria-label="Ссылка на сцену OBS"><button class="btn" type="button" id="ocopy">Копировать</button></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">2</span>Турнир</h2>
+      <p class="muted">Выбери игру и запусти. Зрители по ссылке канала сразу попадут в лобби.</p>
+      <div class="games" id="games" role="group" aria-label="Игра"></div>
+      <div class="run"><button class="btn main" type="button" id="go">Запустить турнир</button><span class="muted" id="runp"></span></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">3</span>Шапка канала</h2>
+      <p class="muted">Широкий баннер над аватаркой, как на YouTube. Лучше всего 1920 × 480. Сюда можно поставить свою фотографию и логотип турнира.</p>
+      <label class="drop d-banner" id="d-banner"><input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Загрузить баннер"><span class="hint"><b>Перетащи баннер сюда</b>или нажми, чтобы выбрать файл</span></label>
+      <div class="tools"><label>Сдвиг по высоте <input type="range" id="bpos" min="0" max="100" step="1"></label><button class="rm" type="button" id="bdel" hidden>Убрать баннер</button></div>
+      <label class="lbl" for="title">Заголовок <span class="cnt" id="tcnt"></span></label>
+      <input class="field" id="title" maxlength="60" placeholder="Кто сыграет со мной?">
+      <label class="lbl" for="sub">Описание <span class="cnt" id="scnt"></span></label>
+      <input class="field" id="sub" maxlength="140" placeholder="Например: победитель играет со мной и получает роль в Discord">
+    </section>
+
+    <section class="card">
+      <h2><span class="n">4</span>Фон</h2>
+      <p class="muted">Картинка за страницей турнира и на сцене OBS. Сверху ложится затемнение, чтобы текст читался.</p>
+      <label class="drop d-bg" id="d-bg"><input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Загрузить фон"><span class="hint"><b>Перетащи фон сюда</b>или нажми, чтобы выбрать файл</span></label>
+      <div class="tools"><label>Затемнение <input type="range" id="bgdim" min="30" max="95" step="1"></label><button class="rm" type="button" id="bgdel" hidden>Убрать фон</button></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">5</span>Партнёры</h2>
+      <p class="muted">До 4 логотипов: лига, спонсор, команда. Лучше PNG с прозрачным фоном. Видны под шапкой и на сцене OBS.</p>
+      <div class="logos-ed" id="logos"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">6</span>Цвет</h2>
+      <p class="muted">Кнопки, рамки и подсветка на странице турнира и на сцене.</p>
+      <div class="sw" id="sw" role="group" aria-label="Цвет акцента"></div>
+    </section>
+
+    <section class="card help" id="help" hidden><div><h2>Нужна помощь?</h2><p class="muted">Напиши нам, ответит живой человек.</p></div><a class="btn" id="helpa" target="_blank" rel="noopener">Написать</a></section>
+    <p class="save" id="save" role="status"></p>
+  </div>
+
+  <aside class="side">
+    <h3>Так видят зрители</h3>
+    <div class="phone"><div class="scr" id="scr">
+      <div class="pbar"><b>Stream<i>Quest</i></b><span><span class="dot on"></span>на связи</span></div>
+      <header id="pv"></header>
+      <div class="mock"><h4 class="disp" id="pvg">Морской бой на выбывание</h4><p>Играешь против других зрителей. Победитель отбора играет со стримером в эфире.</p><button class="pb" type="button" tabindex="-1">Войти в турнир</button></div>
+    </div></div>
+    <div class="obsbox"><h3>Сцена OBS</h3><div class="obs" id="obs"><iframe id="obsf" title="Превью сцены OBS" tabindex="-1"></iframe></div></div>
+  </aside>
+</main>
+
+<script src="/sq.js"></script>
+<script>
+{
+const { $, el, connect, copy, avatar, twitchLink, chanHead, applyBrand, blurb, okHex, DEF_ACC } = SQ;
+const GAMES = [['sea', 'Морской бой', '1 на 1'], ['durak', 'Дурак', '1 на 1'], ['chess', 'Шахматы', 'блиц 3 минуты'], ['tanks', 'Танки', 'по трое']];
+const SW = ['#9147ff', '#ff4655', '#ff7a1a', '#ffd83d', '#7cdb2f', '#00e08a', '#00c8ff', '#3d7bff', '#ff4fd8', '#efeff1'];
+let me = null, brand = null, room = null, game = 'sea', timer = 0;
+
+const say = (t, cls = '') => { $('save').textContent = t; $('save').className = 'save ' + cls; };
+async function call(url, opt = {}) {
+  const r = await fetch(url, { credentials: 'same-origin', ...opt });
+  let j = {}; try { j = await r.json(); } catch {}
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Ошибка сервера'), { code: r.status });
+  return j;
+}
+
+// ---------- вход ----------
+call('/api/studio').then(boot).catch(e => {
+  $('gate').hidden = false;
+  if (e.code === 401) $('gatebtn').append(twitchLink('/studio', 'Войти через Twitch'));
+  else $('gatep').textContent = e.code === 503 ? 'Студия заработает, когда на сервере включат базу.' : 'Сервер не ответил. Обнови страницу через минуту.';
+});
+
+function boot(j) {
+  me = j.user; brand = j.brand; room = j.room;
+  if (room?.game) game = room.game;
+  $('page').hidden = false;
+  $('me').hidden = false;
+  $('me').replaceChildren(avatar(me.avatar, me.name), el('span', '', me.name));
+  const plink = `${location.origin}/c/${me.login}`, olink = `${plink}/obs`;
+  $('plink').value = plink; $('olink').value = olink; $('qr').src = `/qr/c/${me.login}.svg`;
+  $('pcopy').onclick = e => copy(e.target, plink);
+  $('ocopy').onclick = e => copy(e.target, olink);
+  if (j.support) { $('help').hidden = false; $('helpa').href = j.support; }
+  $('title').value = brand.title; $('sub').value = brand.sub;
+  $('bpos').value = brand.bannerPos; $('bgdim').value = brand.bgDim;
+  for (const id of ['title', 'sub']) $(id).oninput = () => { brand[id] = $(id).value; changed(); };
+  $('bpos').oninput = () => { brand.bannerPos = +$('bpos').value; changed(); };
+  $('bgdim').oninput = () => { brand.bgDim = +$('bgdim').value; changed(); };
+  swatches(); gamesUI(); drops(); paint(); runUI();
+  $('obsf').src = olink + '?preview=1';
+  fitObs(); new ResizeObserver(fitObs).observe($('obs'));
+}
+function fitObs() { const w = $('obs').clientWidth; $('obsf').style.transform = `scale(${w / 1920})`; }
+
+// ---------- сохранение текстов и ползунков ----------
+function changed() {
+  paint();
+  say('Сохраняю…');
+  clearTimeout(timer);
+  timer = setTimeout(async () => {
+    try { brand = (await call('/api/studio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: brand.title, sub: brand.sub, accent: brand.accent, bannerPos: brand.bannerPos, bgDim: brand.bgDim }) })).brand; say('Сохранено', 'ok'); reloadObs(); }
+    catch (e) { say('Не сохранилось: ' + e.message, 'bad'); }
+  }, 700);
+}
+let obsT = 0;
+function reloadObs() { clearTimeout(obsT); obsT = setTimeout(() => { $('obsf').src = $('olink').value + '?preview=1&t=' + Date.now(); }, 400); }
+
+// ---------- превью ----------
+function paint() {
+  $('tcnt').textContent = `${$('title').value.length}/60`; $('scnt').textContent = `${$('sub').value.length}/140`;
+  applyBrand(brand, { bg: false });
+  const scr = $('scr'), bg = SQ.okImg(brand.bg) ? brand.bg : null;
+  scr.classList.toggle('has-bg', !!bg);
+  if (bg) { scr.style.setProperty('--bgimg', `url("${bg}")`); scr.style.setProperty('--bgdim', String(brand.bgDim / 100)); }
+  chanHead($('pv'), { brand, name: me.name, live: true, line: 'Турнир зрителей · ' + GAMES.find(g => g[0] === game)[1], title: brand.title ? '' : 'Кто сыграет со мной?' });
+  $('pvg').textContent = blurb[game];
+  for (const [k, b] of [['banner', brand.banner], ['bg', brand.bg]]) {
+    const d = $('d-' + k); d.classList.toggle('has', !!b);
+    let img = d.querySelector('img');
+    if (b) { if (!img) { img = el('img'); img.alt = ''; d.prepend(img); } if (img.getAttribute('src') !== b) img.src = b; if (k === 'banner') img.style.objectPosition = `50% ${brand.bannerPos}%`; }
+    else img?.remove();
+  }
+  $('bdel').hidden = !brand.banner; $('bgdel').hidden = !brand.bg;
+  logosUI();
+  for (const b of $('sw').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.c === (brand.accent || DEF_ACC)));
+  $('pick').value = okHex(brand.accent) ? brand.accent : DEF_ACC;
+}
+
+function swatches() {
+  $('sw').replaceChildren(...SW.map(c => { const b = el('button'); b.type = 'button'; b.dataset.c = c; b.style.background = c; b.setAttribute('aria-label', 'Цвет ' + c); b.onclick = () => { brand.accent = c; changed(); }; return b; }));
+  const pick = el('input'); pick.type = 'color'; pick.id = 'pick'; pick.setAttribute('aria-label', 'Свой цвет');
+  pick.oninput = () => { brand.accent = pick.value; changed(); };
+  $('sw').append(pick);
+}
+
+// ---------- картинки ----------
+const LIM = { banner: [2560, 1280], bg: [1920, 1920], logo: [480, 240] };
+async function prep(file, kind) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch { throw new Error('Не получилось открыть картинку. Нужен PNG, JPEG или WebP'); }
+  const [mw, mh] = LIM[kind], k = Math.min(1, mw / bmp.width, mh / bmp.height);
+  const c = el('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = t => new Promise(r => c.toBlob(r, t, kind === 'logo' ? 0.92 : 0.86));
+  let b = await blob('image/webp');
+  if (!b || b.type !== 'image/webp') b = await blob(kind === 'logo' ? 'image/png' : 'image/jpeg');
+  return b;
+}
+async function upload(file, kind, box) {
+  if (!file) return;
+  box?.classList.add('busy'); say('Загружаю картинку…');
+  try {
+    const b = await prep(file, kind);
+    brand = (await call('/api/studio/img?kind=' + kind, { method: 'POST', headers: { 'Content-Type': b.type }, body: b })).brand;
+    paint(); say('Картинка сохранена', 'ok'); reloadObs();
+  } catch (e) { say(e.message, 'bad'); }
+  box?.classList.remove('busy');
+}
+async function drop(url) {
+  const id = Number(String(url).split('/').pop());
+  try { brand = (await call('/api/studio/drop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })).brand; paint(); say('Убрано', 'ok'); reloadObs(); }
+  catch (e) { say(e.message, 'bad'); }
+}
+function dropZone(box, kind) {
+  const inp = box.querySelector('input');
+  inp.onchange = () => { upload(inp.files[0], kind, box); inp.value = ''; };
+  box.ondragover = e => { e.preventDefault(); box.classList.add('over'); };
+  box.ondragleave = () => box.classList.remove('over');
+  box.ondrop = e => { e.preventDefault(); box.classList.remove('over'); upload(e.dataTransfer.files[0], kind, box); };
+}
+function drops() {
+  dropZone($('d-banner'), 'banner'); dropZone($('d-bg'), 'bg');
+  $('bdel').onclick = () => drop(brand.banner);
+  $('bgdel').onclick = () => drop(brand.bg);
+}
+function logosUI() {
+  const sig = brand.logos.join();
+  if ($('logos').dataset.sig === sig) return;
+  $('logos').dataset.sig = sig;
+  const items = brand.logos.map(u => { const d = el('div', 'lg'), i = el('img'), x = el('button', '', '×'); i.src = u; i.alt = 'логотип партнёра'; x.type = 'button'; x.setAttribute('aria-label', 'Убрать логотип'); x.onclick = () => drop(u); d.append(i, x); return d; });
+  if (brand.logos.length < 4) {
+    const z = el('label', 'drop d-logo'), inp = el('input'); inp.type = 'file'; inp.accept = 'image/png,image/jpeg,image/webp'; inp.setAttribute('aria-label', 'Добавить логотип');
+    z.append(inp, Object.assign(el('span', 'hint'), { innerHTML: '<b>+ логотип</b>' }));
+    dropZone(z, 'logo'); items.push(z);
+  }
+  $('logos').replaceChildren(...items);
+}
+
+// ---------- турнир ----------
+function gamesUI() {
+  $('games').replaceChildren(...GAMES.map(([id, n, s]) => { const b = el('button', 'gm'); b.type = 'button'; b.append(n, el('small', '', s)); b.setAttribute('aria-pressed', String(id === game)); b.onclick = () => { game = id; gamesUI(); paint(); }; return b; }));
+}
+const PH = { lobby: 'лобби открыто', running: 'идёт отбор', champ: 'ждёт финал', final: 'идёт финал', done: 'турнир окончен' };
+function runUI() {
+  $('go').textContent = room ? 'Открыть панель турнира' : 'Запустить турнир';
+  $('runp').textContent = room ? `Турнир на канале уже есть: ${PH[room.phase] || ''}. Игру можно сменить в панели, пока идёт лобби.` : 'Панель откроется в этой вкладке. Её не показывай на стриме.';
+}
+let ws = null;
+$('go').onclick = () => {
+  $('go').disabled = true;
+  if (!ws) ws = connect(() => null, m => {
+    if (m.t === 'created') location.href = `/h/${m.room}#${m.key}`;
+    if (m.t === 'err') { say(m.e, 'bad'); $('go').disabled = false; }
+  });
+  ws({ t: 'create', chan: 1, game });
+};
+}
+</script>
+</body>
+</html>

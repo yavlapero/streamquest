@@ -11,45 +11,47 @@
 <link rel="stylesheet" href="/sq.css">
 <link rel="icon" href="/favicon.svg">
 <style>
-.top{border-bottom:1px solid var(--line)}
+.top{border-bottom:1px solid var(--line);background:var(--bg2)}
 .top>div{max-width:1280px;margin:auto;padding:12px 20px;display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap}
-.top h1{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.top h1{font-size:20px;font-weight:800;letter-spacing:-.01em}.top h1 a{color:inherit;text-decoration:none}.top h1 i{font-style:normal;color:var(--acc2)}
+.top .stu{margin-left:auto;font-size:14px;font-weight:700}
 .top .code{font-weight:700}
-.warn{background:light-dark(#fff3cd,#3a3216);font-size:14px}
+.warn{background:#2b2210;color:#f5d98b;font-size:14px;border-bottom:1px solid #4a3a16}
 .warn p{max-width:1280px;margin:auto;padding:8px 20px}
 .work{max-width:1280px;margin:auto;padding:20px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px 28px;align-items:start}
 @media(max-width:860px){.work{grid-template-columns:minmax(0,1fr)}}
-.card{border:1px solid var(--line);border-radius:14px;padding:16px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:16px}
 .card+.card{margin-top:16px}
 .card h2{font-size:18px;margin-bottom:6px}
 .card .muted{font-size:14px}
 .copy{display:flex;gap:8px;margin:10px 0 6px}.copy input{flex:1;height:44px;border-radius:9px;border:1px solid var(--line);background:var(--field);padding:0 10px;font-size:14px}
 .qr{display:block;width:150px;height:150px;border-radius:10px;margin-top:8px;background:#fff}
-.main h2{font-size:34px;line-height:1.05;letter-spacing:-.02em}
+.main h2{font-size:44px;line-height:1;text-transform:uppercase;font-family:"Sofia Sans Extra Condensed",Onest,sans-serif;font-weight:800}
 .main>p{margin-top:6px;color:var(--soft)}
-.nums{display:flex;gap:28px;margin:16px 0}.nums b{display:block;font-size:46px;line-height:1}.nums span{font-size:14px;color:var(--soft)}
+.nums{display:flex;gap:28px;margin:16px 0}.nums b{display:block;font-size:52px;line-height:1;color:var(--acc2)}.nums span{font-size:14px;color:var(--soft)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.err{color:var(--lamp);font-weight:700;min-height:1px;margin-top:8px}
+.err{color:var(--bad);font-weight:700;min-height:1px;margin-top:8px}
 .ppl{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.ppl div{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 4px 4px 12px;font-size:15px}
+.ppl div{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg2);border-radius:8px;padding:4px 4px 4px 12px;font-size:15px}
 .ppl div.off{opacity:.5}
 .ppl small{font-size:12px;color:var(--soft)}.ppl small.badge{color:#fff}
-.ppl button{border:0;background:var(--field);border-radius:8px;min-width:36px;min-height:36px;font-weight:700}
+.ppl button{border:0;background:var(--bg3);border-radius:6px;min-width:36px;min-height:36px;font-weight:700}.ppl button:hover{background:var(--bad);color:#fff}
 .tops{margin-top:12px}
-.gamebox{max-width:460px;border-radius:18px;padding:16px;margin-top:16px}
+.gamebox{max-width:520px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);padding:14px;margin-top:16px}
 .pick{margin:14px 0 6px}.games{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}
-.gm{display:flex;flex-direction:column;align-items:flex-start;min-height:52px;padding:6px 14px;border:1.5px solid var(--line);border-radius:10px;background:transparent;font-weight:700;text-align:left}
+.gm{display:flex;flex-direction:column;align-items:flex-start;min-height:52px;padding:6px 14px;border:1px solid var(--line2);border-radius:8px;background:var(--bg3);font-weight:700;text-align:left}
 .gm small{font-weight:500;font-size:12px;color:var(--soft)}
-.gm.on{border-color:var(--lamp);box-shadow:0 0 0 1px var(--lamp)}
+.gm.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);background:var(--accbg)}
 .bks{max-width:1280px;margin:auto;padding:4px 20px 40px}
 .bks h2{font-size:24px;margin-bottom:10px}
 </style>
 </head>
 <body>
 <header class="top"><div>
-  <h1>StreamQuest · панель стримера</h1>
+  <h1><a href="/">Stream<i>Quest</i></a> · панель стримера</h1>
   <span class="code" id="code"></span>
   <span><span class="dot" id="dot"></span><span id="net">подключаюсь</span></span>
+  <a class="stu" id="stu" href="/studio" hidden>Оформление канала</a>
 </div></header>
 <div class="warn"><p>Не показывай эту страницу на стриме: по её ссылке управляют турниром. Для эфира есть сцена OBS слева.</p></div>
 
@@ -78,24 +80,31 @@
     <div class="acts" id="acts"></div>
     <p class="err" id="err" role="alert"></p>
     <div class="ppl" id="ppl"></div>
-    <div class="gamebox sea" id="gamebox" hidden><div id="game"></div></div>
+    <div class="gamebox" id="gamebox" hidden><div id="game"></div></div>
   </section>
 </main>
 
 <section class="bks"><h2>Сетка</h2><div class="bk" id="bk"></div></section>
 
 <script src="/sq.js"></script>
-<script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script>
+<script src="/sea3d.js"></script><script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script>
 <script>
 {
-const { $, el, connect, match, bracket, names, copy, blurb, topList } = SQ;
+const { $, el, connect, match, bracket, names, copy, blurb, topList, applyBrand } = SQ;
 const code = location.pathname.split('/').pop(), key = location.hash.slice(1);
-const play = `${location.origin}/p/${code}`, over = `${location.origin}/o/${code}`;
+let play = `${location.origin}/p/${code}`, over = `${location.origin}/o/${code}`, linked = '';
 let pub = null, you = null, armed = '';
 
 $('code').textContent = `турнир ${code}`;
-$('plink').value = play; $('olink').value = over; $('oopen').href = over;
-$('qr').src = `/qr/${code}.svg`;
+function links(slug) {
+  if (linked === (slug || code)) return;
+  linked = slug || code;
+  if (slug) { play = `${location.origin}/c/${slug}`; over = `${play}/obs`; $('code').textContent = `канал ${slug}`; }
+  $('plink').value = play; $('olink').value = over; $('oopen').href = over;
+  $('qr').src = slug ? `/qr/c/${slug}.svg` : `/qr/${code}.svg`;
+  $('stu').hidden = !slug;
+}
+links(null);
 $('pcopy').onclick = e => copy(e.target, play);
 $('ocopy').onclick = e => copy(e.target, over);
 try { localStorage.setItem('sq-host', JSON.stringify({ code, key, at: Date.now() })); } catch {}
@@ -127,10 +136,12 @@ const nums = list => $('nums').replaceChildren(...list.map(([b, s]) => { const d
 function render() {
   if (!pub) return;
   const nm = names(pub), st = pub.stats, live = pub.players.filter(p => p.on);
+  applyBrand(pub.brand, { bg: false });
+  links(pub.brand?.slug || null);
   $('ptsinfo').hidden = !pub.acc;
   if (pub.acc) {
     const P = pub.points;
-    $('ptsp').textContent = `Зрители, которые вошли через Twitch, получают баллы в свой профиль: участие +${P.play}, победа в матче +${P.win}, отбор +${P.champ}, финал с тобой +${P.final}, победа над тобой +${P.beat}. Гости и боты баллов не получают. Тебе входить не нужно.`;
+    $('ptsp').textContent = `Зрители, которые вошли через Twitch, получают баллы в свой профиль: участие +${P.play}, победа в матче +${P.win}, отбор +${P.champ}, финал с тобой +${P.final}, победа над тобой +${P.beat}. Гости и боты баллов не получают.`;
     topList($('tops'), pub.top, 'Больше всех баллов в турнире');
   }
   bracket($('bk'), pub, null);

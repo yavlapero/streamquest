@@ -36,6 +36,26 @@ create index if not exists ledger_user on ledger (user_id, id desc);
 create index if not exists ledger_day on ledger (user_id, created_at);
 alter table ledger add column if not exists kind text;
 create index if not exists ledger_time on ledger (created_at);
+create table if not exists images (
+  id serial primary key,
+  user_id int not null references users(id),
+  kind text not null,
+  mime text not null,
+  data bytea not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists channels (
+  user_id int primary key references users(id),
+  title text,
+  sub text,
+  accent text,
+  banner_id int,
+  banner_pos int not null default 50,
+  bg_id int,
+  bg_dim int not null default 70,
+  logos int[] not null default '{}',
+  updated_at timestamptz not null default now()
+);
 `;
 
 async function connect(url) {
@@ -58,6 +78,18 @@ async function connect(url) {
   const { PGlite } = await import('@electric-sql/pglite');
   const db = new PGlite();
   return { kind: 'memory', q: (s, p) => db.query(s, p), exec: s => db.exec(s), tx: fn => db.transaction(t => fn((s, p) => t.query(s, p))) };
+}
+
+// что видят зрители: только ссылки на картинки и тексты, без внутренних полей
+function brandOf(c) {
+  const img = id => (id ? `/img/${id}` : null);
+  return {
+    uid: c.id, slug: c.login, name: c.name, avatar: c.avatar,
+    title: c.title || '', sub: c.sub || '', accent: c.accent || '',
+    banner: img(c.banner_id), bannerPos: c.banner_pos ?? 50,
+    bg: img(c.bg_id), bgDim: c.bg_dim ?? 70,
+    logos: (c.logos || []).map(img),
+  };
 }
 
 export const DAY_CAP = 300; // баллов в сутки на одного зрителя
@@ -123,6 +155,53 @@ export async function openStore(url) {
     },
 
     balance: async user => (await one('select balance from users where id = $1', [user]))?.balance ?? 0,
+
+    // оформление канала стримера. Картинки лежат в базе, отдаются по /img/<id>
+    channel: async user => {
+      const c = await one(`select u.id, u.login, u.name, u.avatar, c.title, c.sub, c.accent, c.banner_id, c.banner_pos, c.bg_id, c.bg_dim, c.logos
+        from users u left join channels c on c.user_id = u.id where u.id = $1`, [user]);
+      return c ? brandOf(c) : null;
+    },
+    channelBySlug: async slug => {
+      const c = await one(`select u.id, u.login, u.name, u.avatar, c.title, c.sub, c.accent, c.banner_id, c.banner_pos, c.bg_id, c.bg_dim, c.logos
+        from users u left join channels c on c.user_id = u.id where u.login = $1`, [slug]);
+      return c ? brandOf(c) : null;
+    },
+    saveChannel: (user, f) => db.q(
+      `insert into channels (user_id, title, sub, accent, banner_pos, bg_dim) values ($1, $2, $3, $4, $5, $6)
+       on conflict (user_id) do update set title = excluded.title, sub = excluded.sub, accent = excluded.accent, banner_pos = excluded.banner_pos, bg_dim = excluded.bg_dim, updated_at = now()`,
+      [user, f.title, f.sub, f.accent, f.bannerPos, f.bgDim]),
+    // новая картинка заменяет старую того же вида. Логотипов до 4, лишние и удалённые стираем
+    saveImage: (user, kind, mime, data) => db.tx(async q => {
+      await q('insert into channels (user_id) values ($1) on conflict (user_id) do nothing', [user]);
+      const id = (await q('insert into images (user_id, kind, mime, data) values ($1, $2, $3, $4) returning id', [user, kind, mime, data])).rows[0].id;
+      const cur = (await q('select banner_id, bg_id, logos from channels where user_id = $1', [user])).rows[0];
+      let drop = [];
+      if (kind === 'banner') { drop = [cur.banner_id]; await q('update channels set banner_id = $2, updated_at = now() where user_id = $1', [user, id]); }
+      else if (kind === 'bg') { drop = [cur.bg_id]; await q('update channels set bg_id = $2, updated_at = now() where user_id = $1', [user, id]); }
+      else {
+        const logos = [...(cur.logos || []), id];
+        drop = logos.slice(0, -4);
+        await q('update channels set logos = $2, updated_at = now() where user_id = $1', [user, logos.slice(-4)]);
+      }
+      drop = drop.filter(Boolean);
+      if (drop.length) await q('delete from images where user_id = $1 and id = any($2::int[])', [user, drop]);
+      return id;
+    }),
+    dropImage: (user, id) => db.tx(async q => {
+      const cur = (await q('select banner_id, bg_id, logos from channels where user_id = $1', [user])).rows[0];
+      if (!cur) return false;
+      if (cur.banner_id === id) await q('update channels set banner_id = null where user_id = $1', [user]);
+      else if (cur.bg_id === id) await q('update channels set bg_id = null where user_id = $1', [user]);
+      else if ((cur.logos || []).includes(id)) await q('update channels set logos = array_remove(logos, $2) where user_id = $1', [user, id]);
+      else return false;
+      await q('delete from images where user_id = $1 and id = $2', [user, id]);
+      return true;
+    }),
+    image: async id => {
+      const r = await one('select mime, data from images where id = $1', [id]);
+      return r ? { mime: r.mime, data: Buffer.from(r.data) } : null;
+    },
 
     profile: async user => {
       const me = await one('select id, login, name, avatar, balance, earned, created_at from users where id = $1', [user]);

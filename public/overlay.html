@@ -12,69 +12,107 @@
 <link rel="icon" href="/favicon.svg">
 <style>
 /* сцена 16:9, все размеры в долях её ширины */
-html,body{height:100%;background:#000;color-scheme:dark}
-body.clear{background:transparent}
-.obs{position:relative;overflow:hidden;width:min(100vw,177.78vh);aspect-ratio:16/9;margin:auto;top:50%;transform:translateY(-50%);background:var(--b);color:#fff;container-type:inline-size}
-.waves{position:absolute;inset:auto 0 0;width:100%;height:34%;display:block}
-.o{position:absolute;inset:0;padding:4cqw;display:grid;grid-template-columns:minmax(0,1fr) 34cqw;grid-template-rows:auto 1fr auto;gap:0 4cqw}
-.o-who{display:flex;align-items:center;gap:1.4cqw;font-size:2.4cqw;font-weight:700}
-.o-who .ava{width:5cqw;height:5cqw;font-size:2.5cqw}
-.o-who .live{margin-left:1cqw;padding:.3cqw 1cqw;border-radius:.6cqw;background:var(--lamp);font-size:1.7cqw}
+html,body{height:100%;background:#000}
+body.clear,body.clear .obs{background:transparent}
+.obs{position:relative;isolation:isolate;overflow:hidden;width:min(100vw,177.78vh);aspect-ratio:16/9;margin:auto;top:50%;transform:translateY(-50%);color:var(--ink);container-type:inline-size;
+  background:radial-gradient(70% 90% at 85% 10%,color-mix(in srgb,var(--acc) 38%,transparent),transparent 65%),radial-gradient(60% 80% at 0% 100%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 70%),linear-gradient(160deg,#16161a,#0b0b0d)}
+.obs::after{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(115deg,transparent 0 3cqw,rgba(255,255,255,.025) 3cqw 3.2cqw);pointer-events:none}
+.obs .bgi{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+.obs .bgd{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(11,11,13,calc(var(--dim) + .08)),rgba(11,11,13,var(--dim)))}
+.o{position:absolute;inset:0;padding:3.6cqw 4cqw;display:grid;grid-template-columns:minmax(0,1fr) 32cqw;grid-template-rows:auto 1fr auto;gap:0 4cqw}
+.o-who{display:flex;align-items:center;gap:1.2cqw;font-size:2.2cqw;font-weight:800}
+.o-who .ava{width:5.4cqw;height:5.4cqw;font-size:2.6cqw;box-shadow:0 0 0 .3cqw var(--acc)}
+.o-who .live-tag{font-size:1.3cqw;padding:.2cqw .7cqw;border-radius:.4cqw}
 .o-main{align-self:center}
-.o-kick{font-size:2.2cqw;font-weight:700;color:var(--y)}
-.o-title{font-size:7.4cqw;line-height:.95;margin:.6cqw 0 1.4cqw;overflow-wrap:anywhere}
-.o-sub{font-size:2.4cqw;line-height:1.3;max-width:46cqw}
-.o-side{grid-column:2;grid-row:1/4;align-self:center;background:rgba(255,255,255,.13);border-radius:2cqw;padding:2.6cqw 3cqw}
-.st+.st{margin-top:1.6cqw;padding-top:1.6cqw;border-top:1px solid rgba(255,255,255,.22)}
-.st b{display:block;font-size:7cqw;line-height:1}.st span{font-size:2cqw}
-.vs+.vs{margin-top:2.4cqw}
-.vs p{display:flex;justify-content:space-between;gap:1cqw;font-size:2.4cqw;font-weight:700}
-.vs small{display:block;font-size:1.8cqw;margin-top:.6cqw;opacity:.85}
-.bar{display:block;height:1.5cqw;border-radius:.75cqw;background:rgba(255,255,255,.22);overflow:hidden;margin-top:.8cqw}
-.bar i{display:block;height:100%;width:0;background:var(--y);transition:width .4s}
+.o-kick{display:inline-block;font-size:1.9cqw;font-weight:800;color:var(--acc-ink);background:var(--acc);padding:.3cqw 1cqw;border-radius:.4cqw;text-transform:uppercase;letter-spacing:.04em}
+.o-title{font-size:7cqw;line-height:.92;margin:1.2cqw 0 1.4cqw;overflow-wrap:anywhere;text-transform:uppercase;text-shadow:0 .3cqw 2cqw rgba(0,0,0,.5)}
+.o-sub{font-size:2.2cqw;line-height:1.3;max-width:48cqw;color:#dedee3}
+.o-side{grid-column:2;grid-row:2/4;align-self:center;background:rgba(24,24,27,.78);border:1px solid rgba(255,255,255,.08);border-radius:1.4cqw;padding:2.4cqw 2.8cqw;backdrop-filter:blur(8px)}
+.st+.st{margin-top:1.4cqw;padding-top:1.4cqw;border-top:1px solid rgba(255,255,255,.1)}
+.st b{display:block;font-size:5.2cqw;line-height:1;color:var(--acc2)}.st span{font-size:1.7cqw;color:var(--soft)}
 .o.fin{grid-template-columns:28cqw minmax(0,1fr)}
 .o.fin .o-side{display:none}
-.o.fin .o-title{font-size:5cqw}
-.o.fin .o-sub{font-size:2cqw}
-.o-game{grid-column:2;grid-row:1/4;position:relative;background:var(--sea);border-radius:2cqw;overflow:hidden}
+.o.fin .o-title{font-size:4.6cqw}
+.o.fin .o-sub{font-size:1.9cqw}
+.o-game{grid-column:2;grid-row:1/4;position:relative;background:var(--bg);border:1px solid rgba(255,255,255,.1);border-radius:1.4cqw;overflow:hidden;box-shadow:0 0 0 .25cqw color-mix(in srgb,var(--acc) 60%,transparent),0 2cqw 6cqw rgba(0,0,0,.5)}
 #stage{position:absolute;left:0;top:0;width:720px;height:480px;transform-origin:0 0}
-.o-side .tops b{display:inline;font-size:inherit;line-height:inherit}
-.o-side .tops h3{font-size:1.8cqw;margin-bottom:.6cqw}
-.o-side .tops .tr{font-size:2cqw;gap:.8cqw;padding:.4cqw 0}
+.o-side .tops b{display:inline;font-size:inherit;line-height:inherit;color:inherit}
+.o-side .tops h3{font-size:1.6cqw;margin-bottom:.6cqw;color:var(--soft)}
+.o-side .tops .tr{font-size:1.9cqw;gap:.8cqw;padding:.4cqw 0}
 .o-side .tops .ava.sm{width:2.6cqw;height:2.6cqw;font-size:1.3cqw}
 .o-side .tops .n{width:1.6cqw}
-.o-qr{grid-row:3;justify-self:start;display:flex;align-items:center;gap:1.8cqw;background:rgba(255,255,255,.13);border-radius:1.6cqw;padding:1cqw 1.8cqw 1cqw 1cqw;font-size:2.1cqw;line-height:1.25;font-weight:500;max-width:42cqw}
-.o-qr img{width:10.5cqw;height:10.5cqw;border-radius:1cqw;flex:none;background:#fff}
-.o-qr b{display:block;font-size:1.8cqw;opacity:.85;font-weight:500;margin-top:.4cqw}
+.o-qr{grid-row:3;justify-self:start;display:flex;align-items:center;gap:1.6cqw;background:rgba(24,24,27,.82);border:1px solid rgba(255,255,255,.08);border-left:.4cqw solid var(--acc);border-radius:1.2cqw;padding:1cqw 1.8cqw 1cqw 1cqw;font-size:2cqw;line-height:1.25;font-weight:700;max-width:46cqw}
+.o-qr img{width:10cqw;height:10cqw;border-radius:.8cqw;flex:none;background:#fff}
+.o-qr b{display:block;font-size:1.7cqw;color:var(--acc2);font-weight:600;margin-top:.4cqw}
+.o-logos{grid-column:2;grid-row:1;justify-self:end;align-self:start;display:flex;align-items:center;gap:1.6cqw;background:rgba(24,24,27,.7);border-radius:1cqw;padding:.8cqw 1.4cqw}
+.o-logos small{font-size:1.1cqw;color:var(--soft);text-transform:uppercase;letter-spacing:.08em}
+.o-logos img{height:3.2cqw;max-width:12cqw;object-fit:contain}
+.o.fin .o-logos{display:none}
+.o.off{grid-template-columns:minmax(0,1fr)}.o.off .o-side{display:none}.o.off .o-logos{grid-column:1}
+.pw{position:absolute;right:2cqw;bottom:1.4cqw;font-size:1.2cqw;color:rgba(239,239,241,.55);font-weight:700;letter-spacing:.04em}
+.pw i{font-style:normal;color:var(--acc2)}
 </style>
 </head>
 <body>
-<div class="obs">
-  <svg class="waves" viewBox="0 0 1600 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120q100-50 200 0t200 0 200 0 200 0 200 0 200 0 200 0 200 0V300H0z" fill="#2a50e8"/><path d="M0 190q100-50 200 0t200 0 200 0 200 0 200 0 200 0 200 0 200 0V300H0z" fill="#3560f0"/><path d="M0 255q100-45 200 0t200 0 200 0 200 0 200 0 200 0 200 0 200 0V300H0z" fill="#4471f5"/></svg>
+<div class="obs" id="obs">
   <div class="o" id="o">
-    <div class="o-who"><i class="ava" id="ava">S</i><span id="sname"></span><span class="live">в эфире</span></div>
+    <div class="o-who" id="who"><i class="ava">S</i><span id="sname"></span><span class="live-tag">в эфире</span></div>
+    <div class="o-logos" id="logos" hidden></div>
     <div class="o-main"><p class="o-kick" id="kick"></p><h1 class="o-title disp" id="title">Загружаю турнир</h1><p class="o-sub" id="sub"></p></div>
     <div class="o-side" id="side"></div>
     <div class="o-game" id="ogame" hidden><div id="stage"></div></div>
     <div class="o-qr" id="qrb"><img id="qr" alt=""><span>Сканируй и заходи в турнир<b id="url"></b></span></div>
   </div>
+  <p class="pw">Турнир на Stream<i>Quest</i></p>
 </div>
 <script src="/sq.js"></script>
-<script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script>
+<script src="/sea3d.js"></script><script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script>
 <script>
 {
-const { $, el, connect, names, match, blurb, topList } = SQ;
-const code = location.pathname.split('/').pop();
+const { $, el, connect, names, match, blurb, topList, applyBrand, avatar, okImg } = SQ;
+const seg = location.pathname.split('/'), slug = seg[1] === 'c' ? seg[2] : null, code = slug ? null : seg[2];
 if (new URLSearchParams(location.search).get('bg') === '0') document.body.className = 'clear';
-$('qr').src = `/qr/${code}.svg`;
-$('url').textContent = `${location.host}/p/${code}`;
+$('qr').src = slug ? `/qr/c/${slug}.svg` : `/qr/${code}.svg`;
+$('url').textContent = slug ? `${location.host}/c/${slug}` : `${location.host}/p/${code}`;
 const SP = match($('stage'), () => {}, { spec: true });
-let pub = null;
-connect(() => ({ t: 'watch', room: code, spec: 1 }), m => {
+let pub = null, bsig = '';
+const hello = () => ({ t: 'watch', ...(slug ? { chan: slug } : { room: code }), spec: 1 });
+const send = connect(hello, m => {
   if (m.t === 'noroom') { $('title').textContent = 'Турнир не найден'; $('sub').textContent = 'Создай новый турнир и обнови ссылку в OBS'; return; }
+  if (m.t === 'nochan') { $('title').textContent = 'Канал не найден'; $('sub').textContent = 'Проверь ссылку сцены в студии StreamQuest'; return; }
+  if (m.t === 'offline') { pub = null; return offline(m.brand); }
+  if (m.t === 'chanroom') return send(hello());
   if (m.t === 'state') { pub = m.pub; render(pub); }
   if (m.t === 'rt' && pub?.final?.id === m.m) SP.rt(m);
 });
+// оформление стримера: цвет, фон, аватар, логотипы партнёров
+function brandUI(b, name, live) {
+  const sig = JSON.stringify([b, name, live]);
+  if (sig === bsig) return;
+  bsig = sig;
+  applyBrand(b, { bg: false });
+  const obs = $('obs');
+  obs.querySelector('.bgi')?.remove(); obs.querySelector('.bgd')?.remove();
+  if (okImg(b?.bg)) {
+    const i = el('img', 'bgi'); i.alt = ''; i.src = b.bg; const d = el('div', 'bgd');
+    obs.style.setProperty('--dim', String((b.bgDim ?? 70) / 100));
+    obs.prepend(i, d);
+  }
+  const who = $('who'), tag = el('span', 'live-tag', 'в эфире');
+  who.replaceChildren(avatar(b?.avatar, b?.name || name), el('span', '', b?.name || name));
+  if (live) who.append(tag);
+  const logos = (b?.logos || []).filter(okImg);
+  $('logos').hidden = !logos.length;
+  $('logos').replaceChildren(el('small', '', 'Партнёры'), ...logos.map(u => { const i = el('img'); i.alt = ''; i.src = u; return i; }));
+}
+function offline(b) {
+  brandUI(b, b.name, false);
+  $('o').classList.remove('fin'); $('o').classList.add('off'); $('ogame').hidden = true; $('qrb').hidden = false; SP.clear();
+  $('kick').textContent = 'Турнир зрителей';
+  $('title').textContent = b.title || 'Кто сыграет со мной?';
+  $('sub').textContent = b.sub || 'Скоро турнир: зрители играют на выбывание, победитель выходит против меня';
+  $('side').replaceChildren();
+}
 // сцена игры всегда 720×480, вписываем её в свободное место
 function fit() {
   const b = $('ogame').getBoundingClientRect(), k = Math.min(b.width / 720, b.height / 480);
@@ -90,15 +128,16 @@ function scoreLine(pub, nm) {
   return 'Блиц: по 3 минуты на партию';
 }
 function render(pub) {
-  const nm = names(pub), S = pub.name, st = pub.stats, live = pub.players.filter(p => p.on).length;
-  $('ava').textContent = (S[0] || 'S').toUpperCase(); $('sname').textContent = S;
+  const nm = names(pub), S = pub.name, st = pub.stats, live = pub.players.filter(p => p.on).length, B = pub.brand;
+  $('o').classList.remove('off');
+  brandUI(B, S, true);
   const fin = !!pub.final && (pub.phase === 'final' || pub.phase === 'done');
   $('o').classList.toggle('fin', fin);
   $('ogame').hidden = !fin;
   $('qrb').hidden = !(pub.phase === 'lobby' || pub.phase === 'running');
   let kick, title, sub;
   if (pub.phase === 'lobby') {
-    kick = 'Турнир зрителей'; title = 'Кто сыграет со мной?'; sub = `${blurb[pub.game]}. Победитель отбора играет против меня`;
+    kick = 'Турнир зрителей'; title = B?.title || 'Кто сыграет со мной?'; sub = B?.sub || `${blurb[pub.game]}. Победитель отбора играет против меня`;
     stats([[live, 'в лобби'], [st.plan || '—', 'раундов отбора'], ['1', 'финал в эфире']]);
     if (pub.top?.length) { const t = el('div', 'st tops'); topList(t, pub.top.slice(0, 3), 'Больше всех баллов'); $('side').append(t); }
   } else if (pub.phase === 'running') {

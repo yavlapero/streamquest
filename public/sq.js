@@ -145,5 +145,43 @@
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2800);
   }
 
-  window.SQ = { $, el, connect, names, frame, match, games, bracket, copy, blurb, plural, pts, avatar, twitchLink, topList, toast };
+  // ---------- оформление канала ----------
+  const DEF_ACC = '#9147ff';
+  const okImg = u => typeof u === 'string' && /^\/img\/\d{1,9}$/.test(u);
+  const okHex = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+  // чёрный или белый текст на цвете акцента: что контрастнее
+  function inkFor(hex) {
+    const n = parseInt(hex.slice(1), 16), ch = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    const L = 0.2126 * ch(n >> 16 & 255) + 0.7152 * ch(n >> 8 & 255) + 0.0722 * ch(n & 255);
+    return (L + 0.05) / 0.05 > 1.05 / (L + 0.05) ? '#111' : '#fff';
+  }
+  function applyBrand(b, opts = {}) {
+    const st = document.documentElement.style, acc = okHex(b?.accent) ? b.accent : DEF_ACC;
+    st.setProperty('--acc', acc); st.setProperty('--acc-ink', inkFor(acc));
+    const bg = opts.bg !== false && okImg(b?.bg) ? b.bg : null;
+    document.body.classList.toggle('has-bg', !!bg);
+    if (bg) { st.setProperty('--bgimg', `url("${bg}")`); st.setProperty('--bgdim', String(Math.max(30, Math.min(95, b.bgDim ?? 70)) / 100)); }
+    return acc;
+  }
+  // шапка канала: баннер, аватар, ник, заголовок турнира, логотипы партнёров
+  function chanHead(box, { brand, name, live, line, title, sub, slot }) {
+    const b = brand || {};
+    const bn = el('div', 'bn');
+    if (okImg(b.banner)) { const i = el('img'); i.alt = ''; i.src = b.banner; i.style.objectPosition = `50% ${b.bannerPos ?? 50}%`; bn.append(i); } else bn.classList.add('def');
+    const row = el('div', 'row'), who = el('div', 'who'), h = el('h1', '', b.name || name || 'Стример');
+    if (live) h.append(el('span', 'live-tag', 'в эфире'));
+    who.append(h);
+    if (line) who.append(el('p', '', line));
+    row.append(avatar(b.avatar, b.name || name), who);
+    if (slot) row.append(slot);
+    const parts = [bn, row];
+    const T = b.title || title, S = b.sub || sub;
+    if (T || S) { const t = el('div', 'ttl'); if (T) t.append(el('h2', 'disp', T)); if (S) t.append(el('p', '', S)); parts.push(t); }
+    const logos = (b.logos || []).filter(okImg);
+    if (logos.length) { const l = el('div', 'logos'); l.append(el('small', '', 'Партнёры'), ...logos.map(u => { const i = el('img'); i.alt = 'логотип партнёра'; i.src = u; return i; })); parts.push(l); }
+    box.classList.add('chan');
+    box.replaceChildren(...parts);
+  }
+
+  window.SQ = { $, el, connect, names, frame, match, games, bracket, copy, blurb, plural, pts, avatar, twitchLink, topList, toast, applyBrand, chanHead, inkFor, okImg, okHex, DEF_ACC };
 })();

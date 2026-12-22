@@ -11,43 +11,57 @@
 <link rel="stylesheet" href="/sq.css">
 <link rel="icon" href="/favicon.svg">
 <style>
-.hero{background:var(--b);color:#fff}
-.hero>div{max-width:1120px;margin:auto;padding:28px 20px 44px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px 48px;align-items:center}
+.hero{position:relative;isolation:isolate;overflow:hidden;border-bottom:1px solid var(--line);
+  background:radial-gradient(60% 90% at 90% 0%,color-mix(in srgb,var(--acc) 45%,transparent),transparent 65%),radial-gradient(50% 80% at 0% 100%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 70%),linear-gradient(160deg,#17171b,#0b0b0d)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(115deg,transparent 0 36px,rgba(255,255,255,.025) 36px 38px)}
+.hero>div{max-width:1120px;margin:auto;padding:22px 20px 52px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px 48px;align-items:center}
 @media(max-width:820px){.hero>div{grid-template-columns:minmax(0,1fr)}}
-.brand{font-weight:800;font-size:18px;grid-column:1/-1}
-.hero h1{font-size:clamp(44px,7vw,84px);line-height:.95}
-.hero p{font-size:18px;margin-top:14px;max-width:34em;color:#dfe6ff}
-.form{background:#fff;color:#121212;border-radius:16px;padding:20px;color-scheme:light}
-.form h2{font-size:22px;margin-bottom:12px}
-.form label{display:block;font-size:14px;color:#5c5c5c;margin-bottom:4px}
-.form .field{background:#f4f4f4;border-color:#dcdcdc;color:#121212;margin-bottom:12px}
+.nav{grid-column:1/-1;display:flex;align-items:center;gap:18px}
+.brand{font-weight:800;font-size:19px;margin-right:auto}.brand i{font-style:normal;color:var(--acc2)}
+.nav a{color:var(--soft);text-decoration:none;font-weight:600;font-size:15px}.nav a:hover{color:var(--ink)}
+.kick{display:inline-block;font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;background:var(--acc);color:var(--acc-ink);padding:3px 10px;border-radius:4px}
+.hero h1{font-size:clamp(52px,8vw,104px);line-height:.88;text-transform:uppercase;margin-top:14px}
+.hero h1 em{font-style:normal;color:var(--acc2)}
+.hero p.lead{font-size:18px;margin-top:16px;max-width:34em;color:#dedee3}
+.form{background:rgba(24,24,27,.9);border:1px solid var(--line);border-radius:14px;padding:20px;backdrop-filter:blur(8px)}
+.form h2{font-size:22px;margin-bottom:4px}
+.form .sub{font-size:14px;color:var(--soft);margin-bottom:14px}
+.form label{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
+.form .field{margin-bottom:12px}
 .form .btn{width:100%}
-.form .err{color:var(--lamp);font-size:14px;margin-top:8px;min-height:1px}
+.form .err{color:var(--bad);font-size:14px;margin-top:8px;min-height:1px}
 .gp{border:0;padding:0;margin:0 0 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.gp legend{font-size:14px;color:#5c5c5c;margin-bottom:6px;padding:0}
-.gp label{position:relative;display:flex;flex-direction:column;border:1.5px solid #dcdcdc;border-radius:10px;padding:8px 10px;cursor:pointer;line-height:1.3}
-.gp label:has(input:checked){border-color:var(--lamp);box-shadow:0 0 0 1px var(--lamp)}
-.gp label:has(input:focus-visible){outline:3px solid var(--lamp);outline-offset:2px}
+.gp legend{font-size:14px;color:var(--soft);margin-bottom:6px;padding:0}
+.gp label{position:relative;display:flex;flex-direction:column;border:1px solid var(--line2);background:var(--bg3);border-radius:8px;padding:8px 10px;cursor:pointer;line-height:1.3;margin:0;color:var(--ink)}
+.gp label:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);background:var(--accbg)}
+.gp label:has(input:focus-visible){outline:2px solid var(--acc2);outline-offset:2px}
 .gp input{position:absolute;opacity:0;pointer-events:none}
-.gp b{font-size:15px}.gp small{font-size:12px;color:#5c5c5c}
+.gp b{font-size:15px}.gp small{font-size:12px;color:var(--soft)}
 .last{margin-top:10px;font-size:14px}
-.last a{color:var(--b);font-weight:700}
-.how{max-width:1120px;margin:auto;padding:36px 20px 48px}
-.how h2{font-size:30px;line-height:1.1;margin-bottom:20px}
-.how ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px 32px}
-.how li{border-top:3px solid var(--lamp);padding-top:12px}
-.how h3{font-size:19px;margin-bottom:4px}.how p{color:var(--soft)}
+.studio{display:flex;flex-direction:column;gap:10px;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.studio .tw,.studio .btn{width:100%}
+.studio p{font-size:14px;color:var(--soft)}
+.who{display:flex;align-items:center;gap:10px;font-weight:700}.who .ava{width:36px;height:36px;font-size:16px}
+.or{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.how{max-width:1120px;margin:auto;padding:40px 20px 56px}
+.how h2{font-size:44px;line-height:1;margin-bottom:22px;text-transform:uppercase}
+.how ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.how li{background:var(--bg2);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:10px;padding:16px}
+.how h3{font-size:18px;margin-bottom:4px}.how p{color:var(--soft);font-size:15px}
 </style>
 </head>
 <body>
 <section class="hero"><div>
-  <p class="brand">StreamQuest</p>
+  <nav class="nav"><span class="brand">Stream<i>Quest</i></span><a href="/top">Рейтинг</a><a href="/me">Профиль</a></nav>
   <div>
-    <h1 class="disp">Кто сыграет со мной?</h1>
-    <p>Зрители заходят по ссылке или QR и играют на выбывание: морской бой, дурак, шахматы или танки. Победитель отбора играет с тобой прямо в эфире.</p>
+    <span class="kick">Турнир зрителей на перерыве</span>
+    <h1 class="disp">Кто сыграет <em>со мной?</em></h1>
+    <p class="lead">Зрители заходят по ссылке или QR и играют на выбывание: морской бой, дурак, шахматы или танки. Победитель отбора играет с тобой прямо в эфире.</p>
   </div>
   <form class="form" id="f">
-    <h2>Создать турнир</h2>
+    <div class="studio" id="studio" hidden></div>
+    <h2 id="qh">Быстрый турнир</h2>
+    <p class="sub" id="qs">Без входа и оформления: разовая ссылка на один стрим.</p>
     <label for="name">Твой ник на стриме</label>
     <input class="field" id="name" maxlength="16" autocomplete="nickname" required>
     <fieldset class="gp"><legend>Во что играют зрители</legend>
@@ -56,7 +70,7 @@
       <label><input type="radio" name="game" value="chess"><b>Шахматы</b><small>блиц 3 минуты</small></label>
       <label><input type="radio" name="game" value="tanks"><b>Танки</b><small>по трое, одна кнопка</small></label>
     </fieldset>
-    <button class="btn main" id="go">Создать турнир</button>
+    <button class="btn main" id="go">Создать быстрый турнир</button>
     <p class="err" id="err" role="alert"></p>
     <p class="last" id="last" hidden>Последний турнир: <a id="lastlink">открыть панель</a></p>
   </form>
@@ -69,14 +83,29 @@
     <li><h3>Зрители заходят</h3><p>По ссылке в чате или QR на экране. Без регистрации, только ник.</p></li>
     <li><h3>Отбор по сетке</h3><p>Все матчи идут одновременно, проигравший выбывает. Игру можно сменить между турнирами.</p></li>
     <li><h3>Финал с тобой</h3><p>Лучший зритель играет против тебя, а сцена в OBS показывает игру всему чату.</p></li>
-    <li><h3>Баллы зрителям</h3><p>Кто вошёл через Twitch, копит баллы в своём профиле за участие и победы и попадает в <a href="/top">рейтинг</a>. Тебе входить не нужно.</p></li>
+    <li><h3>Баллы зрителям</h3><p>Кто вошёл через Twitch, копит баллы в своём профиле за участие и победы и попадает в <a href="/top">рейтинг</a>.</p></li>
+    <li><h3>Твоё оформление</h3><p>Войди как стример: баннер, фон, заголовок, логотипы партнёров и постоянная ссылка канала.</p></li>
   </ol>
 </section>
 
 <script src="/sq.js"></script>
 <script>
 {
-const { $, connect } = SQ;
+const { $, el, connect, twitchLink, avatar } = SQ;
+// стример с входом через Twitch получает студию и постоянную ссылку канала
+fetch('/api/me', { credentials: 'same-origin' }).then(r => r.json()).then(j => {
+  if (!j.acc) return;
+  const box = $('studio'); box.hidden = false;
+  if (j.user) {
+    const who = el('div', 'who'); who.append(avatar(j.user.avatar, j.user.name), el('span', '', j.user.name));
+    const a = el('a', 'btn main', 'Открыть студию канала'); a.href = '/studio';
+    box.append(who, a, el('p', '', 'Оформление, постоянная ссылка и запуск турнира на твоём канале.'));
+  } else {
+    box.append(el('h2', '', 'Свой канал'), el('p', '', 'Войди через Twitch: баннер, фон, логотипы партнёров и постоянная ссылка для зрителей.'), twitchLink('/studio', 'Войти как стример'));
+  }
+  $('qs').textContent = 'Или без входа и оформления: разовая ссылка на один стрим.';
+  $('go').className = 'btn';
+}).catch(() => {});
 try {
   const h = JSON.parse(localStorage.getItem('sq-host'));
   if (h && Date.now() - h.at < 12 * 3600e3) { $('lastlink').href = `/h/${h.code}#${h.key}`; $('last').hidden = false; }

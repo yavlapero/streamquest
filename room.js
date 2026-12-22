@@ -50,6 +50,8 @@ export class Room {
     this.queue = [];
     this.tour = null;
     this.key = rid(24);
+    this.owner = null;      // id профиля стримера, если турнир создан из студии
+    this.brand = null;      // оформление канала: баннер, фон, заголовок, логотипы
     this.name = cleanNick(name) || 'стример';
     this.game = Object.hasOwn(GAMES, game) ? game : 'sea';
     this.players = new Map();
@@ -393,7 +395,7 @@ export class Room {
     const fm = this.final && this.matches.get(this.final.m);
     if (fm) fin = { id: fm.id, ids: fm.ids, done: fm.done, view: G.view(fm.st, null, now), score: G.score(fm.st) };
     return {
-      code: this.code, name: this.name, phase: this.phase,
+      code: this.code, name: this.name, phase: this.phase, brand: this.brand || null,
       game: G.id, gname: G.name, group: G.group, rules: G.rules, games: LIST,
       players: [...this.players.values()].map(p => ({ id: p.id, nick: p.nick, on: this.live(p), bot: !!p.bot, inB: p.inB, out: p.out, tw: !!p.uid })),
       acc: accounts, top: this.topNow(), points: POINTS,
