@@ -230,6 +230,12 @@ export async function openStore(url) {
       await q('delete from images where user_id = $1 and id = $2', [user, id]);
       return true;
     }),
+    // топ канала: кто больше всех заработал в турнирах этого стримера за 30 дней
+    channelTop: async (owner, n = 7) => (await db.q(
+      `select u.login, u.name, u.avatar, sum(l.delta)::int as pts from ledger l join users u on u.id = l.user_id
+       where l.chan_uid = $1 and l.delta > 0 and l.kind is distinct from 'refund' and l.created_at > now() - interval '30 days'
+       group by u.id order by pts desc, max(l.id) asc limit $2`, [owner, n])).rows,
+
     // ---------- лавка стримера ----------
     // тратить у стримера можно только баллы, заработанные у него же (и не больше общего баланса)
     spendable: async (user, owner) => {

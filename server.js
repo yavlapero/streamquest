@@ -53,7 +53,7 @@ async function api(req, res, url) {
     const brand = SLUG.test(slug) ? await store.channelBySlug(slug) : null;
     if (!brand) return json(res, 404, { error: 'нет такого канала' });
     const r = liveRoom(slug);
-    return json(res, 200, { brand, room: r ? r.code : null });
+    return json(res, 200, { brand, room: r ? r.code : null, top: await store.channelTop(brand.uid, 7) });
   }
   const login = url.pathname.slice(7).toLowerCase();
   const prof = SLUG.test(login) ? await store.publicProfile(login) : null;

@@ -40,6 +40,34 @@
 .tops{background:color-mix(in srgb,var(--bg2) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 #s-game{background:color-mix(in srgb,var(--bg2) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:12px}
 .off h2{font-size:24px}
+/* режим на компьютере: стрим слева, игра посередине, топ и чат справа */
+.thmode{font-size:13px;background:none;border:1px solid var(--line2);border-radius:6px;padding:3px 10px;color:var(--soft)}
+.thmode:hover{color:var(--ink);border-color:var(--acc)}
+body.theater{display:grid;grid-template-columns:minmax(0,1fr) 460px 340px;height:100dvh;overflow:hidden}
+body.theater .wrap{grid-column:2;grid-row:1;max-width:none;height:100dvh;overflow-y:auto;padding:10px 14px 30px;border-left:1px solid var(--line);border-right:1px solid var(--line);scrollbar-width:thin}
+body.theater .thp{grid-column:1;grid-row:1;display:block;position:relative;background:#000}
+body.theater .thp iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+body.theater .ths{grid-column:3;grid-row:1;display:flex;flex-direction:column;height:100dvh;background:var(--bg2);min-height:0}
+body.theater .thc{flex:1;min-height:0;position:relative}
+body.theater .thc iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+body.theater .chan .bn{aspect-ratio:auto;height:70px;min-height:0}
+body.theater .chan .row{margin-top:-22px}body.theater .chan .row>.ava{width:52px;height:52px;font-size:22px;border-width:3px}
+body.theater .chan .who{padding-top:24px}body.theater .chan .ttl h2{font-size:24px}
+body.theater .foot{display:none}
+body.theater #net{display:none}
+body.theater .thp iframe{background:#000}body.theater .thc iframe{background:var(--bg2)}
+.thp .ph,.thc .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--soft);font-size:14px}
+.lad{padding:12px 14px;border-bottom:1px solid var(--line);flex:none}
+.lad h3{margin:0 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.04em}.lad h3 span{color:var(--dim);font-weight:600;text-transform:none;letter-spacing:0;font-size:13px}
+.lad ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.lad li{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;font-size:14px}
+.lad li .n{width:18px;text-align:center;font-weight:800;color:var(--dim)}
+.lad li:nth-child(1) .n{color:var(--y)}.lad li:nth-child(2) .n{color:#cfd6de}.lad li:nth-child(3) .n{color:#e09a5a}
+.lad li .ava{width:24px;height:24px;font-size:11px}
+.lad li b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.lad li i{font-style:normal;font-weight:800;color:var(--acc2)}
+.lad li.me{background:color-mix(in srgb,var(--y) 16%,transparent)}
+.lad .empty{color:var(--dim);font-size:13px}
 .shm{font-size:14px!important;color:var(--soft)!important;margin-bottom:12px}.shm b{color:var(--y)}
 .sitems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .si{display:flex;flex-direction:column;border:1px solid var(--line2);border-radius:10px;background:var(--bg3);overflow:hidden}
@@ -56,8 +84,13 @@
 </style>
 </head>
 <body class="sea">
+<div class="thp" id="thp" hidden></div>
+<aside class="ths" id="ths" hidden>
+  <section class="lad" id="lad"><h3>Топ канала <span>за месяц</span></h3><ol id="ladl"></ol></section>
+  <div class="thc" id="thc"></div>
+</aside>
 <div class="wrap">
-  <div class="bar"><a class="logo" href="/">Stream<i>Quest</i></a><span class="net"><span class="dot" id="dot"></span><span id="net">подключаюсь</span></span><a class="mechip" id="mechip" href="/me" hidden></a></div>
+  <div class="bar"><a class="logo" href="/">Stream<i>Quest</i></a><span class="net"><span class="dot" id="dot"></span><span id="net">подключаюсь</span></span><button class="thmode" type="button" id="thmode" hidden></button><a class="mechip" id="mechip" href="/me" hidden></a></div>
   <header id="head"></header>
 
   <section class="card off" id="s-off" hidden><h2 id="offh"></h2><p id="offp"></p></section>
@@ -215,10 +248,47 @@ function shopUI(j) {
 }
 const here_ = location.pathname;
 
+// ---------- режим «стрим + игра + чат» на широком экране ----------
+let thSlug = null, thOff = false;
+try { thOff = localStorage.getItem('sq-theater') === 'off'; } catch {}
+const wide = matchMedia('(min-width: 1180px)');
+function theater(sl) {
+  if (sl && sl !== thSlug) { thSlug = sl; ladder(); setInterval(ladder, 60000); }
+  if (!thSlug) return;
+  const on = wide.matches && !thOff;
+  $('thmode').hidden = !wide.matches;
+  $('thmode').textContent = on ? 'Скрыть стрим и чат' : 'Стрим и чат рядом';
+  document.body.classList.toggle('theater', on);
+  $('thp').hidden = $('ths').hidden = !on;
+  if (on && !$('thp').firstChild) {
+    // официальные плееры Twitch: нужен адрес нашего сайта в parent
+    const host = location.hostname, ch = encodeURIComponent(thSlug);
+    const pl = el('iframe'); pl.title = 'Стрим'; pl.allowFullscreen = true; pl.setAttribute('allow', 'autoplay; fullscreen');
+    pl.src = `https://player.twitch.tv/?channel=${ch}&parent=${host}&muted=false`;
+    const chat = el('iframe'); chat.title = 'Чат стрима';
+    chat.src = `https://www.twitch.tv/embed/${ch}/chat?parent=${host}&darkpopout`;
+    $('thp').append(el('div', 'ph', 'Загружаю стрим…'), pl);
+    $('thc').append(el('div', 'ph', 'Загружаю чат…'), chat);
+  }
+  if (!on) { $('thp').replaceChildren(); $('thc').replaceChildren(); }
+}
+$('thmode').onclick = () => { thOff = !thOff; try { localStorage.setItem('sq-theater', thOff ? 'off' : 'on'); } catch {} theater(); };
+wide.addEventListener('change', () => theater());
+async function ladder() {
+  if (!thSlug) return;
+  let j; try { const r = await fetch(`/api/chan/${thSlug}`); if (!r.ok) return; j = await r.json(); } catch { return; }
+  const mine = user?.login;
+  $('ladl').replaceChildren(...(j.top.length ? j.top.map((t, i) => {
+    const li = el('li'); if (t.login === mine) li.className = 'me';
+    li.append(el('span', 'n', String(i + 1)), avatar(t.avatar, t.name), el('b', '', t.name), el('i', '', String(t.pts)));
+    return li;
+  }) : [el('li', 'empty', 'Пока пусто. Первый турнир всё изменит')]));
+}
+
 function offShow(h, p) { $('offh').textContent = h; $('offp').textContent = p; show('s-off'); $('bks').hidden = true; $('tops').hidden = true; }
 function offline(brand) {
   head(brand, brand.name, false, 'Турниры зрителей на стриме');
-  shopLoad(brand.slug);
+  shopLoad(brand.slug); theater(brand.slug);
   document.title = `${brand.name} · StreamQuest`;
   offShow('Турнира сейчас нет', `Как только ${brand.name} запустит турнир, здесь откроется лобби. Страницу можно не закрывать, всё обновится само.`);
 }
@@ -233,7 +303,7 @@ function render() {
   const nm = names(pub), S = pub.name;
   $('ntitle').textContent = blurb[pub.game] || 'Турнир на выбывание';
   head(pub.brand, S, pub.host, `Турнир зрителей · ${pub.gname}`);
-  if (pub.brand?.slug) shopLoad(pub.brand.slug);
+  if (pub.brand?.slug) { shopLoad(pub.brand.slug); theater(pub.brand.slug); }
   document.title = `Турнир у ${S} · StreamQuest`;
   const player = you?.role === 'player';
   $('bks').hidden = !player && pub.phase === 'lobby';
