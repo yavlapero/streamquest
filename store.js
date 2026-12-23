@@ -56,6 +56,35 @@ create table if not exists channels (
   logos int[] not null default '{}',
   updated_at timestamptz not null default now()
 );
+alter table ledger add column if not exists chan_uid int;
+create index if not exists ledger_chan on ledger (user_id, chan_uid);
+create table if not exists shop_items (
+  id serial primary key,
+  owner int not null references users(id),
+  title text not null,
+  descr text not null default '',
+  price int not null,
+  stock int,
+  ask text,
+  image_id int,
+  active boolean not null default true,
+  deleted boolean not null default false,
+  sold int not null default 0,
+  created_at timestamptz not null default now()
+);
+create table if not exists shop_orders (
+  id serial primary key,
+  item_id int not null references shop_items(id),
+  owner int not null references users(id),
+  buyer int not null references users(id),
+  title text not null,
+  price int not null,
+  note text,
+  status text not null default 'new',
+  created_at timestamptz not null default now(),
+  done_at timestamptz
+);
+create index if not exists orders_owner on shop_orders (owner, status);
 `;
 
 async function connect(url) {
@@ -79,6 +108,8 @@ async function connect(url) {
   const db = new PGlite();
   return { kind: 'memory', q: (s, p) => db.query(s, p), exec: s => db.exec(s), tx: fn => db.transaction(t => fn((s, p) => t.query(s, p))) };
 }
+
+const itemOf = r => ({ id: r.id, title: r.title, descr: r.descr, price: r.price, stock: r.stock, left: r.stock == null ? null : Math.max(0, r.stock - r.sold), sold: r.sold, ask: r.ask || '', image: r.image_id ? `/img/${r.image_id}` : null, imageId: r.image_id, active: r.active });
 
 // что видят зрители: только ссылки на картинки и тексты, без внутренних полей
 function brandOf(c) {
@@ -114,12 +145,12 @@ export async function openStore(url) {
     finishTour: (id, t) => db.q('update tournaments set winner_id = $2, beat_streamer = $3, finished_at = now() where id = $1', [id, t.winner, t.beat]),
 
     // начисление пачкой и атомарно. Больше DAY_CAP за сутки одному зрителю не даём: так не накрутить вторым аккаунтом
-    award: (channel, tour, rows) => db.tx(async q => {
+    award: (channel, tour, rows, chanUid = null) => db.tx(async q => {
       const out = new Map();
       for (const r of rows) {
-        const today = (await q(`select coalesce(sum(delta), 0)::int as s from ledger where user_id = $1 and delta > 0 and created_at > now() - interval '24 hours'`, [r.user])).rows[0].s;
+        const today = (await q(`select coalesce(sum(delta), 0)::int as s from ledger where user_id = $1 and delta > 0 and kind is distinct from 'refund' and created_at > now() - interval '24 hours'`, [r.user])).rows[0].s;
         const delta = Math.max(0, Math.min(r.delta, DAY_CAP - today));
-        if (delta > 0) await q('insert into ledger (user_id, tournament_id, channel, delta, reason, kind) values ($1, $2, $3, $4, $5, $6)', [r.user, tour, channel, delta, r.why, r.kind || null]);
+        if (delta > 0) await q('insert into ledger (user_id, tournament_id, channel, delta, reason, kind, chan_uid) values ($1, $2, $3, $4, $5, $6, $7)', [r.user, tour, channel, delta, r.why, r.kind || null, chanUid]);
         const b = (await q('update users set balance = balance + $2, earned = earned + $2 where id = $1 returning balance', [r.user, delta])).rows[0].balance;
         const o = out.get(r.user) || { user: r.user, balance: 0, given: 0, capped: false };
         o.balance = b; o.given += delta; o.capped ||= delta < r.delta;
@@ -132,11 +163,11 @@ export async function openStore(url) {
     leaders: async (period, n = 100) => (await db.q(
       `select u.login, u.name, u.avatar, sum(l.delta)::int as pts, count(distinct l.tournament_id)::int as tours
        from ledger l join users u on u.id = l.user_id
-       where l.delta > 0 and l.created_at > now() - $1::interval
+       where l.delta > 0 and l.kind is distinct from 'refund' and l.created_at > now() - $1::interval
        group by u.id order by pts desc, max(l.id) asc limit $2`, [PERIODS[period] || PERIODS.month, n])).rows,
 
     rank: async (user, period) => one(
-      `with t as (select user_id, sum(delta)::int as pts, max(id) as last from ledger where delta > 0 and created_at > now() - $1::interval group by user_id)
+      `with t as (select user_id, sum(delta)::int as pts, max(id) as last from ledger where delta > 0 and kind is distinct from 'refund' and created_at > now() - $1::interval group by user_id)
        select pts, (select count(*)::int from t x where x.pts > t.pts or (x.pts = t.pts and x.last < t.last)) + 1 as place from t where user_id = $2`,
       [PERIODS[period] || PERIODS.month, user]),
 
@@ -148,7 +179,7 @@ export async function openStore(url) {
           count(*) filter (where kind = 'champ')::int as champs, count(*) filter (where kind = 'beat')::int as beat from ledger where user_id = $1`, [u.id]);
       const periods = {};
       for (const p of Object.keys(PERIODS)) periods[p] = (await one(
-        `with t as (select user_id, sum(delta)::int as pts, max(id) as last from ledger where delta > 0 and created_at > now() - $1::interval group by user_id)
+        `with t as (select user_id, sum(delta)::int as pts, max(id) as last from ledger where delta > 0 and kind is distinct from 'refund' and created_at > now() - $1::interval group by user_id)
          select pts, (select count(*)::int from t x where x.pts > t.pts or (x.pts = t.pts and x.last < t.last)) + 1 as place from t where user_id = $2`,
         [PERIODS[p], u.id])) || { pts: 0, place: null };
       return { user: { login: u.login, name: u.name, avatar: u.avatar, since: u.created_at }, stats: st, periods };
@@ -179,6 +210,7 @@ export async function openStore(url) {
       let drop = [];
       if (kind === 'banner') { drop = [cur.banner_id]; await q('update channels set banner_id = $2, updated_at = now() where user_id = $1', [user, id]); }
       else if (kind === 'bg') { drop = [cur.bg_id]; await q('update channels set bg_id = $2, updated_at = now() where user_id = $1', [user, id]); }
+      else if (kind === 'item') { /* картинка товара лавки: к товару её привязывает saveItem */ }
       else {
         const logos = [...(cur.logos || []), id];
         drop = logos.slice(0, -4);
@@ -198,6 +230,65 @@ export async function openStore(url) {
       await q('delete from images where user_id = $1 and id = $2', [user, id]);
       return true;
     }),
+    // ---------- лавка стримера ----------
+    // тратить у стримера можно только баллы, заработанные у него же (и не больше общего баланса)
+    spendable: async (user, owner) => {
+      const r = await one(`select u.balance, coalesce((select sum(delta) from ledger where user_id = u.id and chan_uid = $2), 0)::int as here from users u where u.id = $1`, [user, owner]);
+      return r ? Math.max(0, Math.min(r.balance, r.here)) : 0;
+    },
+    items: async (owner, all = false) => (await db.q(
+      `select id, title, descr, price, stock, ask, image_id, active, sold from shop_items where owner = $1 and not deleted ${all ? '' : 'and active'} order by price asc, id asc`, [owner])).rows.map(itemOf),
+    saveItem: (owner, f) => db.tx(async q => {
+      if (f.imageId && !(await q("select 1 from images where id = $1 and user_id = $2 and kind = 'item'", [f.imageId, owner])).rows.length) f.imageId = null;
+      if (f.id) {
+        const cur = (await q('select image_id from shop_items where id = $1 and owner = $2 and not deleted', [f.id, owner])).rows[0];
+        if (!cur) return null;
+        await q('update shop_items set title = $3, descr = $4, price = $5, stock = $6, ask = $7, image_id = $8, active = $9 where id = $1 and owner = $2',
+          [f.id, owner, f.title, f.descr, f.price, f.stock, f.ask, f.imageId, f.active]);
+        if (cur.image_id && cur.image_id !== f.imageId) await q('delete from images where id = $1 and user_id = $2', [cur.image_id, owner]);
+        return f.id;
+      }
+      const n = (await q('select count(*)::int as n from shop_items where owner = $1 and not deleted', [owner])).rows[0].n;
+      if (n >= 24) return null;
+      return (await q('insert into shop_items (owner, title, descr, price, stock, ask, image_id, active) values ($1, $2, $3, $4, $5, $6, $7, $8) returning id',
+        [owner, f.title, f.descr, f.price, f.stock, f.ask, f.imageId, f.active])).rows[0].id;
+    }),
+    dropItem: (owner, id) => db.q('update shop_items set deleted = true, active = false where id = $1 and owner = $2', [id, owner]),
+    // покупка: одна транзакция, иначе два быстрых клика купят дважды на один баланс
+    buy: (user, owner, slug, itemId, note) => db.tx(async q => {
+      const it = (await q('select * from shop_items where id = $1 and owner = $2 for update', [itemId, owner])).rows[0];
+      if (!it || !it.active || it.deleted) return { error: 'Этого товара уже нет' };
+      if (it.owner === user) return { error: 'Свой товар купить нельзя' };
+      if (it.stock != null && it.sold >= it.stock) return { error: 'Закончилось' };
+      if (it.ask && !note) return { error: 'Ответь на вопрос стримера' };
+      const u = (await q('select balance from users where id = $1 for update', [user])).rows[0];
+      const here = (await q('select coalesce(sum(delta), 0)::int as s from ledger where user_id = $1 and chan_uid = $2', [user, owner])).rows[0].s;
+      const can = Math.max(0, Math.min(u.balance, here));
+      if (can < it.price) return { error: `Не хватает ${it.price - can} баллов` };
+      await q("insert into ledger (user_id, channel, delta, reason, kind, chan_uid) values ($1, $2, $3, $4, 'spend', $5)", [user, slug, -it.price, 'Лавка: ' + it.title, owner]);
+      await q('update users set balance = balance - $2 where id = $1', [user, it.price]);
+      await q('update shop_items set sold = sold + 1 where id = $1', [it.id]);
+      const id = (await q('insert into shop_orders (item_id, owner, buyer, title, price, note) values ($1, $2, $3, $4, $5, $6) returning id', [it.id, owner, user, it.title, it.price, it.ask ? note : null])).rows[0].id;
+      return { order: id, left: can - it.price };
+    }),
+    orders: async (owner, open = true) => (await db.q(
+      `select o.id, o.title, o.price, o.note, o.status, o.created_at, u.login, u.name, u.avatar from shop_orders o join users u on u.id = o.buyer
+       where o.owner = $1 ${open ? "and o.status = 'new'" : ''} order by o.id ${open ? 'asc' : 'desc'} limit 100`, [owner])).rows,
+    myOrders: async (user, owner) => (await db.q(
+      `select id, title, price, status, created_at from shop_orders where buyer = $1 and owner = $2 order by id desc limit 10`, [user, owner])).rows,
+    // стример закрывает заявку: выполнено или вернуть баллы
+    resolve: (owner, id, action) => db.tx(async q => {
+      const o = (await q("select * from shop_orders where id = $1 and owner = $2 and status = 'new' for update", [id, owner])).rows[0];
+      if (!o) return false;
+      if (action === 'refund') {
+        await q("insert into ledger (user_id, channel, delta, reason, kind, chan_uid) values ($1, (select login from users where id = $2), $3, $4, 'refund', $2)", [o.buyer, owner, o.price, 'Возврат: ' + o.title]);
+        await q('update users set balance = balance + $2 where id = $1', [o.buyer, o.price]);
+        await q('update shop_items set sold = greatest(sold - 1, 0) where id = $1', [o.item_id]);
+      }
+      await q('update shop_orders set status = $2, done_at = now() where id = $1', [id, action === 'refund' ? 'refund' : 'done']);
+      return true;
+    }),
+
     image: async id => {
       const r = await one('select mime, data from images where id = $1', [id]);
       return r ? { mime: r.mime, data: Buffer.from(r.data) } : null;
@@ -210,7 +301,7 @@ export async function openStore(url) {
           count(*) filter (where reason = 'Обыграл стримера')::int as beat from ledger where user_id = $1`, [user]);
       const where = (await db.q(`select channel, sum(delta)::int as pts from ledger where user_id = $1 group by channel order by pts desc limit 10`, [user])).rows;
       const history = (await db.q(`select delta, reason, channel, created_at from ledger where user_id = $1 order by id desc limit 40`, [user])).rows;
-      const today = (await one(`select coalesce(sum(delta), 0)::int as s from ledger where user_id = $1 and delta > 0 and created_at > now() - interval '24 hours'`, [user])).s;
+      const today = (await one(`select coalesce(sum(delta), 0)::int as s from ledger where user_id = $1 and delta > 0 and kind is distinct from 'refund' and created_at > now() - interval '24 hours'`, [user])).s;
       return { user: me, stats, where, history, today, cap: DAY_CAP };
     },
   };

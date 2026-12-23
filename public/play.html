@@ -40,6 +40,19 @@
 .tops{background:color-mix(in srgb,var(--bg2) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 #s-game{background:color-mix(in srgb,var(--bg2) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:12px}
 .off h2{font-size:24px}
+.shm{font-size:14px!important;color:var(--soft)!important;margin-bottom:12px}.shm b{color:var(--y)}
+.sitems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.si{display:flex;flex-direction:column;border:1px solid var(--line2);border-radius:10px;background:var(--bg3);overflow:hidden}
+.si .pic{aspect-ratio:16/9;background:var(--bg) center/cover;display:grid;place-items:center;font-size:26px;color:var(--acc2)}
+.si .tx{padding:8px 10px;display:flex;flex-direction:column;gap:2px;flex:1}
+.si b{font-size:15px;line-height:1.25}.si small{font-size:12px;color:var(--soft);line-height:1.3}
+.si .pr{font-weight:800;color:var(--y);font-size:14px;margin-top:auto;padding-top:4px}
+.si button{margin:0 8px 8px;min-height:40px;border-radius:8px;border:0;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:14px}
+.si button:disabled{background:var(--bg4);color:var(--dim)}
+.si input{margin:0 8px 8px;width:auto;height:40px;font-size:14px}
+.mine{margin-top:14px}.mine h3{font-size:14px;color:var(--soft);margin:0 0 6px}
+.mine div div{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
+.mine span{color:var(--soft)}
 </style>
 </head>
 <body class="sea">
@@ -72,6 +85,13 @@
   <section id="s-game" hidden></section>
 
   <section class="card" id="s-res" hidden><h2 id="rh"></h2><p id="rp"></p><div class="pinfo" id="rpts" hidden></div></section>
+
+  <section class="card shopv" id="shopv" hidden>
+    <h2 class="disp" id="shoph">Лавка</h2>
+    <p class="shm" id="shm"></p>
+    <div class="sitems" id="sitems"></div>
+    <div class="mine" id="mine" hidden><h3>Мои заявки здесь</h3><div id="minel"></div></div>
+  </section>
 
   <section class="tops" id="tops" hidden></section>
 
@@ -143,9 +163,62 @@ function on(m) {
   if (m.t === 'rt' && you?.match?.id === m.m) G.rt(m);
 }
 
+// ---------- лавка стримера ----------
+let shopSlug = null, shopT = 0, shopBusy = false;
+async function shopLoad(sl) {
+  if (sl) { if (sl === shopSlug) return; shopSlug = sl; clearInterval(shopT); shopT = setInterval(() => shopLoad(), 30000); }
+  if (!shopSlug || shopBusy) return;
+  let j; try { const r = await fetch(`/api/shop/${shopSlug}`, { credentials: 'same-origin' }); if (!r.ok) return; j = await r.json(); } catch { return; }
+  shopUI(j);
+}
+const ST = { new: 'ждёт стримера', done: 'выполнено', refund: 'баллы вернули' };
+function shopUI(j) {
+  if (!j.items.length) { $('shopv').hidden = true; return; }
+  $('shopv').hidden = false;
+  $('shoph').textContent = 'Лавка стримера';
+  const here = j.me ? j.me.here : 0;
+  $('shm').replaceChildren();
+  if (j.me) $('shm').append('У тебя здесь ', el('b', '', pts(here)), '. Тратятся только баллы, заработанные в турнирах этого стримера.');
+  else $('shm').append(j.acc ? 'Покупать можно за баллы, заработанные в турнирах этого стримера. Нужно войти через Twitch.' : 'Покупки откроются, когда включат вход через Twitch.');
+  $('sitems').replaceChildren(...j.items.map(it => {
+    const c = el('div', 'si'), pic = el('div', 'pic', it.image ? '' : '★'), tx = el('div', 'tx');
+    if (it.image) pic.style.backgroundImage = `url("${it.image}")`;
+    tx.append(el('b', '', it.title));
+    if (it.descr) tx.append(el('small', '', it.descr));
+    tx.append(el('span', 'pr', pts(it.price) + (it.left != null ? ` · осталось ${it.left}` : '')));
+    const b = el('button'); b.type = 'button';
+    c.append(pic, tx);
+    if (!j.me) { b.textContent = 'Войти и купить'; b.disabled = !j.acc; b.onclick = () => { location.href = `/auth/twitch?next=${encodeURIComponent(here_)}`; }; }
+    else if (it.left === 0) { b.textContent = 'Закончилось'; b.disabled = true; }
+    else if (here < it.price) { b.textContent = `Не хватает ${it.price - here}`; b.disabled = true; }
+    else {
+      b.textContent = `Купить за ${it.price}`;
+      let inp = null;
+      b.onclick = async () => {
+        if (it.ask && !inp) { inp = el('input', 'field'); inp.placeholder = it.ask; inp.maxLength = 80; inp.setAttribute('aria-label', it.ask); c.insertBefore(inp, b); b.textContent = 'Подтвердить покупку'; inp.focus(); return; }
+        if (it.ask && !inp.value.trim()) { inp.focus(); return; }
+        b.disabled = true; shopBusy = true;
+        try {
+          const r = await fetch(`/api/shop/${shopSlug}/buy`, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item: it.id, note: inp?.value.trim() || '' }) });
+          const k = await r.json();
+          if (!r.ok) { toast(k.error || 'Не получилось купить'); }
+          else { toast(`Куплено: ${it.title}. Заявка ушла стримеру`); navigator.vibrate?.(40); }
+        } catch { toast('Нет связи, попробуй ещё раз'); }
+        shopBusy = false; shopLoad();
+      };
+    }
+    c.append(b); return c;
+  }));
+  const mine = j.me?.orders || [];
+  $('mine').hidden = !mine.length;
+  $('minel').replaceChildren(...mine.map(o => { const d = el('div'); d.append(el('b', '', o.title), el('span', '', ST[o.status] || o.status)); return d; }));
+}
+const here_ = location.pathname;
+
 function offShow(h, p) { $('offh').textContent = h; $('offp').textContent = p; show('s-off'); $('bks').hidden = true; $('tops').hidden = true; }
 function offline(brand) {
   head(brand, brand.name, false, 'Турниры зрителей на стриме');
+  shopLoad(brand.slug);
   document.title = `${brand.name} · StreamQuest`;
   offShow('Турнира сейчас нет', `Как только ${brand.name} запустит турнир, здесь откроется лобби. Страницу можно не закрывать, всё обновится само.`);
 }
@@ -160,6 +233,7 @@ function render() {
   const nm = names(pub), S = pub.name;
   $('ntitle').textContent = blurb[pub.game] || 'Турнир на выбывание';
   head(pub.brand, S, pub.host, `Турнир зрителей · ${pub.gname}`);
+  if (pub.brand?.slug) shopLoad(pub.brand.slug);
   document.title = `Турнир у ${S} · StreamQuest`;
   const player = you?.role === 'player';
   $('bks').hidden = !player && pub.phase === 'lobby';

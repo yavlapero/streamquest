@@ -183,7 +183,7 @@ export class Room {
     this.cur = GAMES[this.game];
     for (const p of this.players.values()) { p.inB = false; p.out = false; p.m = null; p.played = false; p.got = 0; }
     const humans = pl.filter(p => !p.bot).length;
-    this.tour = { humans, id: store ? store.startTour({ channel: this.name, code: this.code, game: this.game, humans }).catch(e => { console.error('турнир в базу:', e.message); return null; }) : null };
+    this.tour = { humans, id: store ? store.startTour({ channel: this.brand?.slug || this.name, code: this.code, game: this.game, humans }).catch(e => { console.error('турнир в базу:', e.message); return null; }) : null };
     const ids = shuffle(pl.map(p => { p.inB = true; return p.id; }));
     const sizes = plan(ids.length, this.cur.group);
     if (this.cur.group === 2) sizes[0] = shuffle(sizes[0]);
@@ -232,7 +232,7 @@ export class Room {
     const rows = this.queue.splice(0);
     if (!rows.length) return;
     let res = [];
-    try { res = await store.award(this.name, (await this.tour?.id) ?? null, rows); }
+    try { res = await store.award(this.brand?.slug || this.name, (await this.tour?.id) ?? null, rows, this.owner); }
     catch (e) { console.error('баллы не записались:', e.message); }
     for (const r of res) {
       this.bal.set(r.user, r.balance);

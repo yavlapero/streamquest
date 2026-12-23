@@ -1,13 +1,13 @@
 {
   "name": "streamquest",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "description": "Турниры зрителей для стримов: морской бой на выбывание, победитель играет со стримером",
   "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test/smoke.js && node test/final.js && node test/accounts.js && node test/studio.js && node test/games.js",
+    "test": "node test/smoke.js && node test/final.js && node test/accounts.js && node test/studio.js && node test/shop.js && node test/games.js",
     "build": "esbuild src/sea3d.js --bundle --minify --format=iife --global-name=SQ3D --target=es2020 --outfile=public/sea3d.js --legal-comments=none"
   },
   "engines": {

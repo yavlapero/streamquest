@@ -85,6 +85,31 @@ input[type=range]{accent-color:var(--acc);width:180px}
 .gate{max-width:520px;margin:60px auto;padding:0 20px;text-align:center}
 .gate h1{font-size:56px;line-height:.95;text-transform:uppercase}
 .gate p{color:var(--soft);margin:14px 0 22px}
+.tpl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tpl button{border:1px dashed var(--line2);background:transparent;border-radius:8px;padding:8px 12px;font-weight:700;font-size:14px;color:var(--soft)}
+.tpl button:hover{border-color:var(--acc);color:var(--ink)}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:12px}
+.it{display:flex;flex-direction:column;gap:4px;text-align:left;border:1px solid var(--line2);background:var(--bg3);border-radius:10px;padding:0 0 10px;overflow:hidden;font-size:14px}
+.it:hover{border-color:var(--acc)}
+.it .pic{aspect-ratio:16/9;background:var(--bg) center/cover;display:grid;place-items:center;color:var(--dim);font-size:28px}
+.it b,.it span{padding:0 10px}.it b{font-size:15px}.it span{color:var(--soft)}
+.it.off{opacity:.55}
+.ied{margin-top:14px;padding:14px;border:1px solid var(--line2);border-radius:10px;background:var(--bg)}
+.ig{display:grid;grid-template-columns:160px minmax(0,1fr);gap:14px}
+@media(max-width:620px){.ig{grid-template-columns:minmax(0,1fr)}}
+.d-item{aspect-ratio:16/9}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:620px){.row3{grid-template-columns:minmax(0,1fr)}}
+.chk{display:flex;align-items:center;gap:8px;margin:14px 0;font-size:14px}
+.chk input{accent-color:var(--acc);width:18px;height:18px}
+.badge{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--live);color:#fff;font-size:13px}
+.orders{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.od{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg3);font-size:14px}
+.od .ava{width:32px;height:32px;font-size:14px}
+.od .w{flex:1;min-width:160px}.od .w b{display:block}.od .w span{color:var(--soft)}
+.od .note{width:100%;padding:6px 10px;border-radius:6px;background:var(--bg);color:var(--y);font-weight:700}
+.od .btn{min-height:36px;padding:0 12px}
+.done summary{margin-top:12px;cursor:pointer;color:var(--soft);font-size:14px}
 .help{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 </style>
 </head>
@@ -153,6 +178,36 @@ input[type=range]{accent-color:var(--acc);width:180px}
       <div class="sw" id="sw" role="group" aria-label="Цвет акцента"></div>
     </section>
 
+    <section class="card" id="shop">
+      <h2><span class="n">7</span>Лавка</h2>
+      <p class="muted">Награды, которые зрители покупают за баллы. Тратить у тебя можно только баллы, заработанные в твоих турнирах. Купленное падает в заявки ниже и в панель турнира.</p>
+      <div class="tpl" id="tpl"></div>
+      <div class="items" id="items"></div>
+      <form class="ied" id="ied" hidden>
+        <div class="ig">
+          <label class="drop d-item" id="d-item"><input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Картинка товара"><span class="hint"><b>Картинка</b>не обязательно</span></label>
+          <div class="ic">
+            <label class="lbl" for="it-title">Название</label><input class="field" id="it-title" maxlength="40" required>
+            <label class="lbl" for="it-descr">Описание</label><input class="field" id="it-descr" maxlength="140">
+          </div>
+        </div>
+        <div class="row3">
+          <div><label class="lbl" for="it-price">Цена, баллов</label><input class="field" id="it-price" type="number" min="1" max="100000" required></div>
+          <div><label class="lbl" for="it-stock">Сколько штук</label><input class="field" id="it-stock" type="number" min="0" max="100000" placeholder="без лимита"></div>
+          <div><label class="lbl" for="it-ask">Вопрос покупателю</label><input class="field" id="it-ask" maxlength="60" placeholder="например: ник в Discord"></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="it-active" checked> Продаётся</label>
+        <div class="run"><button class="btn main" type="submit">Сохранить товар</button><button class="btn" type="button" id="it-cancel">Отмена</button><button class="rm" type="button" id="it-del" hidden>Удалить товар</button></div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2><span class="n">8</span>Заявки <span class="badge" id="ocnt" hidden></span></h2>
+      <p class="muted">Выполнил награду: жми «Готово». Не можешь выполнить: «Вернуть», баллы вернутся зрителю.</p>
+      <div class="orders" id="orders"></div>
+      <details class="done"><summary>Закрытые заявки</summary><div class="orders" id="done"></div></details>
+    </section>
+
     <section class="card help" id="help" hidden><div><h2>Нужна помощь?</h2><p class="muted">Напиши нам, ответит живой человек.</p></div><a class="btn" id="helpa" target="_blank" rel="noopener">Написать</a></section>
     <p class="save" id="save" role="status"></p>
   </div>
@@ -174,7 +229,7 @@ input[type=range]{accent-color:var(--acc);width:180px}
 const { $, el, connect, copy, avatar, twitchLink, chanHead, applyBrand, blurb, okHex, DEF_ACC } = SQ;
 const GAMES = [['sea', 'Морской бой', '1 на 1'], ['durak', 'Дурак', '1 на 1'], ['chess', 'Шахматы', 'блиц 3 минуты'], ['tanks', 'Танки', 'по трое']];
 const SW = ['#9147ff', '#ff4655', '#ff7a1a', '#ffd83d', '#7cdb2f', '#00e08a', '#00c8ff', '#3d7bff', '#ff4fd8', '#efeff1'];
-let me = null, brand = null, room = null, game = 'sea', timer = 0;
+let me = null, brand = null, room = null, game = 'sea', timer = 0, items = [], edit = null;
 
 const say = (t, cls = '') => { $('save').textContent = t; $('save').className = 'save ' + cls; };
 async function call(url, opt = {}) {
@@ -208,6 +263,8 @@ function boot(j) {
   $('bpos').oninput = () => { brand.bannerPos = +$('bpos').value; changed(); };
   $('bgdim').oninput = () => { brand.bgDim = +$('bgdim').value; changed(); };
   swatches(); gamesUI(); drops(); paint(); runUI();
+  items = j.items; ordersUI(j.orders, j.done); shopUI();
+  setInterval(pollOrders, 15000);
   $('obsf').src = olink + '?preview=1';
   fitObs(); new ResizeObserver(fitObs).observe($('obs'));
 }
@@ -306,6 +363,72 @@ function logosUI() {
   }
   $('logos').replaceChildren(...items);
 }
+
+// ---------- лавка ----------
+const TPL = [['Роль в Discord', 'Выдам роль на моём сервере', 300, 'Твой ник в Discord'], ['Сыграть со мной', 'Катка со мной после турнира', 800, 'Твой ник в игре'], ['Заказать трек', 'Поставлю твой трек на стриме', 150, 'Название трека'], ['Привет в эфире', 'Передам привет голосом', 100, '']];
+function shopUI() {
+  $('tpl').replaceChildren(...TPL.map(([t, d, p, a]) => { const b = el('button', '', '+ ' + t); b.type = 'button'; b.onclick = () => openItem({ title: t, descr: d, price: p, ask: a, stock: null, active: true }); return b; }),
+    Object.assign(el('button', '', '+ Свой товар'), { type: 'button', onclick: () => openItem({ title: '', descr: '', price: 100, ask: '', stock: null, active: true }) }));
+  $('items').replaceChildren(...items.map(it => {
+    const b = el('button', 'it' + (it.active ? '' : ' off')); b.type = 'button';
+    const pic = el('div', 'pic', it.image ? '' : '★'); if (it.image) pic.style.backgroundImage = `url("${it.image}")`;
+    b.append(pic, el('b', '', it.title), el('span', '', `${it.price} баллов` + (it.stock != null ? ` · осталось ${it.left}` : '') + (it.active ? '' : ' · снят')));
+    b.onclick = () => openItem(it); return b;
+  }));
+}
+function openItem(it) {
+  edit = { ...it };
+  $('ied').hidden = false; $('it-del').hidden = !it.id;
+  $('it-title').value = it.title; $('it-descr').value = it.descr; $('it-price').value = it.price; $('it-stock').value = it.stock ?? ''; $('it-ask').value = it.ask || ''; $('it-active').checked = it.active !== false;
+  itemPic();
+  $('ied').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('it-title').focus();
+}
+function itemPic() {
+  const d = $('d-item'); d.classList.toggle('has', !!edit.image);
+  let img = d.querySelector('img');
+  if (edit.image) { if (!img) { img = el('img'); img.alt = ''; d.prepend(img); } img.src = edit.image; } else img?.remove();
+}
+{
+  const inp = $('d-item').querySelector('input');
+  inp.onchange = async () => {
+    const f = inp.files[0]; inp.value = ''; if (!f) return;
+    $('d-item').classList.add('busy');
+    try { const b = await prep(f, 'logo'); const r = await call('/api/studio/img?kind=item', { method: 'POST', headers: { 'Content-Type': b.type }, body: b }); edit.imageId = r.id; edit.image = r.url; itemPic(); }
+    catch (e) { say(e.message, 'bad'); }
+    $('d-item').classList.remove('busy');
+  };
+}
+$('it-cancel').onclick = () => { $('ied').hidden = true; edit = null; };
+$('it-del').onclick = async () => {
+  if (!edit?.id) return;
+  try { items = (await call('/api/studio/item/del', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: edit.id }) })).items; $('ied').hidden = true; shopUI(); say('Товар удалён', 'ok'); }
+  catch (e) { say(e.message, 'bad'); }
+};
+$('ied').onsubmit = async e => {
+  e.preventDefault();
+  const body = { id: edit.id, title: $('it-title').value, descr: $('it-descr').value, price: $('it-price').value, stock: $('it-stock').value, ask: $('it-ask').value, imageId: edit.imageId, active: $('it-active').checked };
+  try { items = (await call('/api/studio/item', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).items; $('ied').hidden = true; shopUI(); say('Товар сохранён', 'ok'); }
+  catch (err) { say(err.message, 'bad'); }
+};
+const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? 'только что' : m < 60 ? `${m} мин назад` : m < 1440 ? `${Math.round(m / 60)} ч назад` : new Date(t).toLocaleDateString('ru'); };
+function orderRow(o, open) {
+  const d = el('div', 'od'), w = el('div', 'w');
+  w.append(el('b', '', `${o.name}: ${o.title}`), el('span', '', `${o.price} баллов · ${ago(o.created_at)}` + (open ? '' : o.status === 'done' ? ' · выполнено' : ' · баллы возвращены')));
+  d.append(avatar(o.avatar, o.name), w);
+  if (open) for (const [a, t, cls] of [['done', 'Готово', 'btn main'], ['refund', 'Вернуть', 'btn']]) {
+    const b = el('button', cls, t); b.type = 'button';
+    b.onclick = async () => { b.disabled = true; try { const r = await call('/api/studio/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: o.id, action: a }) }); pollOrders(); } catch (e) { say(e.message, 'bad'); pollOrders(); } };
+    d.append(b);
+  }
+  if (o.note) d.append(el('div', 'note', o.note));
+  return d;
+}
+function ordersUI(open, done) {
+  $('orders').replaceChildren(...(open.length ? open.map(o => orderRow(o, true)) : [el('p', 'muted', 'Новых заявок нет.')]));
+  $('done').replaceChildren(...(done || []).map(o => orderRow(o, false)));
+  $('ocnt').hidden = !open.length; $('ocnt').textContent = open.length;
+}
+async function pollOrders() { try { const j = await call('/api/studio'); items = j.items; ordersUI(j.orders, j.done); if ($('ied').hidden) shopUI(); } catch {} }
 
 // ---------- турнир ----------
 function gamesUI() {

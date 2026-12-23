@@ -44,6 +44,12 @@
 .gm.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);background:var(--accbg)}
 .bks{max-width:1280px;margin:auto;padding:4px 20px 40px}
 .bks h2{font-size:24px;margin-bottom:10px}
+.badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--live);color:#fff;font-size:12px;vertical-align:middle}
+.orders{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.od{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg3);font-size:14px}
+.od b{display:block}.od span{color:var(--soft);font-size:13px}
+.od .note{margin-top:6px;padding:4px 8px;border-radius:6px;background:var(--bg);color:var(--y);font-weight:700}
+.od .acts{display:flex;gap:6px;margin-top:8px}.od .acts .btn{min-height:34px;padding:0 12px;flex:1}
 </style>
 </head>
 <body>
@@ -69,6 +75,7 @@
       <div class="copy"><input id="olink" readonly aria-label="Ссылка на сцену OBS"><button class="btn" id="ocopy">Копировать</button></div>
       <p class="muted"><a id="oopen" target="_blank" rel="noopener">Открыть сцену в новой вкладке</a></p>
     </section>
+    <section class="card" id="shopq" hidden><h2>Заявки из лавки <span class="badge" id="ocnt" hidden></span></h2><div class="orders" id="orders"></div><p class="muted" style="font-size:13px;margin-top:8px"><a href="/studio#shop">Товары и закрытые заявки в студии</a></p></section>
     <section class="card" id="ptsinfo" hidden><h2>Баллы зрителей</h2><p class="muted" id="ptsp"></p><div class="tops" id="tops" hidden></div></section>
   </aside>
 
@@ -93,7 +100,24 @@
 const { $, el, connect, match, bracket, names, copy, blurb, topList, applyBrand } = SQ;
 const code = location.pathname.split('/').pop(), key = location.hash.slice(1);
 let play = `${location.origin}/p/${code}`, over = `${location.origin}/o/${code}`, linked = '';
-let pub = null, you = null, armed = '';
+let pub = null, you = null, armed = '', shopOn = false;
+// заявки из лавки стримера: видны прямо в панели во время стрима
+async function loadOrders() {
+  let j; try { const r = await fetch('/api/studio', { credentials: 'same-origin' }); if (!r.ok) return; j = await r.json(); } catch { return; }
+  $('shopq').hidden = false;
+  $('ocnt').hidden = !j.orders.length; $('ocnt').textContent = j.orders.length;
+  $('orders').replaceChildren(...(j.orders.length ? j.orders.map(o => {
+    const d = el('div', 'od'), a = el('div', 'acts');
+    d.append(el('b', '', `${o.name}: ${o.title}`), el('span', '', `${o.price} баллов`));
+    if (o.note) d.append(el('div', 'note', o.note));
+    for (const [act, t, cls] of [['done', 'Готово', 'btn main'], ['refund', 'Вернуть', 'btn']]) {
+      const b = el('button', cls, t); b.type = 'button';
+      b.onclick = async () => { b.disabled = true; await fetch('/api/studio/order', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: o.id, action: act }) }).catch(() => {}); loadOrders(); };
+      a.append(b);
+    }
+    d.append(a); return d;
+  }) : [el('p', 'muted', 'Новых заявок нет.')]));
+}
 
 $('code').textContent = `турнир ${code}`;
 function links(slug) {
@@ -117,7 +141,8 @@ function on(m) {
   if (m.t === '_close') { $('dot').className = 'dot'; $('net').textContent = 'связь пропала, переподключаюсь'; return; }
   if (m.t === 'noroom') { $('mh').textContent = 'Турнир не найден'; $('mp').textContent = 'Сервер перезапускался, и турнир пропал. Создай новый на главной.'; $('acts').replaceChildren(link('Создать новый турнир', '/')); return; }
   if (m.t === 'err') { $('err').textContent = m.e; setTimeout(() => ($('err').textContent = ''), 5000); return; }
-  if (m.t === 'state') { pub = m.pub; you = m.you; render(); }
+  if (m.t === 'state') { pub = m.pub; you = m.you; render(); if (pub.brand && !shopOn) { shopOn = true; loadOrders(); setInterval(loadOrders, 20000); } }
+  if (m.t === 'order') { loadOrders(); SQ.toast('Новая заявка из лавки'); }
   if (m.t === 'you') { you = m.you; render(); }
   if (m.t === 'rt' && you?.match?.id === m.m) G.rt(m);
 }

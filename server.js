@@ -64,7 +64,7 @@ console.log(auth.on ? 'Вход через Twitch включён' : 'Вход ч
 
 // ---------- студия стримера: оформление канала ----------
 const IMG_MAX = 3 * 1024 * 1024;
-const KINDS = new Set(['banner', 'bg', 'logo']);
+const KINDS = new Set(['banner', 'bg', 'logo', 'item']);
 const uploads = new Map(); // сколько картинок залил стример за 10 минут
 function sniff(b) {
   if (b.length > 8 && b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG') return 'image/png';
@@ -105,7 +105,8 @@ async function studio(req, res, url) {
   if (!s) return json(res, 401, { error: 'Войди через Twitch' });
   if (req.method === 'GET') {
     const r = owned(s);
-    return json(res, 200, { user: s, brand: await store.channel(s.id), room: r ? { code: r.code, key: r.key, phase: r.phase, game: r.game } : null, support: SUPPORT });
+    return json(res, 200, { user: s, brand: await store.channel(s.id), room: r ? { code: r.code, key: r.key, phase: r.phase, game: r.game } : null, support: SUPPORT,
+      items: await store.items(s.id, true), orders: await store.orders(s.id), done: (await store.orders(s.id, false)).filter(o => o.status !== 'new').slice(0, 20) });
   }
   // запись только со своих страниц: чужой сайт не может менять оформление от имени стримера
   const o = req.headers.origin;
@@ -123,6 +124,7 @@ async function studio(req, res, url) {
     const mime = sniff(b);
     if (!mime) return json(res, 415, { error: 'Нужна картинка PNG, JPEG или WebP' });
     const id = await store.saveImage(s.id, kind, mime, b);
+    if (kind === 'item') return json(res, 200, { id, url: `/img/${id}` });
     await rebrand(s);
     return json(res, 200, { id, brand: await store.channel(s.id) });
   }
@@ -134,8 +136,25 @@ async function studio(req, res, url) {
     await rebrand(s);
     return json(res, 200, { brand: await store.channel(s.id) });
   }
+  const n = (v, lo, hi, d) => (v !== null && v !== '' && Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.round(+v))) : d);
+  if (url.pathname === '/api/studio/item') {
+    const title = clean(body.title, 40);
+    if (!title) return json(res, 400, { error: 'Напиши название' });
+    const price = Math.round(Number(body.price));
+    if (!(price >= 1 && price <= 100000)) return json(res, 400, { error: 'Цена от 1 до 100 000 баллов' });
+    const id = await store.saveItem(s.id, { id: n(body.id, 1, 1e9, null), title, descr: clean(body.descr, 140), price, stock: n(body.stock, 0, 100000, null), ask: clean(body.ask, 60) || null, imageId: n(body.imageId, 1, 1e9, null), active: body.active !== false });
+    if (!id) return json(res, 400, { error: body.id ? 'Товар не найден' : 'В лавке уже 24 товара' });
+    return json(res, 200, { id, items: await store.items(s.id, true) });
+  }
+  if (url.pathname === '/api/studio/item/del') {
+    await store.dropItem(s.id, n(body.id, 1, 1e9, 0));
+    return json(res, 200, { items: await store.items(s.id, true) });
+  }
+  if (url.pathname === '/api/studio/order') {
+    const ok = await store.resolve(s.id, n(body.id, 1, 1e9, 0), body.action === 'refund' ? 'refund' : 'done');
+    return json(res, ok ? 200 : 409, { ok, orders: await store.orders(s.id), error: ok ? undefined : 'Заявка уже закрыта' });
+  }
   if (url.pathname === '/api/studio') {
-    const n = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.round(+v))) : d);
     await store.saveChannel(s.id, {
       title: clean(body.title, 60), sub: clean(body.sub, 140),
       accent: /^#[0-9a-f]{6}$/i.test(body.accent) ? body.accent.toLowerCase() : '',
@@ -145,6 +164,38 @@ async function studio(req, res, url) {
     return json(res, 200, { brand: await store.channel(s.id) });
   }
   return json(res, 404, { error: 'Нет такого адреса' });
+}
+
+// ---------- лавка для зрителя ----------
+const buying = new Set(); // защита от двойного клика: одна покупка за раз на зрителя
+async function shop(req, res, url) {
+  const m = url.pathname.match(/^\/api\/shop\/([a-z0-9_]{1,25})(\/buy)?$/);
+  if (!needStore || !m) return json(res, 404, { error: 'Нет такой лавки' });
+  const brand = await store.channelBySlug(m[1]);
+  if (!brand) return json(res, 404, { error: 'Нет такой лавки' });
+  const s = auth.session(req);
+  if (!m[2]) {
+    if (req.method !== 'GET') return json(res, 405, { error: 'Только чтение' });
+    return json(res, 200, { owner: brand.slug, items: await store.items(brand.uid), acc: auth.on,
+      me: s ? { login: s.login, here: await store.spendable(s.id, brand.uid), orders: await store.myOrders(s.id, brand.uid) } : null });
+  }
+  if (req.method !== 'POST') return json(res, 405, { error: 'Нужен POST' });
+  const o = req.headers.origin;
+  let same = false; try { same = !!o && new URL(o).host === req.headers.host; } catch {}
+  if (!same) return json(res, 403, { error: 'Запрос не с этого сайта' });
+  if (!s) return json(res, 401, { error: 'Войди через Twitch' });
+  let body;
+  try { body = JSON.parse((await readBody(req, 4096)).toString() || '{}'); } catch { return json(res, 400, { error: 'Битый запрос' }); }
+  if (buying.has(s.id)) return json(res, 429, { error: 'Покупка уже идёт' });
+  buying.add(s.id);
+  try {
+    const r = await store.buy(s.id, brand.uid, brand.slug, Number(body.item) || 0, clean(body.note, 80));
+    if (r.error) return json(res, 400, r);
+    // стример видит заявку сразу, если у него открыта панель
+    const room = liveRoom(brand.slug);
+    if (room && room.owner === brand.uid) for (const c of room.conns) if (c.role === 'host') c.send({ t: 'order' });
+    return json(res, 200, { ok: true, here: r.left, items: await store.items(brand.uid), orders: await store.myOrders(s.id, brand.uid) });
+  } finally { buying.delete(s.id); }
 }
 
 // ---------- страницы ----------
@@ -181,6 +232,7 @@ function send(res, code, body, type, extra = {}) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
+  if (p.startsWith('/api/shop/')) return shop(req, res, url).catch(e => { console.error('лавка:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (p.startsWith('/api/studio')) return studio(req, res, url).catch(e => { console.error('студия:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
   if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
