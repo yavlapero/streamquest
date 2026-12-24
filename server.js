@@ -505,4 +505,10 @@ setInterval(() => void watchTick().catch(e => console.error('билеты:', e.m
 // лимит сообщений обновляется раз в секунду
 setInterval(() => { for (const ws of wss.clients) ws._conn.budget = 30; }, 1000);
 
+// выкладка новой версии: Render шлёт SIGTERM. Предупреждаем всех, что турнир прервётся, и закрываемся
+process.on('SIGTERM', () => {
+  for (const ws of wss.clients) ws._conn?.send({ t: 'err', e: 'Сервер обновляется. Через минуту обнови страницу, турнир придётся начать заново' });
+  setTimeout(() => process.exit(0), 1500);
+});
+
 server.listen(PORT, () => console.log(`StreamQuest слушает порт ${PORT}`));
