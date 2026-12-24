@@ -89,6 +89,15 @@ body.theater .thp iframe{background:#000}body.theater .thc iframe{background:var
 #seav h2{font-size:20px}#seav h2 span{color:var(--soft);font-size:14px;font-weight:600}
 #seav .tr{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:15px}#seav .tr .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#seav .tr .n{width:18px;color:var(--dim)}#seav .tr .v{font-variant-numeric:tabular-nums}
 #seav .tops2{margin-bottom:8px}body.theater #seav .tops2{display:none}
+.supp{text-align:center;font-size:14px;font-weight:700;color:var(--y)}
+.lookv{display:flex;flex-direction:column;gap:10px}.lookv[hidden]{display:none}
+.lh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.lh h2{font-size:20px!important;margin:0!important;overflow-wrap:anywhere}.lh span{font-size:13px;color:var(--soft);white-space:nowrap}
+.lbox{position:relative;width:100%;aspect-ratio:3/2;border-radius:10px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+#lstage{position:absolute;left:0;top:0;width:720px;height:480px;transform-origin:0 0}
+.lsw{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}.lsw button,.fans button{flex:none;min-height:38px;padding:4px 12px;border-radius:8px;border:1px solid var(--line2);background:var(--bg3);font-size:14px;font-weight:600}
+.lsw button[aria-pressed="true"]{border-color:var(--acc);background:var(--accbg)}
+.fans{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.fans button:hover{border-color:var(--y)}
+.eye{width:100%;min-height:34px;border:0;border-top:1px solid var(--line);background:var(--bg3);color:var(--acc2);font-weight:700;font-size:13px}.eye:hover{background:var(--bg4)}
 </style>
 </head>
 <body class="sea">
@@ -123,10 +132,17 @@ body.theater .thp iframe{background:#000}body.theater .thc iframe{background:var
     <button class="pb ghost" id="leave" style="margin-top:14px">Выйти из списка</button>
   </section>
 
+  <p class="supp" id="supp" hidden></p>
   <section id="s-game" hidden></section>
 
   <section class="card" id="s-res" hidden><h2 id="rh"></h2><p id="rp"></p><div class="pinfo" id="rpts" hidden></div></section>
 
+  <section class="card lookv" id="lookv" hidden>
+    <div class="lh"><h2 id="lkh"></h2><span id="lkr"></span></div>
+    <div class="lbox" id="lbox"><div id="lstage"></div></div>
+    <div class="lsw" id="lsw"></div>
+    <div id="fanv"></div>
+  </section>
   <section class="card cupc" id="cupv" hidden></section>
   <section class="card" id="seav" hidden></section>
 
@@ -189,7 +205,7 @@ function head(brand, name, live, line) {
 }
 
 function on(m) {
-  if (m.t === '_open') { $('dot').className = 'dot on'; $('net').textContent = 'на связи'; return; }
+  if (m.t === '_open') { lookId = null; $('dot').className = 'dot on'; $('net').textContent = 'на связи'; return; }
   if (m.t === '_close') { $('dot').className = 'dot'; $('net').textContent = 'связь пропала, переподключаюсь'; return; }
   if (m.t === 'hello') {
     acc = m.acc; user = m.user;
@@ -205,11 +221,58 @@ function on(m) {
   if (m.t === 'err') { $('err').textContent = m.e; if (saved && (!you || you.role !== 'player')) forget(); render(); return; }
   if (m.t === 'state') { pub = m.pub; you = m.you; code = pub.code; if (autoJoin && user && !saved?.token && you?.role !== 'player' && !tried) { tried = true; send({ t: 'join', ...where() }); } render(); }
   if (m.t === 'you') { you = m.you; render(); }
-  if (m.t === 'rt' && you?.match?.id === m.m) G.rt(m);
+  if (m.t === 'rt') { if (m.m === lookId) SP.rt(m); else if (you?.match?.id === m.m) G.rt(m); }
+  if (m.t === 'look') lookGot(m.match);
   if (m.t === 'cup') chanSoon();
   // во время матча новостями не отвлекаем, карточки ждут конца матча
   if (m.t === 'news') { if (you?.st !== 'match') toast(newsText(m)); chanSoon(); }
   if (m.t === 'mine') { mineQ.push(...m.list); mineShow(); chanSoon(); }
+}
+
+// ---------- смотреть чужие матчи и болеть ----------
+const SP = match($('lstage'), () => {}, { spec: true });
+let lookId = null, look = null, lookT = 0;
+const fitLook = () => { $('lstage').style.transform = `scale(${$('lbox').clientWidth / 720})`; };
+new ResizeObserver(fitLook).observe($('lbox'));
+function liveList() {
+  if (!pub?.rounds) return [];
+  const l = pub.rounds.flatMap(r => r.n.filter(n => n.m).map(n => ({ id: n.m, p: n.p, r: r.name })));
+  if (pub.phase === 'final' && pub.final) l.unshift({ id: pub.final.id, p: pub.final.ids, r: 'Финал со стримером' });
+  return l;
+}
+function lookAt(id) { clearTimeout(lookT); lookT = 0; if (id === lookId) return; lookId = id; if (!id) { look = null; SP.clear(); } send({ t: 'look', m: id }); lookUI(); }
+function lookGot(M) {
+  if (M.id !== lookId) return;
+  look = M; SP.update({ ...M, opp: [] }); fitLook(); lookUI();
+  // матч закончился: даём увидеть исход и переходим к следующему
+  if (M.done && !lookT) lookT = setTimeout(() => { lookT = 0; lookId = null; look = null; lookSync(); }, 3500);
+}
+function lookPick(l) { return (you?.fan && l.find(x => x.p.includes(you.fan))) || l.find(x => x.r === 'Финал со стримером') || l[l.length - 1]; }
+// показываем матч всем, кто сам сейчас не играет
+function lookSync() {
+  const l = liveList(), can = !!pub && ['running', 'final'].includes(pub.phase) && you?.st !== 'match';
+  $('lookv').hidden = !can || (!l.length && !look);
+  if (!can) { if (lookId) lookAt(null); return; }
+  if (!lookId && l.length) return lookAt(lookPick(l).id);
+  lookUI();
+}
+function lookUI() {
+  const l = liveList(), nm = names(pub);
+  $('lkh').textContent = !look ? 'Смотрим матч' : look.done ? `Победа: ${look.names[look.w] || 'ничья'}` : look.ids.map(i => look.names[i]).join(' против ');
+  $('lkr').textContent = look?.round || '';
+  $('lookv').hidden = !l.length && !look;
+  const sig = JSON.stringify([l.map(x => x.id), lookId]);
+  if ($('lsw').dataset.sig !== sig) { $('lsw').dataset.sig = sig; $('lsw').hidden = l.length < 2; $('lsw').replaceChildren(...l.map(x => { const b = el('button', '', x.p.map(nm).join(' – ')); b.type = 'button'; b.setAttribute('aria-pressed', String(x.id === lookId)); b.onclick = () => lookAt(x.id); return b; })); const on = $('lsw').querySelector('[aria-pressed="true"]'); if (on) $('lsw').scrollLeft = on.offsetLeft - $('lsw').offsetLeft - 20; }
+  // за кого болеешь: один выбор на турнир
+  const left = pub.players.filter(p => p.inB && !p.out), can = you?.role === 'player' && ['out', 'late'].includes(you.st) && pub.phase === 'running';
+  const mine = you?.fan && pub.players.find(p => p.id === you.fan), fs = JSON.stringify([you?.fan, mine?.out, can && left.length > 2 && left.map(p => p.id), pub.phase]);
+  if ($('fanv').dataset.sig === fs) return;
+  $('fanv').dataset.sig = fs;
+  if (mine) return $('fanv').replaceChildren(el('p', '', mine.out ? `Ты болел за ${mine.nick}, но он вылетел.` : pub.phase === 'final' ? `Ты угадал: ${mine.nick} в финале.` : `Ты болеешь за ${mine.nick}. Он это видит.`));
+  if (!can || left.length < 3) return $('fanv').replaceChildren();
+  const box = el('div', 'fans');
+  box.append(...left.map(p => { const b = el('button', '', p.nick); b.type = 'button'; b.append(badge(p.b)); b.onclick = () => send({ t: 'fan', id: p.id }); return b; }));
+  $('fanv').replaceChildren(el('p', '', `За кого болеешь?${you.tw && pub.players.filter(p => p.inB && !p.bot).length > 1 ? ` Угадаешь победителя отбора: +${pub.points.fan} баллов.` : ''} Выбрать можно один раз.`), box);
 }
 
 // ---------- большой турнир, сезон, лимитированные трофеи ----------
@@ -383,6 +446,7 @@ function ladder(j) {
 
 function offShow(h, p) { $('offh').textContent = h; $('offp').textContent = p; show('s-off'); $('bks').hidden = true; $('tops').hidden = true; }
 function offline(brand) {
+  you = null; lookId = null; look = null; SP.clear(); $('lookv').hidden = true;
   head(brand, brand.name, false, 'Турниры зрителей на стриме');
   shopLoad(brand.slug); theater(brand.slug);
   document.title = `${brand.name} · StreamQuest`;
@@ -404,7 +468,10 @@ function render() {
   document.title = `Турнир у ${S} · StreamQuest`;
   const player = you?.role === 'player';
   $('bks').hidden = !player && pub.phase === 'lobby';
-  bracket($('bk'), pub, player ? you.id : null);
+  bracket($('bk'), pub, player ? you.id : null, you?.st === 'match' ? null : id => { lookAt(id); $('lookv').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  lookSync();
+  const sup = you?.st === 'match' && pub.players.find(p => p.id === you.id)?.f;
+  $('supp').hidden = !sup; if (sup) $('supp').textContent = `За тебя болеют: ${sup}`;
   // профиль в шапке и «+N баллов»
   $('mechip').hidden = !user;
   if (user) {
@@ -463,11 +530,11 @@ function render() {
     }
     case 'match': G.update(v); return show('s-game');
     case 'wait': return showRes('Победа!', `${v?.sum ? v.sum + '. ' : ''}Ждём, кто выйдет из соседней группы, матч начнётся сам.`);
-    case 'out': return showRes('Ты вылетел', `${v ? `${v.round}, ${vs}. ` : ''}${done ? winTxt : `Смотри в сетке, кто дойдёт до ${S}.`}`);
+    case 'out': return showRes('Ты вылетел', `${v ? `${v.round}, ${vs}. ` : ''}${done ? winTxt : `Матчи продолжаются: смотри ниже и выбирай, за кого болеть.`}`);
     case 'champ': return showRes('Ты выиграл отбор!', `Дальше финал против ${S} в эфире. Он начнёт, когда будет готов. Не закрывай страницу.`);
     case 'won': return showRes(pub.final ? `Ты обыграл ${S}!` : 'Ты выиграл турнир!', pub.final ? 'Из всего отбора до финала дошёл только ты.' : 'Финала со стримером в этот раз не было.');
     case 'lostfinal': return showRes(`${S} отбился`, 'Ты прошёл весь отбор и сыграл со стримером при всём чате.');
-    case 'late': return showRes(done ? 'Турнир закончился' : 'Турнир уже идёт', `${done ? winTxt + ' ' : ''}Ты в списке на следующий турнир. Пока смотри сетку.`);
+    case 'late': return showRes(done ? 'Турнир закончился' : 'Турнир уже идёт', `${done ? winTxt + ' ' : ''}Ты в списке на следующий турнир.${done ? '' : ' Пока смотри матчи и выбирай, за кого болеть.'}`);
   }
 }
 }

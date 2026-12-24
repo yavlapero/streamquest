@@ -15,7 +15,7 @@ const BOT_MS = FAST ? 15 : 750;              // пауза бота перед �
 export const MAX_PLAYERS = 64;
 
 // баллы зрителя: сколько за что. Копятся в профиле зрителя (вход через Twitch). Боты и гости баллов не получают
-export const POINTS = { play: 10, win: 15, champ: 50, final: 25, beat: 100 };
+export const POINTS = { play: 10, win: 15, champ: 50, final: 25, beat: 100, fan: 10 };
 let store = null, accounts = false;
 export const setStore = (s, on) => { store = s; accounts = !!on; };
 let news = () => {}; // сюда комната сообщает о пропусках и трофеях, сервер разносит по зрителям канала
@@ -99,7 +99,7 @@ export class Room {
 
   // ---------- подключения ----------
   attach(conn, role, pid) {
-    conn.room = this; conn.role = role; conn.pid = pid;
+    conn.room = this; conn.role = role; conn.pid = pid; conn.look = null;
     this.conns.add(conn);
     const p = role === 'host' ? this.host : role === 'player' ? this.players.get(pid) : null;
     if (p) { p.conns++; p.online = true; p.lastSeen = Date.now(); }
@@ -209,7 +209,7 @@ export class Room {
     if (pl.length < 2 && this.cup) return 'Нужно хотя бы 2 игрока с пропуском';
     if (pl.length < 2) return 'Нужно хотя бы 2 игрока. Позови зрителей или добавь тестовых ботов';
     this.cur = GAMES[this.game];
-    for (const p of this.players.values()) { p.inB = false; p.out = false; p.m = null; p.played = false; p.got = 0; p.ticket = null; p.tq = null; }
+    for (const p of this.players.values()) { p.inB = false; p.out = false; p.m = null; p.played = false; p.fan = null; p.got = 0; p.ticket = null; p.tq = null; }
     const humans = pl.filter(p => !p.bot).length;
     // билеты: стример включил «баллы только с билетом». Билет списывается один раз за турнир
     this.tix = !!(store && this.owner && this.brand?.tickets === 'points' && !this.cup);
@@ -227,6 +227,32 @@ export class Room {
     for (const n of this.rounds[0]) for (let s = 0; s < n.size; s++) n.p[s] = ids.pop();
     this.phase = 'running';
     for (const n of this.rounds[0]) this.tryStart(n);
+    this.changed();
+  }
+
+  // ---------- болельщики ----------
+  // смотреть можно любой идущий матч. Корабли и карты в этом виде скрыты: подсказать другу нечего
+  look(conn, id) {
+    if (conn.role === 'host') return;
+    const p = this.players.get(conn.pid), own = p && this.matches.get(p.m);
+    const m = typeof id === 'string' && !(own && !own.done) ? this.matches.get(id) : null;
+    conn.look = m ? m.id : null;
+    if (m) conn.raw(this.lookMsg(m));
+  }
+
+  lookMsg(m) {
+    return JSON.stringify({ t: 'look', match: { id: m.id, game: this.cur.id, round: m.round, final: m.final, done: m.done, ids: m.ids, w: m.done ? m.st.winner : null,
+      names: Object.fromEntries(m.ids.map(x => [x, this.nick(x)])), v: this.cur.view(m.st, null, Date.now()) } });
+  }
+
+  // выбор один на турнир и только пока интрига жива: осталось хотя бы трое
+  fan(pid, id) {
+    const p = this.players.get(pid), t = this.players.get(id);
+    if (!p || p.fan || this.phase !== 'running') return;
+    if (p.inB && !p.out) return 'Ты сам ещё в игре';
+    if (!t || !t.inB || t.out) return 'Этот игрок уже вылетел';
+    if ([...this.players.values()].filter(x => x.inB && !x.out).length < 3) return 'Поздно выбирать: осталось двое';
+    p.fan = id;
     this.changed();
   }
 
@@ -361,6 +387,7 @@ export class Room {
       this.champion = node.w; this.phase = 'champ';
       if (this.tour?.humans >= 2) this.award(this.who(node.w), POINTS.champ, 'Выиграл отбор', 'champ');
       if (this.cup) this.finishCup();
+      if (this.tour?.humans >= 2) for (const p of this.players.values()) if (p.fan === node.w) this.award(p, POINTS.fan, 'Угадал победителя отбора', 'fan');
       return;
     }
     const parent = this.rounds[node.r + 1][node.up];
@@ -449,7 +476,7 @@ export class Room {
     const s = JSON.stringify({ t: 'rt', m: m.id, ...this.cur.rt(m.st, now) });
     for (const c of this.conns) {
       const pid = c.role === 'host' ? 'host' : c.pid;
-      if ((pid && m.ids.includes(pid)) || (m.final && c.spec)) c.raw(s);
+      if ((pid && m.ids.includes(pid)) || (m.final && c.spec) || c.look === m.id) c.raw(s);
     }
   }
 
@@ -466,17 +493,18 @@ export class Room {
   }
 
   pub() {
-    const now = Date.now(), G = this.G;
+    const now = Date.now(), G = this.G, fans = new Map();
+    for (const p of this.players.values()) if (p.fan) fans.set(p.fan, (fans.get(p.fan) || 0) + 1);
     let fin = null;
     const fm = this.final && this.matches.get(this.final.m);
     if (fm) fin = { id: fm.id, ids: fm.ids, done: fm.done, view: G.view(fm.st, null, now), score: G.score(fm.st) };
     return {
       code: this.code, name: this.name, phase: this.phase, brand: this.brand || null, guests: this.guests, cup: this.cup,
       game: G.id, gname: G.name, group: G.group, rules: G.rules, games: LIST,
-      players: [...this.players.values()].map(p => ({ id: p.id, nick: p.nick, on: this.live(p), bot: !!p.bot, inB: p.inB, out: p.out, tw: !!p.uid, b: p.uid ? this.badges.get(p.uid) : undefined })),
+      players: [...this.players.values()].map(p => ({ id: p.id, nick: p.nick, on: this.live(p), bot: !!p.bot, inB: p.inB, out: p.out, tw: !!p.uid, b: p.uid ? this.badges.get(p.uid) : undefined, f: fans.get(p.id) })),
       acc: accounts, top: this.topNow(), points: POINTS,
       host: this.host.online,
-      rounds: this.rounds && this.rounds.map((r, i) => ({ name: this.roundName(i), n: r.map(x => ({ p: x.p, w: x.w, live: !!x.m && !this.matches.get(x.m)?.done })) })),
+      rounds: this.rounds && this.rounds.map((r, i) => ({ name: this.roundName(i), n: r.map(x => { const live = !!x.m && !this.matches.get(x.m)?.done; return { p: x.p, w: x.w, live, m: live ? x.m : undefined }; }) })),
       champion: this.champion, final: fin, winner: this.winner, stats: this.stats(),
     };
   }
@@ -519,7 +547,7 @@ export class Room {
     if (!p) return { role: 'watch' };
     const m = this.matches.get(p.m);
     const pts = p.uid ? { bal: this.bal.get(p.uid) ?? null, got: p.got || 0, last: p.last } : null;
-    return { role: 'player', id: p.id, nick: p.nick, tw: !!p.uid, pts, st: this.status(p), match: m ? this.mview(m, p.id) : null };
+    return { role: 'player', id: p.id, nick: p.nick, tw: !!p.uid, pts, fan: p.fan || null, st: this.status(p), match: m ? this.mview(m, p.id) : null };
   }
 
   // общая картина уходит всем, только когда она изменилась. Иначе только тем, чей матч сдвинулся
@@ -528,7 +556,12 @@ export class Room {
     const pub = JSON.stringify(this.pub());
     const all = pub !== this.lastPub;
     this.lastPub = pub;
+    const looks = new Map();
     for (const c of this.conns) {
+      if (c.look && this.dirtyM.has(c.look)) {
+        const m = this.matches.get(c.look);
+        if (m) { if (!looks.has(m.id)) looks.set(m.id, this.lookMsg(m)); c.raw(looks.get(m.id)); }
+      }
       const pid = c.role === 'host' ? 'host' : c.pid, p = pid && this.who(pid);
       if (all || c.fresh) c.raw(`{"t":"state","pub":${pub},"you":${JSON.stringify(this.you(c))}}`);
       else if (p && this.dirtyM.has(p.m)) c.raw(`{"t":"you","you":${JSON.stringify(this.you(c))}}`);

@@ -70,8 +70,9 @@
   }
 
   // сетка: группы по 2 или 3 плюс финал со стримером
-  function bracket(box, pub, me) {
+  function bracket(box, pub, me, onPick) {
     const nm = names(pub), bd = new Map(pub.players.filter(p => p.b).map(p => [p.id, p.b]));
+    const fans = new Map(pub.players.filter(p => p.f).map(p => [p.id, p.f]));
     const who = x => { const n = el('span', '', nm(x)); if (bd.has(x)) n.append(badge(bd.get(x))); return n; };
     if (!pub.rounds) { box.replaceChildren(el('p', 'muted', 'Сетка появится, когда стример запустит турнир.')); return; }
     const cols = pub.rounds.map(r => {
@@ -87,8 +88,10 @@
           if (x && x === me) row.classList.add('me');
           row.append(x ? who(x) : el('span', '', '—'));
           if (n.w && n.w === x) row.append(el('span', 'tag', 'прошёл'));
+          else if (x && !n.w && fans.has(x)) row.append(el('span', 'tag', `болеют ${fans.get(x)}`));
           m.append(row);
         }
+        if (onPick && n.m) { const b = el('button', 'eye', 'Смотреть'); b.type = 'button'; b.setAttribute('aria-label', 'Смотреть матч: ' + n.p.map(nm).join(', ')); b.onclick = () => onPick(n.m); m.append(b); }
         sl.append(m);
       }
       return col;

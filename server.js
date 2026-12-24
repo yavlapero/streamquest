@@ -517,11 +517,13 @@ wss.on('connection', (ws, req) => {
 
     const r = conn.room;
     if (!r) return;
+    if (m.t === 'look') return r.look(conn, m.m);
     const actor = conn.role === 'host' ? 'host' : conn.role === 'player' ? conn.pid : null;
     if (!actor) return;
     let e;
     switch (m.t) {
       case 'g': r.act(actor, m.a); break;
+      case 'fan': if (actor !== 'host') e = r.fan(actor, m.id); break;
       case 'leave': if (actor !== 'host' && r.phase === 'lobby') { r.kick(actor); } break;
       default:
         if (conn.role !== 'host') return;
