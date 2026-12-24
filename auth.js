@@ -35,9 +35,10 @@ export function makeAuth(store, env = process.env) {
   let meExtra = null; // что ещё показать хозяину профиля
   const safeNext = n => (typeof n === 'string' && /^\/[A-Za-z0-9/_\-?=&.]*$/.test(n) && !n.startsWith('//') ? n : '/');
 
+  const banned = new Set(); // удалённые аккаунты: старая кука на другом устройстве больше не пускает
   function session(req) {
     const o = verify(cookies(req).sq_s);
-    return o ? { id: o.u, login: o.l, name: o.n, avatar: o.a } : null;
+    return o && !banned.has(o.u) ? { id: o.u, login: o.l, name: o.n, avatar: o.a } : null;
   }
   // для живой связи: пользователь только со своей страницы, чужие сайты не могут подключиться от его имени
   function wsUser(req) {
@@ -147,5 +148,5 @@ export function makeAuth(store, env = process.env) {
     return ids;
   }
 
-  return { extra: f => { meExtra = f; }, on: twitch || dev, twitch, session, wsUser, handle, chatters };
+  return { extra: f => { meExtra = f; }, ban: id => banned.add(id), bye: req => setCookie(req, 'sq_s', '', 0), on: twitch || dev, twitch, session, wsUser, handle, chatters };
 }

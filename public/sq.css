@@ -1,4 +1,11 @@
 /* Общие стили StreamQuest. Тёмная тема в духе Twitch. Акцент (--acc) стример меняет под себя в студии. */
+/* шрифты лежат у нас: адреса зрителей не уходят в Google */
+@font-face{font-family:Onest;font-weight:100 900;font-display:swap;src:url(/f-onest-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Sofia Sans Extra Condensed";font-weight:800;font-display:swap;src:url(/f-sofia-cyrillic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Onest;font-weight:100 900;font-display:swap;src:url(/f-onest-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Sofia Sans Extra Condensed";font-weight:800;font-display:swap;src:url(/f-sofia-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Onest;font-weight:100 900;font-display:swap;src:url(/f-onest-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Sofia Sans Extra Condensed";font-weight:800;font-display:swap;src:url(/f-sofia-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 :root{color-scheme:dark;
   --bg:#0e0e10;--bg2:#18181b;--bg3:#1f1f23;--bg4:#2a2a31;--line:#2f2f35;--line2:#3d3d45;
   --ink:#efeff1;--soft:#adadb8;--dim:#7d7d87;
@@ -297,3 +304,22 @@ button.cv,.face.cv{background-color:var(--bg2)}
 .fg-looks{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.fg-looks button{padding:4px;border-radius:8px;border:1px solid var(--line2);background:var(--bg3)}.fg-looks canvas{display:block;width:100%;image-rendering:pixelated}.fg-looks [aria-pressed="true"]{border-color:var(--y);box-shadow:0 0 0 1px var(--y)}
 .fg-spec{width:720px;height:480px;display:grid;place-items:center}.fg-spec .fg-hud{font-size:20px;grid-template-columns:1fr 80px 1fr;padding:14px 18px}.fg-spec .fg-hp{height:18px}.fg-spec .fg-ra{height:8px}.fg-spec .fg-t{font-size:56px}.fg-spec .fg-big{font-size:80px}.fg-spec .fg-p em{font-size:18px}
 @media(prefers-reduced-motion:reduce){.fg-big.pop{animation:none}}
+
+/* вход: кнопка и согласие под ней */
+.twb{display:inline-flex;flex-direction:column;gap:8px;width:100%;max-width:440px}.twb small{font-size:12.5px;line-height:1.4;color:var(--soft);font-weight:500;text-align:left}.twb small a{color:inherit}
+/* подвал на всех страницах, кроме сцены OBS и режима со стримом */
+.sfoot{max-width:1100px;margin:32px auto 0;padding:20px 16px 36px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
+.sfoot a{color:inherit;text-decoration:none;padding:4px 0}.sfoot a:hover{color:var(--ink);text-decoration:underline}.sfoot span{flex-basis:100%;font-size:13px;color:var(--dim)}
+body.theater .sfoot,body.play .sfoot{display:none}
+
+/* справка, правила, данные, связь */
+.docp .wrap{max-width:820px;margin:auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:18px}
+.docp .nav{display:flex;align-items:center;gap:18px;font-size:15px}.docp .nav a{color:var(--mute);text-decoration:none;font-weight:600}.docp .nav a.brand{color:#fff;font-weight:800;margin-right:auto}
+.docp .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}.docp .tabs a{padding:10px 12px;color:var(--soft);text-decoration:none;font-weight:700;white-space:nowrap;border-bottom:3px solid transparent}.docp .tabs a[aria-current]{color:var(--ink);border-color:var(--acc)}
+.docp h1{font-size:clamp(44px,12vw,72px);line-height:.92;text-transform:uppercase}.docp .lead{color:var(--soft);font-size:18px;margin-top:8px}
+.docp .toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin:18px 0 4px;font-size:15px}
+.docp .txt{max-width:68ch}.docp .txt h2{font-size:23px;line-height:1.2;margin:34px 0 10px;scroll-margin-top:16px}.docp .txt h3{font-size:18px;margin:18px 0 6px}.docp .txt p,.docp .txt li{line-height:1.6;overflow-wrap:anywhere}.docp .txt p+p{margin-top:10px}.docp .txt ul{margin:8px 0;padding-left:20px}.docp .txt li+li{margin-top:6px}
+.docp details{border-top:1px solid var(--line)}.docp details:last-child{border-bottom:1px solid var(--line)}.docp summary{cursor:pointer;padding:14px 34px 14px 0;font-weight:700;font-size:17px;list-style:none;position:relative}.docp summary::-webkit-details-marker{display:none}.docp summary::after{content:"+";position:absolute;right:6px;top:9px;font-size:24px;font-weight:500;color:var(--soft)}.docp details[open] summary::after{content:"–"}.docp details>div{padding:0 24px 18px 0;color:#d5d5dc}
+.docp form{display:flex;flex-direction:column;gap:16px;margin-top:20px}.docp .fl{display:block;font-weight:700}.docp .fl .field{margin-top:6px;font-weight:500}.docp .fl small{display:block;margin-top:6px;color:var(--soft);font-weight:500}.docp textarea.field{height:auto;padding:12px;resize:vertical;line-height:1.5}
+.tps{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.tps legend{font-weight:700;margin-bottom:8px;padding:0}.tps input{position:absolute;opacity:0}.tps span{display:block;padding:10px 14px;border:1px solid var(--line2);border-radius:8px;cursor:pointer;font-weight:600}.tps input:checked+span{background:var(--accbg);border-color:var(--acc)}.tps input:focus-visible+span{outline:2px solid var(--acc2);outline-offset:2px}
+.tip{color:var(--soft)}

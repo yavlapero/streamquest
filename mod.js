@@ -78,14 +78,16 @@ export function modStore(db, one, minAgeDays) {
       return rows.map(r => ({ ...r, reports: rep.find(x => x.ref === r.ref && x.kind === (r.kind.startsWith('clan') ? 'clan' : 'user'))?.n || 0 }));
     },
     // решение. Текст сверяем: автор мог поменять его, пока модератор думал
-    modDecide: (by, kind, ref, text, ok) => db.tx(async q => {
+    modDecide: (by, kind, ref, text, ok, reason = 'other') => db.tx(async q => {
       const k = KIND[kind]; if (!k) return null;
-      const [t, col, st] = k, cur = (await q(`select ${col} as text${t === 'clans' ? ', tag' : ''} from ${t} where id = $1 for update`, [ref])).rows[0];
+      const [t, col, st] = k, cur = (await q(`select ${col} as text${t === 'clans' ? ', tag, leader' : ''} from ${t} where id = $1 for update`, [ref])).rows[0];
       if (!cur || cur.text !== text) return { stale: true };
       const who = t === 'clans' ? 'clan' : 'user', rep = (await q('select count(*)::int as n from reports where kind = $1 and ref = $2', [who, ref])).rows[0].n;
       if (ok) await q(`update ${t} set ${st} = $2 where id = $1`, [ref, rep ? 2 : 1]);
       // отклонённое имя клана заменяем нейтральным, остальное стираем. Тег в имени делает его неповторимым
       else await q(`update ${t} set ${col} = $2, ${st} = 1 where id = $1`, [ref, kind === 'clan_name' ? 'Клан ' + cur.tag : '']);
+      // человек должен знать, что скрыли и почему
+      if (!ok) await q('insert into notices (user_id, kind, text, reason) values ($1, $2, $3, $4)', [t === 'clans' ? cur.leader : ref, kind, text, reason]);
       await q('insert into mod_log (kind, ref, text, ok, by_user) values ($1, $2, $3, $4, $5)', [kind, ref, text, ok, by]);
       const left = t === 'clans' ? 'select 1 from clans where id = $1 and (name_st = 0 or (motto_st = 0 and motto <> \'\'))' : "select 1 from users where id = $1 and ((motto_st = 0 and motto <> '') or (win_st = 0 and win_line <> ''))";
       if (!(await q(left, [ref])).rows.length) await q('delete from reports where kind = $1 and ref = $2', [who, ref]);

@@ -1,4 +1,5 @@
 // StreamQuest: один процесс отдаёт страницы и держит турниры в памяти.
+import { buildDocs } from './docs.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -280,8 +281,8 @@ async function wear(req, res) {
 // модераторы: логины Twitch через запятую в ADMINS
 const ADMINS = new Set(String(env.ADMINS || 'vladosrichardos').toLowerCase().split(',').map(x => x.trim()).filter(Boolean));
 const isAdmin = s => !!s && ADMINS.has(s.login);
-auth.extra(async s => (isAdmin(s) ? { mod: await store.modCount() } : {}));
-const clanRoutes = clanApi({ store, auth, admin: isAdmin, json: jsonOut, readBody, clean, refresh: ids => { for (const r of rooms.values()) for (const p of r.players.values()) if (ids.includes(p.uid)) r.loadBadge(p.uid); } });
+auth.extra(async s => ({ notices: await store.notices(s.id), ...(isAdmin(s) ? { mod: await store.modCount() + await store.messageCount() } : {}) }));
+const clanRoutes = clanApi({ store, auth, admin: isAdmin, ipOf, gone: id => { auth.ban(id); for (const ws of wss.clients) if (ws._conn?.user?.id === id) ws.close(); for (const r of rooms.values()) { if (r.owner === id) rooms.delete(r.code); for (const p of r.players.values()) if (p.uid === id) { p.uid = null; p.avatar = null; } } }, json: jsonOut, readBody, clean, refresh: ids => { for (const r of rooms.values()) for (const p of r.players.values()) if (ids.includes(p.uid)) r.loadBadge(p.uid); } });
 
 // ---------- лавка для зрителя ----------
 const buying = new Set(); // защита от двойного клика: одна покупка за раз на зрителя
@@ -317,22 +318,22 @@ async function shop(req, res, url) {
 }
 
 // ---------- страницы ----------
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml' };
 // файлы читаем один раз: держим и сжатую копию, и метку версии, чтобы браузер не качал заново то, что у него уже есть
 const files = new Map();
+const addFile = (f, body) => files.set(f, { body, gz: /\.(js|css|html|svg|txt)$/.test(f) ? zlib.gzipSync(body, { level: 9 }) : null, tag: '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 16) + '"' });
 for (const f of fs.readdirSync(path.join(DIR, 'public'))) {
   const full = path.join(DIR, 'public', f);
-  if (!fs.statSync(full).isFile()) continue;
-  const body = fs.readFileSync(full);
-  files.set(f, { body, gz: /\.(js|css|html|svg)$/.test(f) ? zlib.gzipSync(body, { level: 9 }) : null, tag: '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 16) + '"' });
+  if (fs.statSync(full).isFile()) addFile(f, fs.readFileSync(full));
 }
+for (const [p, b] of Object.entries(buildDocs(path.join(DIR, 'docs'), files.get('doc.html').body.toString(), env))) addFile(p.slice(1) + '.html', b);
 function sendFile(req, res, f, type) {
   const x = files.get(f);
   if (req.headers['if-none-match'] === x.tag) { res.writeHead(304, { ETag: x.tag, 'Cache-Control': 'no-cache' }); return res.end(); }
   const gz = x.gz && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
-  send(res, 200, gz ? x.gz : x.body, type, { 'Cache-Control': 'no-cache', ETag: x.tag, Vary: 'Accept-Encoding', ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
+  send(res, 200, gz ? x.gz : x.body, type, { 'Cache-Control': f.endsWith('.woff2') ? 'public, max-age=31536000, immutable' : 'no-cache', ETag: x.tag, Vary: 'Accept-Encoding', ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
 }
-const ROUTES = [[/^\/$/, 'index.html'], [/^\/me$/, 'me.html'], [/^\/top$/, 'top.html'], [/^\/studio$/, 'studio.html'], [/^\/mod$/, 'mod.html'], [/^\/clans$/, 'clan.html'], [/^\/clan\/[A-Za-z0-9]{2,4}$/, 'clan.html'], [/^\/u\/[a-z0-9_]{1,25}$/, 'u.html'],
+const ROUTES = [[/^\/$/, 'index.html'], [/^\/me$/, 'me.html'], [/^\/top$/, 'top.html'], [/^\/studio$/, 'studio.html'], [/^\/mod$/, 'mod.html'], [/^\/help$/, 'help.html'], [/^\/rules$/, 'rules.html'], [/^\/privacy$/, 'privacy.html'], [/^\/contact$/, 'contact.html'], [/^\/clans$/, 'clan.html'], [/^\/clan\/[A-Za-z0-9]{2,4}$/, 'clan.html'], [/^\/u\/[a-z0-9_]{1,25}$/, 'u.html'],
   [/^\/h\/[A-Z0-9]{5}$/, 'host.html'], [/^\/p\/[A-Z0-9]{5}$/, 'play.html'], [/^\/o\/[A-Z0-9]{5}$/, 'overlay.html'],
   [/^\/c\/[a-z0-9_]{1,25}$/, 'play.html'], [/^\/c\/[a-z0-9_]{1,25}\/obs$/, 'overlay.html']];
 
@@ -352,7 +353,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   if (p.startsWith('/api/shop/')) return shop(req, res, url).catch(e => { console.error('лавка:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
-  if (p === '/api/look' || p === '/api/mod' || p === '/api/report' || p === '/api/clans' || p.startsWith('/api/clan/')) return needStore ? clanRoutes(req, res, url).catch(e => { console.error('кланы:', e.message); json(res, 500, { error: 'Ошибка сервера' }); }) : json(res, 404, { error: 'профили выключены' });
+  if (p === '/api/look' || p === '/api/mod' || p === '/api/report' || p === '/api/contact' || p === '/api/export' || p === '/api/forget' || p === '/api/clans' || p.startsWith('/api/clan/')) return needStore ? clanRoutes(req, res, url).catch(e => { console.error('кланы:', e.message); json(res, 500, { error: 'Ошибка сервера' }); }) : json(res, 404, { error: 'профили выключены' });
   if (p === '/api/wear') return wear(req, res).catch(e => { console.error('трофей:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (p.startsWith('/api/studio')) return studio(req, res, url).catch(e => { console.error('студия:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
@@ -381,6 +382,10 @@ const server = http.createServer(async (req, res) => {
     const svg = await QRCode.toString(origin(req) + target, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#111111', light: '#ffffff' } });
     return send(res, 200, svg, TYPES['.svg'], { 'Cache-Control': 'public, max-age=3600' });
   }
+  if (p === '/faq') { res.writeHead(302, { Location: '/help' }); return res.end(); }
+  if (p === '/robots.txt') return send(res, 200, `User-agent: *\nDisallow: /api/\nDisallow: /auth/\nDisallow: /h/\nDisallow: /o/\nDisallow: /mod\nSitemap: ${origin(req)}/sitemap.xml\n`, TYPES['.txt']);
+  if (p === '/sitemap.xml') return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/top', '/clans', '/help', '/rules', '/privacy', '/contact'].map(x => `<url><loc>${origin(req)}${x}</loc></url>`).join('')}</urlset>`, TYPES['.xml']);
+  if (p === '/.well-known/security.txt') return send(res, 200, `Contact: ${origin(req)}/contact?topic=question\nExpires: ${new Date(Date.now() + 180 * 864e5).toISOString()}\nPreferred-Languages: ru, en, es\n`, TYPES['.txt']);
   const ch = p.match(/^\/c\/([a-z0-9_]{1,25})$/);
   if (ch && needStore) return chanPage(req, res, ch[1]).catch(() => sendFile(req, res, 'play.html', TYPES['.html']));
   for (const [re, f] of ROUTES) if (re.test(p)) return sendFile(req, res, f, TYPES['.html']);
@@ -614,6 +619,13 @@ async function seasonsTick() {
   try { for (const x of await store.closeSeasons()) spread(x.slug, x.list); await store.closeClanMonth(); } finally { closing = false; }
 }
 setInterval(() => void seasonsTick().catch(e => console.error('сезоны:', e.message)), Number(env.SQ_SEASON_TICK) || 300000);
+
+// раз в сутки убираем то, что обещали не хранить. Удалённые аккаунты не пускаем по старой куке
+if (needStore) {
+  store.erased().then(l => l.forEach(id => auth.ban(id))).catch(() => {});
+  const tidy = () => store.tidy().then(l => l.forEach(id => auth.ban(id))).catch(e => console.error('tidy:', e.message));
+  setTimeout(tidy, 120000); setInterval(tidy, 864e5);
+}
 
 // лимит сообщений обновляется раз в секунду
 setInterval(() => { for (const ws of wss.clients) ws._conn.budget = 30; }, 1000);

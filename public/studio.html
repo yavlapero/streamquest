@@ -7,9 +7,6 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e0e10">
 <title>Студия канала · StreamQuest</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
 <link rel="stylesheet" href="/sq.css">
 <link rel="icon" href="/favicon.svg">
 <style>
@@ -190,6 +187,7 @@ input[type=range]{accent-color:var(--acc);width:180px}
       <h2><span class="n">6</span>Партнёры</h2>
       <p class="muted">До 4 логотипов: лига, спонсор, команда. Лучше PNG с прозрачным фоном. Видны под шапкой и на сцене OBS.</p>
       <div class="logos-ed" id="logos"></div>
+      <p class="muted">Нужно право на использование этих картинок и логотипов. Про платную рекламу скажи зрителям прямо.</p>
     </section>
 
     <section class="card">
@@ -506,7 +504,8 @@ function cupForm(box, c) {
   const date = input('datetime-local', local(c.startsAt)), slots = el('select', 'field');
   for (const n of [8, 16, 32, 64]) { const o = el('option', '', `${n} мест`); o.value = n; o.selected = n === c.slots; slots.append(o); }
   const g = el('div', 'two'); g.append(field('cp-t', 'Название', title), field('cp-p', 'Приз', prize), field('cp-d', 'Дата и время', date)); if (!old) g.append(field('cp-s', 'Сколько мест', slots));
-  f.append(g);
+  const law = el('p', 'muted', 'За приз отвечаешь ты: скажи, как его получить, и отдай. Нельзя требовать за участие деньги или платную подписку. '); law.append(Object.assign(el('a', '', 'Что важно учесть'), { href: '/rules#prizes', target: '_blank' }));
+  f.append(g, law);
   let icon = c.icon || 'cup', get = () => ({});
   if (!old) {
     const mk = (on, text) => { const w = el('div', 'wy'), l = el('label'), i = el('input'); i.type = 'checkbox'; i.checked = !!on; l.append(i, text); w.append(l); return [w, i]; };

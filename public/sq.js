@@ -131,8 +131,20 @@
     a.href = '/auth/twitch?next=' + encodeURIComponent(next);
     a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.3 2 3 5.4v13.8h4.7V22h2.6l2.7-2.8h3.9L22 14V2zm15.9 11.1-3 3h-4.7l-2.6 2.7v-2.7h-4V3.8h14.3zM17.3 7v5.5h-1.8V7zm-4.9 0v5.5h-1.8V7z"/></svg>';
     a.append(text);
-    return a;
+    // согласие прямо у кнопки, чтобы никто не мог сказать, что его не предупредили
+    const w = el('span', 'twb'), s = el('small', '', 'Входя, ты принимаешь '), l = (h, t) => Object.assign(el('a', '', t), { href: h, target: '_blank' });
+    s.append(l('/rules', 'правила'), ' и ', l('/privacy', 'обработку данных'), ', и тебе есть 14 лет.');
+    w.append(a, s);
+    return w;
   }
+  // подвал: справка и правила с любой страницы
+  function siteFoot() {
+    if (/^\/o\/|\/obs$/.test(location.pathname)) return;
+    const f = el('footer', 'sfoot'), l = (h, t) => Object.assign(el('a', '', t), { href: h });
+    f.append(l('/help', 'Справка'), l('/rules', 'Правила'), l('/privacy', 'Данные и куки'), l('/contact', 'Связь'), el('span', '', 'StreamQuest независимый проект, с Twitch не связан.'));
+    document.body.append(f);
+  }
+  siteFoot();
   const ctag = c => (c && /^[A-Z0-9]{2,4}$/.test(c.t) ? Object.assign(el('span', 'ctag', c.t), { style: `--cc:${okHex(c.c) ? c.c : '#9147ff'}`, title: 'Клан ' + c.t }) : '');
   const nmb = t => { const n = el('span', 'nm'); n.append(ctag(t.clan), t.name); if (t.badge) n.append(badge(t.badge)); return n; };
   function topList(box, top, title = 'Топ зрителей канала') {

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<script src="/i18n.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0e10">
+<title>StreamQuest</title>
+<link rel="stylesheet" href="/sq.css">
+<link rel="icon" href="/favicon.svg">
+</head>
+<body class="docp" data-page="{{page}}">
+<div class="wrap">
+  <nav class="nav" aria-label="Разделы"><a class="brand" href="/">StreamQuest</a><a href="/top">Рейтинг</a><a href="/clans">Кланы</a><a href="/me">Профиль</a></nav>
+  <nav class="tabs" aria-label="Документы"><a href="/help" data-p="help">Справка</a><a href="/rules" data-p="rules">Правила</a><a href="/privacy" data-p="privacy">Данные и куки</a><a href="/contact" data-p="contact">Связь</a></nav>
+  <main translate="no"><!--DOC--></main>
+</div>
+<script src="/sq.js"></script>
+<script>
+{
+  const pick = () => {
+    for (const a of document.querySelectorAll('article')) {
+      const on = a.lang === I18N.lang; a.hidden = !on;
+      for (const h of a.querySelectorAll('[data-id]')) on ? (h.id = h.dataset.id) : h.removeAttribute('id');
+      if (on) document.title = a.dataset.title + ' · StreamQuest';
+    }
+  };
+  pick(); addEventListener('i18n', pick);
+  document.querySelector(`.tabs a[data-p="${document.body.dataset.page}"]`)?.setAttribute('aria-current', 'page');
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}
+</script>
+<noscript><style>article[hidden]{display:block!important}</style></noscript>
+</body>
+</html>

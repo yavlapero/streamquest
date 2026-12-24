@@ -6,9 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0e0e10">
 <title>Рейтинг зрителей · StreamQuest</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
 <link rel="stylesheet" href="/sq.css">
 <link rel="icon" href="/favicon.svg">
 <style>
@@ -41,7 +38,7 @@ h1.disp{font-size:clamp(40px,13vw,56px);line-height:.95}
 .mine{display:flex;align-items:center;gap:12px;border:2px solid var(--y)}
 .mine b.disp{font-size:34px;color:var(--y)}
 .mine p{flex:1;font-size:15px}
-.mine .tw{width:auto}
+.mine:has(.twb){flex-direction:column;align-items:flex-start;gap:10px}
 </style>
 </head>
 <body>

@@ -2,6 +2,7 @@
 // Без DATABASE_URL поднимаем Postgres прямо в памяти процесса (PGlite): всё работает, но после перезапуска пусто.
 import { CLAN_SCHEMA, clanStore } from './clans.js';
 import { MOD_SCHEMA, modStore } from './mod.js';
+import { SITE_SCHEMA, siteStore } from './site.js';
 import { QUEST_SCHEMA, questStore, BADGE_COLS, BADGE_JOIN, withBadge } from './quest.js';
 const SCHEMA = `
 create table if not exists users (
@@ -157,6 +158,7 @@ export async function openStore(url) {
   await db.exec(QUEST_SCHEMA);
   await db.exec(CLAN_SCHEMA);
   await db.exec(MOD_SCHEMA);
+  await db.exec(SITE_SCHEMA);
   const one = async (s, p) => (await db.q(s, p)).rows[0];
 
   const quest = questStore(db, one, MIN_AGE_DAYS);
@@ -168,6 +170,7 @@ export async function openStore(url) {
     ...quest,
     ...clans,
     ...mod,
+    ...siteStore(db, one),
     kind: db.kind,
     raw: db.kind === 'memory' ? s => db.exec(s) : undefined, // только для тестов на временной базе
 
@@ -214,7 +217,7 @@ export async function openStore(url) {
 
     // публичный профиль: только итоги, без истории по каналам
     publicProfile: async login => {
-      const u = await one('select id, login, name, avatar, created_at from users where login = $1', [login]);
+      const u = await one('select id, login, name, avatar, created_at from users where login = $1 and not deleted', [login]);
       if (!u) return null;
       const st = await one(`select count(distinct tournament_id)::int as tours, count(*) filter (where kind = 'win')::int as wins,
           count(*) filter (where kind = 'champ')::int as champs, count(*) filter (where kind = 'beat')::int as beat from ledger where user_id = $1`, [u.id]);
@@ -236,7 +239,7 @@ export async function openStore(url) {
     },
     channelBySlug: async slug => {
       const c = await one(`select u.id, u.login, u.name, u.avatar, c.title, c.sub, c.accent, c.banner_id, c.banner_pos, c.bg_id, c.bg_dim, c.logos, c.tickets, c.ticket_min, c.lang
-        from users u left join channels c on c.user_id = u.id where u.login = $1`, [slug]);
+        from users u left join channels c on c.user_id = u.id where u.login = $1 and not u.deleted`, [slug]);
       return c ? brandOf(c) : null;
     },
     saveChannel: (user, f) => db.q(

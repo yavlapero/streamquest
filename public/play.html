@@ -6,9 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0e0e10">
 <title>Турнир · StreamQuest</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
 <link rel="stylesheet" href="/sq.css">
 <link rel="icon" href="/favicon.svg">
 <style>
@@ -159,7 +156,6 @@ body.theater .thp iframe{background:#000}body.theater .thc iframe{background:var
 
   <section class="bks" id="bks" hidden><h2>Сетка</h2><div class="bk" id="bk"></div></section>
 
-  <p class="foot">Турниры на <a href="/">StreamQuest</a> · <a href="/top">рейтинг зрителей</a></p>
 </div>
 <script src="/sq.js"></script>
 <script src="/sea3d.js"></script><script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script><script src="/g-fight.js"></script>
@@ -311,7 +307,7 @@ function cupUI(j) {
   hd.append(medal(c.icon, 4), tx);
   const out = [hd];
   if (c.status === 'done') { const p = el('p', 'prize', 'Победитель: '); p.append(el('b', '', c.winner?.name || '—')); out.push(p); return box.replaceChildren(...out); }
-  if (c.prize) { const p = el('p', 'prize', 'Приз: '); p.append(el('b', '', c.prize)); out.push(p); }
+  if (c.prize) { const p = el('p', 'prize', 'Приз: '); p.append(el('b', '', c.prize)); const n = el('p', 'small', 'Приз обещает и отдаёт стример. '); n.append(Object.assign(el('a', '', 'Условия'), { href: '/rules#prizes', target: '_blank' })); out.push(p, n); }
   const free = c.slots - c.taken;
   if (me?.no) { const p = el('div', 'pass'); p.append(el('b', 'disp', `№${me.no}`), el('span', '', 'Пропуск у тебя. Приходи к началу на эту страницу: без тебя место пропадёт.')); out.push(p); }
   else if (me?.owner) out.push(el('p', 'or', 'Это твой турнир. Управление в студии.'));
@@ -411,15 +407,16 @@ function shopUI(j) {
 const here_ = location.pathname;
 
 // ---------- режим «стрим + игра + чат» на широком экране ----------
-let thSlug = null, thOff = false;
-try { thOff = localStorage.getItem('sq-theater') === 'off'; } catch {}
+// по умолчанию выключен: плеер Twitch грузится только после нажатия, до этого Twitch о зрителе не знает
+let thSlug = null, thOff = true;
+try { thOff = localStorage.getItem('sq-theater') !== 'on'; } catch {}
 const wide = matchMedia('(min-width: 1180px)');
 function theater(sl) {
   if (sl && sl !== thSlug) { thSlug = sl; chanLoad(sl); }
   if (!thSlug) return;
   const on = wide.matches && !thOff;
   $('thmode').hidden = !wide.matches;
-  $('thmode').textContent = on ? 'Скрыть стрим и чат' : 'Стрим и чат рядом';
+  $('thmode').textContent = on ? 'Скрыть стрим и чат' : 'Показать стрим и чат';
   document.body.classList.toggle('theater', on);
   $('thp').hidden = $('ths').hidden = !on;
   if (on && !$('thp').firstChild) {

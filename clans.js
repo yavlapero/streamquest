@@ -2,6 +2,7 @@
 // Очки клана за месяц: десять лучших игроков. Баллы остаются в том клане, где заработаны, поэтому бегать между кланами бессмысленно.
 import { randomBytes } from 'node:crypto';
 import { ICONS } from './quest.js';
+import { REASONS, TOPICS } from './site.js';
 import { rude, badTag, hasLink, clanName, shown } from './mod.js';
 
 export const CLAN_MAX = 30, CLAN_TOP = 10, CLAN_MIN_RIVALS = 3; // меньше трёх кланов с очками: трофеев за месяц нет
@@ -170,7 +171,8 @@ export function clanStore(db, one, quest, mod, minAgeDays) {
 }
 
 // ---------- адреса /api/mod, /api/report, /api/clans, /api/clan/ТЕГ, /api/clan/<действие>, /api/look ----------
-export function clanApi({ store, auth, json, readBody, clean, refresh, admin }) {
+export function clanApi({ store, auth, json, readBody, clean, refresh, admin, ipOf, gone }) {
+  const mail = new Map(); // адрес → когда писал за последний час, живёт только в памяти
   const sent = new Map(); // жалобы за сутки: аккаунт → счётчик
   const HEX = /^#[0-9a-f]{6}$/i;
   let cache = null;
@@ -186,7 +188,12 @@ export function clanApi({ store, auth, json, readBody, clean, refresh, admin }) 
   return async (req, res, url) => {
     const s = auth.session(req), p = url.pathname;
     if (req.method === 'GET') {
-      if (p === '/api/mod') return admin(s) ? json(res, 200, { rows: await store.modQueue(), last: await store.modLast() }) : json(res, 404, { error: 'нет' });
+      if (p === '/api/export') {
+        if (!s) return json(res, 401, { error: 'Войди через Twitch' });
+        res.setHeader('Content-Disposition', `attachment; filename="streamquest-${s.login}.json"`);
+        return json(res, 200, await store.exportMe(s.id));
+      }
+      if (p === '/api/mod') return admin(s) ? json(res, 200, { rows: await store.modQueue(), last: await store.modLast(), mail: await store.messages() }) : json(res, 404, { error: 'нет' });
       if (p === '/api/clans') {
         if (!cache || Date.now() - cache.at > 15000) cache = { at: Date.now(), rows: await store.clans(50) };
         return json(res, 200, { acc: auth.on, me: s ? { login: s.login, clan: await store.clanOf(s.id, true) } : null, rows: cache.rows });
@@ -197,6 +204,16 @@ export function clanApi({ store, auth, json, readBody, clean, refresh, admin }) 
     if (req.method !== 'POST') return json(res, 405, { error: 'Нужен POST' });
     let same = false; try { same = !!req.headers.origin && new URL(req.headers.origin).host === req.headers.host; } catch {}
     if (!same) return json(res, 403, { error: 'Запрос не с этого сайта' });
+    if (p === '/api/contact') {
+      let b; try { b = JSON.parse((await readBody(req, 16384)).toString() || '{}'); } catch { return json(res, 400, { error: 'Битый запрос' }); }
+      const text = String(b?.text ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, 3000), reply = clean(b?.reply, 120);
+      if (text.length < 10) return json(res, 400, { error: 'Напиши чуть подробнее, хотя бы пару слов' });
+      const ip = ipOf(req), now = Date.now(), r0 = (mail.get(ip) || []).filter(t => now - t < 36e5);
+      if (r0.length >= 5) return json(res, 429, { error: 'Слишком много сообщений подряд. Подожди час' });
+      if (mail.size > 5000) mail.clear(); mail.set(ip, [...r0, now]);
+      await store.message(s?.id ?? null, { topic: TOPICS.includes(b?.topic) ? b.topic : 'other', text, reply });
+      return json(res, 200, { ok: true });
+    }
     if (!s) return json(res, 401, { error: 'Войди через Twitch' });
     let b; try { b = JSON.parse((await readBody(req, 4096)).toString() || '{}'); } catch { return json(res, 400, { error: 'Битый запрос' }); }
     if (!b || typeof b !== 'object') return json(res, 400, { error: 'Битый запрос' });
@@ -220,10 +237,18 @@ export function clanApi({ store, auth, json, readBody, clean, refresh, admin }) 
     }
     if (p === '/api/mod') {
       if (!admin(s)) return json(res, 404, { error: 'нет' });
-      const r = await store.modDecide(s.id, String(b.kind), Number(b.ref) || 0, String(b.text ?? ''), b.ok === true);
+      if (b.mail) { await store.messageDone(Number(b.mail) || 0); return json(res, 200, { rows: await store.modQueue(), last: await store.modLast(), mail: await store.messages() }); }
+      const r = await store.modDecide(s.id, String(b.kind), Number(b.ref) || 0, String(b.text ?? ''), b.ok === true, REASONS.includes(b.reason) ? b.reason : 'other');
       if (!r) return json(res, 400, { error: 'Битый запрос' });
       cache = null; if (r.user) refresh([r.user]);
-      return json(res, 200, { stale: !!r.stale, rows: await store.modQueue(), last: await store.modLast() });
+      return json(res, 200, { stale: !!r.stale, rows: await store.modQueue(), last: await store.modLast(), mail: await store.messages() });
+    }
+    // удалить себя: ник вводится руками, случайно не нажать
+    if (p === '/api/forget') {
+      if (String(b.login ?? '').trim().toLowerCase().replace(/^@/, '') !== s.login) return json(res, 400, { error: 'Ник не совпал. Впиши свой логин Twitch' });
+      await store.erase(s.id); cache = null; gone(s.id);
+      res.setHeader('Set-Cookie', auth.bye(req));
+      return json(res, 200, { ok: true });
     }
     const act = p.slice(10), login = String(b.login ?? '').toLowerCase(), tag = String(b.tag ?? '').toUpperCase();
     let r;

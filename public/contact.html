@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<script src="/i18n.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0e10">
+<title>Связь · StreamQuest</title>
+<link rel="stylesheet" href="/sq.css">
+<link rel="icon" href="/favicon.svg">
+</head>
+<body class="docp">
+<div class="wrap">
+  <nav class="nav" aria-label="Разделы"><a class="brand" href="/">StreamQuest</a><a href="/top">Рейтинг</a><a href="/clans">Кланы</a><a href="/me">Профиль</a></nav>
+  <nav class="tabs" aria-label="Документы"><a href="/help">Справка</a><a href="/rules">Правила</a><a href="/privacy">Данные и куки</a><a href="/contact" aria-current="page">Связь</a></nav>
+  <main><header><h1 class="disp">Связь</h1><p class="lead">Сообщение прочитает человек, который делает этот сайт.</p></header>
+  <form id="f">
+    <fieldset class="tps"><legend>О чём</legend>
+      <label><input type="radio" name="topic" value="question" checked><span>Вопрос или ошибка</span></label>
+      <label><input type="radio" name="topic" value="content"><span>Пожаловаться</span></label>
+      <label><input type="radio" name="topic" value="data"><span>Мои данные</span></label>
+      <label><input type="radio" name="topic" value="rights"><span>Авторские права</span></label>
+      <label><input type="radio" name="topic" value="prize"><span>Приз не отдали</span></label>
+      <label><input type="radio" name="topic" value="other"><span>Сотрудничество и другое</span></label>
+    </fieldset>
+    <p class="tip" id="tip"></p>
+    <label class="fl">Сообщение<textarea class="field" id="text" rows="7" maxlength="3000" required></textarea></label>
+    <label class="fl">Куда ответить<input class="field" id="reply" maxlength="120" placeholder="Почта, Discord или Telegram"><small>Необязательно, но без этого мы не сможем ответить. Паролей и данных карт не пиши.</small></label>
+    <button class="btn main" id="go">Отправить</button>
+    <p class="muted" id="st" role="status"></p>
+  </form></main>
+</div>
+<script src="/sq.js"></script>
+<script>
+{
+  const { $ } = SQ, q = new URLSearchParams(location.search);
+  const TIP = { question: 'Если что-то сломалось, напиши, что ты делал и на каком устройстве.', content: 'Дай ссылку на страницу и напиши, что с ней не так.', data: 'Скачать и удалить данные можно самому в профиле. Если не получилось, напиши свой логин Twitch.', rights: 'Дай ссылку на то, что нарушает права, и напиши, кому они принадлежат.', prize: 'Напиши, у какого стримера был турнир, когда и что он обещал. Призы отдаёт стример, мы поможем разобраться.', other: 'Стримерам, партнёрам и всем, у кого есть идея.' };
+  const cur = () => document.querySelector('[name=topic]:checked').value, tip = () => { $('tip').textContent = TIP[cur()]; };
+  const t0 = document.querySelector(`[name=topic][value="${CSS.escape(q.get('topic') || '')}"]`); if (t0) t0.checked = true;
+  $('f').onchange = tip; tip();
+  $('f').onsubmit = async e => {
+    e.preventDefault(); $('go').disabled = true; $('st').textContent = 'Отправляю…';
+    try {
+      const r = await fetch('/api/contact', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: cur(), text: $('text').value, reply: $('reply').value }) }), j = await r.json();
+      if (!r.ok) throw new Error(j.error);
+      $('text').value = ''; $('st').textContent = 'Отправлено. Спасибо!';
+    } catch (x) { $('st').textContent = x.message || 'Нет связи'; }
+    $('go').disabled = false;
+  };
+}
+</script>
+</body>
+</html>

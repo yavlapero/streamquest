@@ -7,9 +7,6 @@
 <meta name="theme-color" content="#0e0e10">
 <meta name="robots" content="noindex">
 <title>Профиль · StreamQuest</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
 <link rel="stylesheet" href="/sq.css">
 <link rel="icon" href="/favicon.svg">
 <style>
@@ -46,6 +43,8 @@ body{background:var(--bg);color:var(--ink)}
 .cvs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cvs button{height:56px;border-radius:8px;border:1px solid var(--line2)}.cvs button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg2),0 0 0 4px #fff}
 .st2{font-size:13px;min-height:20px}
 .goals{display:flex;flex-direction:column;gap:12px}.goal{display:flex;gap:12px;align-items:center}.goal .medal{width:44px;height:44px}.goal>div{flex:1}.goal b{display:block}.goal span{font-size:14px;color:var(--soft)}.goal .pbar3{margin-top:6px}
+.ntc{display:flex;flex-direction:column;gap:3px;padding:10px 0;font-size:15px}.ntc+.ntc{border-top:1px solid var(--line)}.ntc q{color:var(--soft);overflow-wrap:anywhere}
+.edit details{border-top:1px solid var(--line);padding-top:12px;margin-top:6px}.edit details[open]{display:flex;flex-direction:column;gap:10px}.edit summary{cursor:pointer;font-weight:700;color:var(--soft)}.edit details>*+*{margin-top:10px}.no3:not(:disabled){background:color-mix(in srgb,var(--bad) 30%,var(--bg3));border-color:var(--bad)}
 </style>
 </head>
 <body>
@@ -65,7 +64,7 @@ fetch('/api/me', { cache: 'no-store' }).then(r => r.json()).then(render).catch((
 
 function card(title, ...kids) { const c = el('section', 'card'); if (title) c.append(el('h2', '', title)); c.append(...kids); return c; }
 
-function render({ acc, user, data, mod }) {
+function render({ acc, user, data, mod, notices }) {
   if (!acc) return main.replaceChildren(card('Профили пока выключены', el('p', 'muted', 'На этом сервере ещё не настроен вход через Twitch.')));
   if (!user) return main.replaceChildren(card('Твой профиль StreamQuest', el('p', 'muted', 'Войди через Twitch, и баллы за турниры у любых стримеров будут копиться здесь, на одном счёте.'), el('br'), twitchLink('/me')));
   const u = data?.user || user, st = data?.stats || {}, where = data?.where || [], hist = data?.history || [];
@@ -128,10 +127,20 @@ function render({ acc, user, data, mod }) {
   goal(SQ.medal('crown', 3), ch ? `Цель: ${ch.place} место` : lv.earned ? 'Ты первый в рейтинге месяца' : 'Рейтинг ждёт', ch ? `Впереди ${ch.name}, до него ${pts(ch.gap)}` : lv.earned ? 'Держись: за тобой уже гонятся' : 'Сыграй первый турнир и сразу попадёшь в него');
   if (C) goal(emblem(C.icon, C.color), `Клан ${C.name}`, 'Твои баллы за турниры идут и в его счёт'); else goal(SQ.medal('shield', 2), 'Ты без клана', 'Создай свой или вступи: имя, тег и эмблему выбираешь сам');
   const cl = el('a', 'btn main', C ? 'Открыть клан' : 'К кланам'); cl.href = C ? `/clan/${C.tag}` : '/clans'; goals.append(cl);
+  // решения модерации: что скрыли, почему и куда писать, если не согласен
+  const RK = { clan_name: 'Имя клана', clan_motto: 'Девиз клана', motto: 'Девиз', win: 'Фраза победы' }, RR = { rude: 'грубость или мат', hate: 'ненависть или оскорбление людей', ads: 'реклама, ссылка или личные данные', copy: 'чужое имя или бренд', other: 'не подходит по правилам' };
+  const nt = (notices || []).map(n => { const p = el('p', 'ntc'), a = el('a', '', 'Не согласен'); a.href = '/contact?topic=content'; p.append(el('b', '', `${RK[n.kind] || 'Текст'} не прошёл проверку`), Object.assign(el('q', '', n.text), { translate: false }), el('span', '', `Причина: ${RR[n.reason] || RR.other}`), a); return p; });
+  // мои данные: забрать или стереть
+  const dt = el('div', 'edit'), dl = Object.assign(el('a', 'btn', 'Скачать мои данные'), { href: '/api/export' }), del = el('details'), di = el('input', 'field'), db = el('button', 'btn no3', 'Удалить навсегда'), ds = el('p', 'muted st2');
+  di.placeholder = u.login; di.setAttribute('aria-label', 'Твой логин Twitch'); di.autocomplete = 'off'; di.autocapitalize = 'none'; db.type = 'button'; db.disabled = true;
+  di.oninput = () => { db.disabled = di.value.trim().toLowerCase().replace(/^@/, '') !== u.login; };
+  db.onclick = async () => { db.disabled = true; ds.textContent = 'Удаляю…'; try { const r = await fetch('/api/forget', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: di.value }) }), j = await r.json(); if (!r.ok) throw new Error(j.error); main.replaceChildren(card('Аккаунт удалён', el('p', 'muted', 'Мы стёрли твой профиль, баллы и тексты. Если захочешь вернуться, просто войди снова, начнёшь с нуля.'))); } catch (e) { ds.textContent = e.message || 'Нет связи'; db.disabled = false; } };
+  del.append(el('summary', '', 'Удалить аккаунт'), el('p', 'muted', 'Пропадут баллы, трофеи, клан, оформление и канал стримера. Вернуть их не сможем. Чтобы подтвердить, впиши свой логин Twitch.'), di, db, ds);
+  dt.append(el('p', 'muted', 'Всё, что StreamQuest о тебе знает, можно забрать одним файлом или стереть.'), dl, del);
   const modc = mod != null ? [card('Модерация', el('p', 'muted', mod ? `Ждут решения: ${mod}` : 'Очередь пустая.'), el('br'), Object.assign(el('a', mod ? 'btn main' : 'btn', 'Открыть очередь'), { href: '/mod' }))] : [];
-  main.replaceChildren(hero, ...modc, card('К чему ты идёшь', goals), card('Оформление', ed), card(`Коллекция${tr.length ? ` · ${tr.length}` : ''}`, tr.length ? grid : el('p', 'muted', 'Пусто. Самый простой трофей, «Первопроходец», достаётся первым 30 игрокам на каждом канале: сыграй один турнир у нового стримера.')), card('', sum, today), card('Где заработал', ...list),
+  main.replaceChildren(hero, ...(nt.length ? [card('Решения модерации', ...nt)] : []), ...modc, card('К чему ты идёшь', goals), card('Оформление', ed), card(`Коллекция${tr.length ? ` · ${tr.length}` : ''}`, tr.length ? grid : el('p', 'muted', 'Пусто. Самый простой трофей, «Первопроходец», достаётся первым 30 игрокам на каждом канале: сыграй один турнир у нового стримера.')), card('', sum, today), card('Где заработал', ...list),
     ...(hist.length ? [card('Последние начисления', hs)] : []),
-    card('На что тратить', el('p', 'soon', 'Лавка есть на странице каждого стримера, который её открыл. Тратятся баллы, заработанные в его турнирах.')));
+    card('На что тратить', el('p', 'soon', 'Лавка есть на странице каждого стримера, который её открыл. Тратятся баллы, заработанные в его турнирах.')), card('Мои данные', dt));
 }
 }
 </script>
