@@ -45,7 +45,7 @@ h1.disp{font-size:56px;line-height:.95}
 </head>
 <body>
 <div class="wrap">
-  <nav class="nav" aria-label="Разделы"><a class="brand" href="/">StreamQuest</a><a href="/top" aria-current="page">Рейтинг</a><a href="/me">Профиль</a></nav>
+  <nav class="nav" aria-label="Разделы"><a class="brand" href="/">StreamQuest</a><a href="/top" aria-current="page">Рейтинг</a><a href="/clans">Кланы</a><a href="/me">Профиль</a></nav>
   <header><h1 class="disp">Рейтинг зрителей</h1><p class="muted">Кто больше всех заработал баллов в турнирах у стримеров. Считается только заработанное, траты не отнимают место.</p></header>
   <div class="tabs" role="tablist" aria-label="Период">
     <button role="tab" id="t-month" aria-controls="list" data-p="month">Месяц</button>
@@ -87,7 +87,7 @@ function render(d) {
   ol.append(...d.rows.map((r, i) => {
     const a = el('a'); a.href = `/u/${r.login}`;
     const nm = el('span', 'nm'); nm.append(el('b', '', r.name), el('small', '', `${r.tours} ${plural(r.tours, 'турнир', 'турнира', 'турниров')}`));
-    nm.firstChild.append(SQ.badge(r.badge));
+    nm.firstChild.prepend(SQ.ctag(r.clan)); nm.firstChild.append(SQ.badge(r.badge));
     a.append(el('span', 'pl', String(i + 1)), avatar(r.avatar, r.name), nm, el('b', 'pt disp', String(r.pts)));
     a.setAttribute('aria-label', `${i + 1} место, ${r.name}, ${pts(r.pts)}`);
     const li = el('li'); li.append(a); return li;

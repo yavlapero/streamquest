@@ -256,3 +256,17 @@ img.ava{object-fit:cover;border-radius:50%;flex:none}
 .cupc .pass b.disp{flex:none;font-size:44px;line-height:.9}.cupc .pass span{font-size:15px;line-height:1.35}
 .cupc .or{font-size:14px;color:var(--soft)}
 .plist{display:flex;flex-wrap:wrap;gap:6px}.plist a,.plist span{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:6px;background:var(--bg3);border:1px solid var(--line);font-size:13px;color:var(--ink);text-decoration:none}.plist i.n{font-style:normal;color:var(--dim);font-weight:700}
+
+/* клан и лицо зрителя */
+.ctag{display:inline-block;margin-right:.4em;padding:0 .4em;border-radius:4px;font-size:.78em;font-weight:800;line-height:1.5;letter-spacing:.03em;color:#fff;background:color-mix(in srgb,var(--cc) 62%,#0e0e10);box-shadow:inset 0 0 0 1px var(--cc)}
+.face{--uc:var(--acc);position:relative;isolation:isolate;overflow:hidden;border:1px solid color-mix(in srgb,var(--uc) 55%,var(--line))}
+.face .ava{box-shadow:0 0 0 3px var(--uc)}.face i.ava{background:var(--uc)}
+button.cv,.face.cv{background-color:var(--bg2)}
+.cv.cv0{background-image:linear-gradient(120deg,color-mix(in srgb,var(--uc) 34%,var(--bg2)),var(--bg2) 70%)}
+.cv.cv1{background-image:repeating-linear-gradient(115deg,color-mix(in srgb,var(--uc) 26%,var(--bg2)) 0 16px,var(--bg2) 16px 40px)}
+.cv.cv2{background-image:radial-gradient(circle at 14px 14px,color-mix(in srgb,var(--uc) 60%,var(--bg2)) 3px,transparent 3.5px);background-size:28px 28px}
+.cv.cv3{background-image:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--uc) 60%,var(--bg2)) 0 60px,color-mix(in srgb,var(--uc) 38%,var(--bg2)) 61px 110px,color-mix(in srgb,var(--uc) 18%,var(--bg2)) 111px 170px,var(--bg2) 171px)}
+.cv.cv4{background-image:conic-gradient(from 45deg at 50% 50%,color-mix(in srgb,var(--uc) 24%,var(--bg2)) 25%,var(--bg2) 0 50%,color-mix(in srgb,var(--uc) 24%,var(--bg2)) 0 75%,var(--bg2) 0);background-size:44px 44px}
+.cv.cv5{background-image:linear-gradient(0deg,color-mix(in srgb,var(--uc) 45%,var(--bg2)),transparent 75%),repeating-linear-gradient(90deg,transparent 0 18px,color-mix(in srgb,var(--uc) 30%,transparent) 18px 20px)}
+.says{font-weight:700;color:var(--y);overflow-wrap:anywhere}
+.lv{display:inline-block;padding:1px 8px;border-radius:5px;background:color-mix(in srgb,var(--uc,var(--acc)) 65%,#0e0e10);color:#fff;font-size:13px;font-weight:800}

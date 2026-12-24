@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e0e10">
+<title>Кланы · StreamQuest</title>
+<meta name="description" content="Кланы зрителей: своё имя, тег и эмблема. Очки за турниры у любых стримеров.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<link rel="stylesheet" href="/sq.css">
+<link rel="icon" href="/favicon.svg">
+<style>
+.wrap{max-width:680px;margin:auto;padding:16px 14px 56px;display:flex;flex-direction:column;gap:16px}
+.nav{display:flex;align-items:center;gap:18px;font-size:15px}.nav a{color:var(--mute);text-decoration:none;font-weight:600}.nav a.brand{color:#fff;font-weight:800;margin-right:auto}.nav a[aria-current]{color:var(--y)}
+#main{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}.card h2{font-size:20px;margin-bottom:8px}
+h1.disp{font-size:56px;line-height:.95;text-transform:uppercase}
+.lead{color:var(--soft);margin-top:6px}
+.rows{list-style:none;margin:0;padding:0}.rows li+li{border-top:1px solid var(--line)}
+.rows .r{display:flex;align-items:center;gap:12px;padding:10px 4px;color:var(--ink);text-decoration:none}.rows a.r:hover{background:var(--bg3)}
+.rows .pl{width:28px;text-align:center;font-weight:800;color:var(--dim);flex:none}.rows li:nth-child(-n+3) .pl{color:var(--y)}
+.rows .medal{width:44px;height:44px}.rows .ava{width:36px;height:36px;font-size:16px}
+.rows .nm{flex:1}.rows .nm b{display:block;overflow-wrap:anywhere}.rows .nm small{font-size:13px;color:var(--soft)}
+.rows .pt{font-size:26px;font-variant-numeric:tabular-nums}
+.ch{display:flex;gap:16px;align-items:center;padding:20px 16px}.ch .medal{width:92px;height:92px}.ch h1{font-size:40px;overflow-wrap:anywhere}.ch p{margin-top:6px}
+.nums{display:flex;flex-wrap:wrap;gap:10px 28px}.nums b{display:block;font-size:40px;line-height:1}.nums span{font-size:13px;color:var(--soft)}
+.lbl{display:block;font-size:14px;font-weight:700;margin:14px 0 6px;color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:0 12px}
+.sws,.ics{display:flex;flex-wrap:wrap;gap:8px}.sws button{width:36px;height:36px;border-radius:8px;border:0}.ics button{width:52px;height:52px;padding:6px;border-radius:8px;border:1px solid var(--line2);background:var(--bg3)}.ics .medal{width:100%;height:100%}
+[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg2),0 0 0 4px #fff}
+.chk{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px}.chk input{flex:none;width:18px;height:18px;accent-color:var(--acc)}
+.run{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}.err{color:var(--bad);font-size:14px}
+.copy{display:flex;gap:8px}.copy .field{flex:1;font-size:14px}
+.acts{display:none;gap:6px}.manage .acts{display:flex}.ch{border-radius:12px}.acts button{min-height:34px;padding:0 10px;font-size:13px}
+.quiet{background:none;border:0;color:var(--soft);text-decoration:underline;font-size:14px;padding:6px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav" aria-label="Разделы"><a class="brand" href="/">StreamQuest</a><a href="/top">Рейтинг</a><a href="/clans" aria-current="page">Кланы</a><a href="/me">Профиль</a></nav>
+  <main id="main"><p class="muted">Загружаю…</p></main>
+</div>
+<script src="/sq.js"></script>
+<script>
+{
+const { $, el, avatar, plural, pts, twitchLink, emblem, ctag, copy, toast, ICONS, okHex } = SQ;
+const SW = ['#9147ff', '#ff4655', '#ff7a1a', '#ffd83d', '#7cdb2f', '#00e08a', '#00c8ff', '#3d7bff', '#ff4fd8', '#c9d3e0'];
+const main = $('main'), tag = location.pathname.startsWith('/clan/') ? location.pathname.split('/')[2].toUpperCase() : null, code = new URLSearchParams(location.search).get('i') || '';
+const people = n => `${n} ${plural(n, 'человек', 'человека', 'человек')}`;
+const card = (h, ...k) => { const c = el('section', 'card'); if (h) c.append(el('h2', '', h)); c.append(...k); return c; };
+async function get(u) { const r = await fetch(u, { credentials: 'same-origin', cache: 'no-store' }), j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'Сервер не ответил'), { code: r.status }); return j; }
+async function post(act, body = {}) { const r = await fetch('/api/clan/' + act, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Не получилось'); return j; }
+const load = () => (tag ? get('/api/clan/' + tag).then(one) : get('/api/clans').then(list)).catch(e => main.replaceChildren(card(e.code === 404 && tag ? 'Такого клана нет' : 'Не загрузилось', el('p', 'muted', e.code === 404 && tag ? 'Возможно, его закрыли. Тег теперь свободен.' : 'Обнови страницу через минуту.'), Object.assign(el('a', 'btn', 'Все кланы'), { href: '/clans' }))));
+// первое нажатие спрашивает, второе делает
+function sure(b, text, f) { let on = false; const t = b.textContent; b.onclick = async () => { if (!on) { on = true; b.textContent = text; setTimeout(() => { on = false; b.textContent = t; }, 4000); return; } b.disabled = true; try { await f(); } catch (e) { toast(e.message); b.disabled = false; } }; }
+
+// форма одна: и создать, и изменить
+function form(c, done) {
+  const f = el('form'), v = { color: c?.color || SW[0], icon: c?.icon || 'shield' };
+  const inp = (id, label, max, val, ph) => { const d = el('div'), l = el('label', 'lbl', label), i = el('input', 'field'); l.htmlFor = i.id = id; i.maxLength = max; i.value = val || ''; i.placeholder = ph || ''; d.append(l, i); return [d, i]; };
+  const [dn, name] = inp('cn', 'Имя клана', 20, c?.name, 'Ночная смена'), [dt, tg] = inp('ct', 'Тег', 4, c?.tag, 'NGHT'), [dm, motto] = inp('cm', 'Девиз', 80, c?.motto, 'Не спим, играем');
+  const top = el('div', c ? '' : 'two'); top.append(dn); if (!c) top.append(dt);
+  tg.oninput = () => { tg.value = tg.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); draw(); };
+  const sw = el('div', 'sws'), ic = el('div', 'ics'), pv = el('div', 'ch face cv cv0'), chk = el('label', 'chk'), box = el('input'); box.type = 'checkbox'; box.checked = c ? c.open : true; chk.append(box, 'Открытый: вступить может любой. Закрытый: только по твоей ссылке');
+  const draw = () => {
+    sw.replaceChildren(...SW.map(k => { const b = el('button'); b.type = 'button'; b.style.background = k; b.setAttribute('aria-label', 'Цвет ' + k); b.setAttribute('aria-pressed', String(k === v.color)); b.onclick = () => { v.color = k; draw(); }; return b; }));
+    ic.replaceChildren(...ICONS.map(k => { const b = el('button'); b.type = 'button'; b.append(emblem(k, v.color)); b.setAttribute('aria-label', 'Эмблема ' + k); b.setAttribute('aria-pressed', String(k === v.icon)); b.onclick = () => { v.icon = k; draw(); }; return b; }));
+    const t = el('div'), h = el('h1', 'disp', name.value || 'Имя клана'); t.append(h, el('p', '', motto.value || 'Девиз клана')); pv.style.setProperty('--uc', v.color);
+    const n = el('p'); n.append(ctag({ t: c?.tag || tg.value, c: v.color }), 'твой_ник'); t.append(n); pv.replaceChildren(emblem(v.icon, v.color), t);
+  };
+  name.oninput = motto.oninput = draw; draw();
+  const go = el('button', 'btn main', c ? 'Сохранить' : 'Создать клан'), er = el('span', 'err'), run = el('div', 'run'); er.setAttribute('role', 'alert'); run.append(go, er);
+  f.append(pv, top, dm, el('p', 'lbl', 'Цвет'), sw, el('p', 'lbl', 'Эмблема'), ic, chk, run);
+  f.onsubmit = async e => { e.preventDefault(); er.textContent = ''; go.disabled = true; try { done(await post(c ? 'save' : 'create', { name: name.value, tag: tg.value, motto: motto.value, open: box.checked, ...v })); } catch (x) { er.textContent = x.message; } go.disabled = false; };
+  return f;
+}
+
+function list(j) {
+  const head = el('header'); head.append(el('h1', 'disp', 'Кланы'), el('p', 'lead', 'Собери своих. Очки идут за турниры у любых стримеров, в счёт клана попадают десять лучших за месяц. Первого числа всё с нуля.'));
+  const my = j.me?.clan, ol = el('ol', 'rows');
+  ol.append(...j.rows.map((c, i) => { const li = el('li'), a = el('a', 'r'), n = el('span', 'nm'), b = el('b'); a.href = '/clan/' + c.tag; b.append(ctag({ t: c.tag, c: c.color }), c.name); n.append(b, el('small', '', `${people(c.members)} · ${c.open ? 'открытый' : 'по приглашению'}`)); a.append(el('span', 'pl', String(i + 1)), emblem(c.icon, c.color), n, el('b', 'pt disp', String(c.pts))); li.append(a); return li; }));
+  let top;
+  if (my) { const a = el('a', 'btn main', `Открыть ${my.name}`); a.href = '/clan/' + my.tag; top = card('Твой клан', a); }
+  else if (j.me) { const b = el('button', 'btn main', 'Создать свой клан'); b.type = 'button'; top = card('Ты пока без клана', el('p', 'muted', 'Вступи в любой открытый из списка или собери свой. До 30 человек.'), b); b.style.marginTop = '12px'; b.onclick = () => top.replaceChildren(el('h2', '', 'Новый клан'), form(null, r => { location.href = '/clan/' + r.tag; })); }
+  else top = card('Свой клан', el('p', 'muted', j.acc ? 'Войди через Twitch, чтобы создать клан или вступить.' : 'Кланы откроются, когда включат вход через Twitch.'), el('br'), j.acc ? twitchLink('/clans') : '');
+  main.replaceChildren(head, top, card('Рейтинг месяца', j.rows.length ? ol : el('p', 'muted', 'Кланов ещё нет. Первый займёт первое место сразу.')));
+}
+
+function one(j) {
+  const c = j.clan, me = c.me, col = okHex(c.color) ? c.color : SW[0];
+  document.title = `${c.name} · StreamQuest`;
+  const hd = el('section', 'card ch face cv cv0'), t = el('div'), h = el('h1', 'disp', c.name); hd.style.setProperty('--uc', col);
+  t.append(h, ctag({ t: c.tag, c: col })); if (c.motto) t.append(el('p', '', c.motto)); hd.append(emblem(c.icon, col), t);
+  const nums = el('div', 'nums'); for (const [v, s] of [[c.pts ? `#${c.place}` : '—', 'место в месяце'], [c.pts, plural(c.pts, 'балл', 'балла', 'баллов')], [`${c.members.length}/${c.max}`, 'человек']]) { const d = el('div'); d.append(el('b', 'disp', String(v)), el('span', '', s)); nums.append(d); }
+  const st = card('', nums, el('p', 'lead', c.toNext ? `До места выше ${pts(c.toNext)}. Считаются десять лучших.` : c.pts ? 'Первые в этом месяце. Догонят, если расслабитесь.' : 'В этом месяце ещё никто не играл. Сыграй турнир у любого стримера, и клан попадёт в рейтинг.'));
+  const out = [hd, st];
+  if (me.in) {
+    const link = `${location.origin}/clan/${c.tag}${c.open ? '' : '?i=' + c.code}`, i = el('input', 'field'), b = el('button', 'btn', 'Копировать'), cp = el('div', 'copy'); i.value = link; i.readOnly = true; i.setAttribute('aria-label', 'Ссылка-приглашение'); b.type = 'button'; b.onclick = () => copy(b, link); cp.append(i, b);
+    out.push(card('Позвать своих', el('p', 'muted', c.open ? 'Вступить может любой, у кого есть ссылка.' : 'Клан закрытый, без этой ссылки не войти. Кидай только своим.'), el('br'), cp));
+  } else if (!j.user) out.push(card('Вступить', el('p', 'muted', 'Нужен вход через Twitch.'), el('br'), j.acc ? twitchLink(location.pathname + location.search, 'Войти и вступить') : ''));
+  else if (me.other) out.push(card('', el('p', 'muted', 'Ты уже в другом клане. Чтобы вступить сюда, сначала выйди из своего.')));
+  else if (!c.open && !code) out.push(card('', el('p', 'muted', 'Клан закрытый. Попроси у главы ссылку-приглашение.')));
+  else { const b = el('button', 'pb', `Вступить в ${c.name}`); b.type = 'button'; b.onclick = async () => { b.disabled = true; try { await post('join', { tag: c.tag, code }); history.replaceState(null, '', '/clan/' + c.tag); toast('Ты в клане'); load(); } catch (e) { toast(e.message); b.disabled = false; } }; out.push(b); }
+  const ol = el('ol', 'rows');
+  ol.append(...c.members.map((m, i) => {
+    const li = el('li'), r = el('div', 'r'), n = el('span', 'nm'), a = el('a', '', m.name), b = el('b'); a.href = '/u/' + m.login; a.style.color = 'inherit'; b.append(a);
+    n.append(b, el('small', '', `${m.lead ? 'глава · ' : ''}уровень ${m.level}`)); r.append(el('span', 'pl', String(i + 1)), avatar(m.avatar, m.name), n, el('b', 'pt disp', String(m.pts)));
+    if (me.lead && !m.lead) { const x = el('div', 'acts'), g = el('button', 'btn', 'Сделать главой'), k = el('button', 'btn', 'Убрать'); for (const q of [g, k]) q.type = 'button'; sure(g, 'Точно?', async () => { await post('lead', { login: m.login }); load(); }); sure(k, 'Точно?', async () => { await post('kick', { login: m.login }); load(); }); x.append(g, k); const w = el('li'); li.append(r, x); x.style.padding = '0 0 10px 44px'; return li; }
+    li.append(r); return li;
+  }));
+  const team = card('Состав', ol);
+  if (me.lead && c.members.length > 1) { const b = el('button', 'quiet', 'Управлять составом'); b.type = 'button'; b.onclick = () => { b.textContent = team.classList.toggle('manage') ? 'Готово' : 'Управлять составом'; }; team.append(b); }
+  out.push(team);
+  if (me.lead) {
+    const wrap = el('div'), b = el('button', 'btn', 'Изменить клан'); b.type = 'button'; b.onclick = () => wrap.replaceChildren(form(c, () => { toast('Сохранено'); load(); })); wrap.append(b);
+    out.push(card('Ты глава', wrap));
+    if (!c.open) { const r = el('button', 'quiet', 'Сменить ссылку-приглашение, старая перестанет работать'); r.type = 'button'; r.onclick = async () => { try { await post('save', { ...c, newCode: true }); toast('Ссылка новая'); load(); } catch (e) { toast(e.message); } }; out.at(-1).append(r); }
+  }
+  if (me.in) { const b = el('button', 'quiet', 'Выйти из клана'); b.type = 'button'; sure(b, c.members.length === 1 ? 'Ты последний, клан закроется. Точно?' : me.lead ? 'Главой станет старший участник. Точно?' : 'Точно выйти?', async () => { await post('leave'); location.href = '/clans'; }); out.push(b); }
+  main.replaceChildren(...out);
+}
+load();
+}
+</script>
+</body>
+</html>

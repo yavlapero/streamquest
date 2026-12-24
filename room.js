@@ -51,7 +51,7 @@ export class Room {
     this.code = rid(5, AB);
     this.cup = null;        // большой турнир: пускаем только с пропуском
     this.passes = null;     // id профиля → номер пропуска
-    this.badges = new Map(); // id профиля → надетый трофей
+    this.faces = new Map();  // id профиля → трофей, тег клана и фраза победы
     this.bal = new Map();   // баланс зрителей с профилем: id профиля → баллы
     this.queue = [];
     this.tour = null;
@@ -241,9 +241,12 @@ export class Room {
   }
 
   lookMsg(m) {
-    return JSON.stringify({ t: 'look', match: { id: m.id, game: this.cur.id, round: m.round, final: m.final, done: m.done, ids: m.ids, w: m.done ? m.st.winner : null,
+    return JSON.stringify({ t: 'look', match: { id: m.id, game: this.cur.id, round: m.round, final: m.final, done: m.done, ids: m.ids, w: m.done ? m.st.winner : null, wl: this.winLine(m),
       names: Object.fromEntries(m.ids.map(x => [x, this.nick(x)])), v: this.cur.view(m.st, null, Date.now()) } });
   }
+
+  // фраза победителя: видят проигравший и болельщики на своей странице. На сцену OBS не идёт
+  winLine(m) { const w = m.done && this.who(m.st.winner); return (w && this.faces.get(w.uid)?.l) || undefined; }
 
   // выбор один на турнир и только пока интрига жива: осталось хотя бы трое
   fan(pid, id) {
@@ -280,7 +283,7 @@ export class Room {
   }
 
   loadBadge(uid) {
-    store.badge(uid).then(b => { if (b) this.badges.set(uid, b); else this.badges.delete(uid); this.changed(); }).catch(() => {});
+    store.face(uid).then(f => { this.faces.set(uid, f); this.changed(); }).catch(() => {});
   }
 
   award(p, delta, why, kind) {
@@ -501,7 +504,7 @@ export class Room {
     return {
       code: this.code, name: this.name, phase: this.phase, brand: this.brand || null, guests: this.guests, cup: this.cup,
       game: G.id, gname: G.name, group: G.group, rules: G.rules, games: LIST,
-      players: [...this.players.values()].map(p => ({ id: p.id, nick: p.nick, on: this.live(p), bot: !!p.bot, inB: p.inB, out: p.out, tw: !!p.uid, b: p.uid ? this.badges.get(p.uid) : undefined, f: fans.get(p.id) })),
+      players: [...this.players.values()].map(p => ({ id: p.id, nick: p.nick, on: this.live(p), bot: !!p.bot, inB: p.inB, out: p.out, tw: !!p.uid, b: this.faces.get(p.uid)?.b || undefined, c: this.faces.get(p.uid)?.c || undefined, f: fans.get(p.id) })),
       acc: accounts, top: this.topNow(), points: POINTS,
       host: this.host.online,
       rounds: this.rounds && this.rounds.map((r, i) => ({ name: this.roundName(i), n: r.map(x => { const live = !!x.m && !this.matches.get(x.m)?.done; return { p: x.p, w: x.w, live, m: live ? x.m : undefined }; }) })),
@@ -513,7 +516,7 @@ export class Room {
   topNow() {
     return [...this.players.values()].filter(p => p.uid && this.bal.get(p.uid) > 0)
       .sort((a, b) => this.bal.get(b.uid) - this.bal.get(a.uid)).slice(0, 5)
-      .map(p => ({ name: p.nick, avatar: p.avatar, pts: this.bal.get(p.uid), badge: this.badges.get(p.uid) }));
+      .map(p => ({ name: p.nick, avatar: p.avatar, pts: this.bal.get(p.uid), badge: this.faces.get(p.uid)?.b, clan: this.faces.get(p.uid)?.c }));
   }
 
   mview(m, id) {
@@ -522,7 +525,7 @@ export class Room {
       id: m.id, game: G.id, round: m.round, final: m.final, done: m.done,
       opp: m.ids.filter(x => x !== id).map(x => this.nick(x)), oppBot: m.ids.some(x => x !== id && this.who(x)?.bot),
       names: Object.fromEntries(m.ids.map(x => [x, this.nick(x)])),
-      v: G.view(m.st, id, Date.now()), sum: G.summary ? G.summary(m.st, id) : '',
+      v: G.view(m.st, id, Date.now()), sum: G.summary ? G.summary(m.st, id) : '', wl: m.st.winner !== id ? this.winLine(m) : undefined,
     };
   }
 

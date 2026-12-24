@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { Room, setStore, setNews } from './room.js';
 import { ICONS } from './quest.js';
+import { clanApi } from './clans.js';
 import { openStore } from './store.js';
 import { makeAuth } from './auth.js';
 
@@ -275,6 +276,9 @@ async function wear(req, res) {
   return json(res, 200, { worn: id });
 }
 
+// ---------- кланы и оформление зрителя ----------
+const clanRoutes = clanApi({ store, auth, json: jsonOut, readBody, clean, refresh: ids => { for (const r of rooms.values()) for (const p of r.players.values()) if (ids.includes(p.uid)) r.loadBadge(p.uid); } });
+
 // ---------- лавка для зрителя ----------
 const buying = new Set(); // защита от двойного клика: одна покупка за раз на зрителя
 async function shop(req, res, url) {
@@ -324,7 +328,7 @@ function sendFile(req, res, f, type) {
   const gz = x.gz && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
   send(res, 200, gz ? x.gz : x.body, type, { 'Cache-Control': 'no-cache', ETag: x.tag, Vary: 'Accept-Encoding', ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
 }
-const ROUTES = [[/^\/$/, 'index.html'], [/^\/me$/, 'me.html'], [/^\/top$/, 'top.html'], [/^\/studio$/, 'studio.html'], [/^\/u\/[a-z0-9_]{1,25}$/, 'u.html'],
+const ROUTES = [[/^\/$/, 'index.html'], [/^\/me$/, 'me.html'], [/^\/top$/, 'top.html'], [/^\/studio$/, 'studio.html'], [/^\/clans$/, 'clan.html'], [/^\/clan\/[A-Za-z0-9]{2,4}$/, 'clan.html'], [/^\/u\/[a-z0-9_]{1,25}$/, 'u.html'],
   [/^\/h\/[A-Z0-9]{5}$/, 'host.html'], [/^\/p\/[A-Z0-9]{5}$/, 'play.html'], [/^\/o\/[A-Z0-9]{5}$/, 'overlay.html'],
   [/^\/c\/[a-z0-9_]{1,25}$/, 'play.html'], [/^\/c\/[a-z0-9_]{1,25}\/obs$/, 'overlay.html']];
 
@@ -344,6 +348,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   if (p.startsWith('/api/shop/')) return shop(req, res, url).catch(e => { console.error('лавка:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
+  if (p === '/api/look' || p === '/api/clans' || p.startsWith('/api/clan/')) return needStore ? clanRoutes(req, res, url).catch(e => { console.error('кланы:', e.message); json(res, 500, { error: 'Ошибка сервера' }); }) : json(res, 404, { error: 'профили выключены' });
   if (p === '/api/wear') return wear(req, res).catch(e => { console.error('трофей:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (p.startsWith('/api/studio')) return studio(req, res, url).catch(e => { console.error('студия:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
@@ -601,7 +606,7 @@ let closing = false;
 async function seasonsTick() {
   if (!needStore || closing) return;
   closing = true;
-  try { for (const x of await store.closeSeasons()) spread(x.slug, x.list); } finally { closing = false; }
+  try { for (const x of await store.closeSeasons()) spread(x.slug, x.list); await store.closeClanMonth(); } finally { closing = false; }
 }
 setInterval(() => void seasonsTick().catch(e => console.error('сезоны:', e.message)), Number(env.SQ_SEASON_TICK) || 300000);
 

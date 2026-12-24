@@ -198,7 +198,7 @@ function render() {
       if (pub.players.some(x => x.bot)) acts.push(btn('Убрать ботов', '', () => send({ t: 'unbots' })));
       const psig = pub.players.map(x => x.id + x.on + x.tw + (x.b?.n || '')).join();
       if ($('ppl').dataset.sig !== psig) { $('ppl').dataset.sig = psig; $('ppl').replaceChildren(...pub.players.map(x => {
-        const d = el('div', x.on ? '' : 'off'), nn = el('span', '', x.nick); nn.append(SQ.badge(x.b)); d.append(nn);
+        const d = el('div', x.on ? '' : 'off'), nn = el('span', '', x.nick); nn.prepend(SQ.ctag(x.c)); nn.append(SQ.badge(x.b)); d.append(nn);
         if (x.tw) d.append(el('small', 'badge', 'twitch'));
         if (x.bot) d.append(el('small', '', 'бот')); else if (!x.on) d.append(el('small', '', 'не в сети'));
         const k = el('button', '', '✕'); k.type = 'button'; k.setAttribute('aria-label', `Убрать ${x.nick}`); k.onclick = () => send({ t: 'kick', id: x.id }); d.append(k);

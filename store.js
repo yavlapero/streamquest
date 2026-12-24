@@ -1,5 +1,6 @@
 // Хранилище профилей зрителей и баллов. Баллы общие на профиль, в истории видно, у какого стримера заработаны. В проде Postgres (Neon) по DATABASE_URL.
 // Без DATABASE_URL поднимаем Postgres прямо в памяти процесса (PGlite): всё работает, но после перезапуска пусто.
+import { CLAN_SCHEMA, clanStore } from './clans.js';
 import { QUEST_SCHEMA, questStore, BADGE_COLS, BADGE_JOIN, withBadge } from './quest.js';
 const SCHEMA = `
 create table if not exists users (
@@ -152,13 +153,18 @@ export async function openStore(url) {
   const db = await connect(url);
   await db.exec(SCHEMA);
   await db.exec(QUEST_SCHEMA);
+  await db.exec(CLAN_SCHEMA);
   const one = async (s, p) => (await db.q(s, p)).rows[0];
 
   const quest = questStore(db, one, MIN_AGE_DAYS);
 
+  const clans = clanStore(db, one, quest, MIN_AGE_DAYS);
+
   return {
     ...quest,
+    ...clans,
     kind: db.kind,
+    raw: db.kind === 'memory' ? s => db.exec(s) : undefined, // только для тестов на временной базе
 
     // вход через Twitch: создаём или обновляем профиль
     user: tw => one(
@@ -181,7 +187,7 @@ export async function openStore(url) {
         if (young) { const o = out.get(r.user) || { user: r.user, balance: 0, given: 0, capped: false, young: true }; o.young = true; o.balance = (await q('select balance from users where id = $1', [r.user])).rows[0].balance; out.set(r.user, o); continue; }
         const today = (await q(`select coalesce(sum(delta), 0)::int as s from ledger where user_id = $1 and delta > 0 and kind is distinct from 'refund' and created_at > now() - interval '24 hours'`, [r.user])).rows[0].s;
         const delta = Math.max(0, Math.min(r.delta, DAY_CAP - today));
-        if (delta > 0) await q('insert into ledger (user_id, tournament_id, channel, delta, reason, kind, chan_uid) values ($1, $2, $3, $4, $5, $6, $7)', [r.user, tour, channel, delta, r.why, r.kind || null, chanUid]);
+        if (delta > 0) await q('insert into ledger (user_id, tournament_id, channel, delta, reason, kind, chan_uid, clan_id) values ($1, $2, $3, $4, $5, $6, $7, (select clan_id from clan_members where user_id = $1))', [r.user, tour, channel, delta, r.why, r.kind || null, chanUid]);
         const b = (await q('update users set balance = balance + $2, earned = earned + $2 where id = $1 returning balance', [r.user, delta])).rows[0].balance;
         const o = out.get(r.user) || { user: r.user, balance: 0, given: 0, capped: false };
         o.balance = b; o.given += delta; o.capped ||= delta < r.delta;
@@ -212,7 +218,7 @@ export async function openStore(url) {
         `with t as (select user_id, sum(delta)::int as pts, max(id) as last from ledger where delta > 0 and kind is distinct from 'refund' and created_at > now() - $1::interval group by user_id)
          select pts, (select count(*)::int from t x where x.pts > t.pts or (x.pts = t.pts and x.last < t.last)) + 1 as place from t where user_id = $2`,
         [PERIODS[p], u.id])) || { pts: 0, place: null };
-      return { user: { login: u.login, name: u.name, avatar: u.avatar, since: u.created_at }, stats: st, periods, trophies: await quest.trophies(u.id), worn: await quest.worn(u.id) };
+      return { user: { login: u.login, name: u.name, avatar: u.avatar, since: u.created_at }, stats: st, periods, trophies: await quest.trophies(u.id), worn: await quest.worn(u.id), look: await clans.lookOf(u.id), clan: await clans.clanOf(u.id) };
     },
 
     balance: async user => (await one('select balance from users where id = $1', [user]))?.balance ?? 0,
@@ -273,7 +279,8 @@ export async function openStore(url) {
           (select count(*)::int from shop_orders) as orders,
           (select coalesce(sum(total), 0)::int from watch) as watch_minutes,
           (select count(*)::int from cups) as cups, (select count(*)::int from cups where status = 'done') as cups_done,
-          (select count(*)::int from cup_progress where pass_no is not null) as passes, (select count(*)::int from trophy_own) as trophies`);
+          (select count(*)::int from cup_progress where pass_no is not null) as passes, (select count(*)::int from trophy_own) as trophies,
+          (select count(*)::int from clans where not deleted) as clans, (select count(*)::int from clan_members) as clan_members`);
       const weeks = await q1(`select to_char(date_trunc('week', started_at), 'YYYY-MM-DD') as week, count(*) filter (where humans >= 5)::int as live, count(*)::int as all,
           round(avg(humans), 1)::float as avg_humans from tournaments where started_at > now() - interval '8 weeks' group by 1 order by 1`);
       return { ...t, repeat_share: t.players ? +(t.players_repeat / t.players).toFixed(2) : 0, weeks };
@@ -374,7 +381,7 @@ export async function openStore(url) {
       const where = (await db.q(`select channel, sum(delta)::int as pts from ledger where user_id = $1 group by channel order by pts desc limit 10`, [user])).rows;
       const history = (await db.q(`select delta, reason, channel, created_at from ledger where user_id = $1 order by id desc limit 40`, [user])).rows;
       const today = (await one(`select coalesce(sum(delta), 0)::int as s from ledger where user_id = $1 and delta > 0 and kind is distinct from 'refund' and created_at > now() - interval '24 hours'`, [user])).s;
-      return { user: me, stats, where, history, today, cap: DAY_CAP, trophies: await quest.trophies(user), worn: await quest.worn(user) };
+      return { user: me, stats, where, history, today, cap: DAY_CAP, trophies: await quest.trophies(user), worn: await quest.worn(user), look: await clans.lookOf(user), clan: await clans.clanOf(user), chase: await clans.chase(user) };
     },
   };
 }

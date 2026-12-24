@@ -71,9 +71,9 @@
 
   // сетка: группы по 2 или 3 плюс финал со стримером
   function bracket(box, pub, me, onPick) {
-    const nm = names(pub), bd = new Map(pub.players.filter(p => p.b).map(p => [p.id, p.b]));
+    const nm = names(pub), bd = new Map(pub.players.filter(p => p.b).map(p => [p.id, p.b])), cl = new Map(pub.players.filter(p => p.c).map(p => [p.id, p.c]));
     const fans = new Map(pub.players.filter(p => p.f).map(p => [p.id, p.f]));
-    const who = x => { const n = el('span', '', nm(x)); if (bd.has(x)) n.append(badge(bd.get(x))); return n; };
+    const who = x => { const n = el('span'); n.append(ctag(cl.get(x)), nm(x)); if (bd.has(x)) n.append(badge(bd.get(x))); return n; };
     if (!pub.rounds) { box.replaceChildren(el('p', 'muted', 'Сетка появится, когда стример запустит турнир.')); return; }
     const cols = pub.rounds.map(r => {
       const col = el('div', 'col'), sl = el('div', 'slots');
@@ -133,7 +133,8 @@
     a.append(text);
     return a;
   }
-  const nmb = t => { const n = el('span', 'nm', t.name); if (t.badge) n.append(badge(t.badge)); return n; };
+  const ctag = c => (c && /^[A-Z0-9]{2,4}$/.test(c.t) ? Object.assign(el('span', 'ctag', c.t), { style: `--cc:${okHex(c.c) ? c.c : '#9147ff'}`, title: 'Клан ' + c.t }) : '');
+  const nmb = t => { const n = el('span', 'nm'); n.append(ctag(t.clan), t.name); if (t.badge) n.append(badge(t.badge)); return n; };
   function topList(box, top, title = 'Топ зрителей канала') {
     box.hidden = !top?.length;
     if (!top?.length) return;
@@ -194,6 +195,9 @@
     crown: 'M4 8l4 4 4-7 4 7 4-4-1.5 10h-13z', sword: 'M19 4l-1 5-7.5 7.5-3-3L15 6zM6.5 14.5l3 3-1.2 1.2-1-.5L5 20.5 3.5 19l2.3-2.3-.5-1z',
     star: 'M12 4l2.4 5.2 5.6.7-4.1 3.9 1.1 5.6-5-2.8-5 2.8 1.1-5.6L4 9.9l5.6-.7z', flame: 'M12.5 3c1 4 5.5 5.5 5.5 11a6 6 0 0 1-12 0c0-2.5 1.5-4 2.5-5.5.3 1.5 1 2.3 2 2.5C10 8 10.5 5 12.5 3z',
     skull: 'M12 4a7 7 0 0 0-7 7c0 2.5 1.2 4 2.5 5v3h9v-3c1.3-1 2.5-2.5 2.5-5a7 7 0 0 0-7-7zm-2.7 9.3a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6zm5.4 0a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6z',
+    shield: 'M12 3l7.5 2.5v6c0 5-3 8-7.5 9.5C7.5 19.5 4.5 16.5 4.5 11.5v-6z', eye: 'M12 6c5 0 8.5 4 9.5 6-1 2-4.5 6-9.5 6s-8.5-4-9.5-6C3.5 10 7 6 12 6zm0 2.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
+    paw: 'M12 11.5c3 0 5.5 3 5.5 5.5S15.5 20 12 19.5C8.5 20 6.5 19.5 6.5 17s2.5-5.5 5.5-5.5zM6 8a1.8 2.3 0 1 0 0 4.6A1.8 2.3 0 0 0 6 8zm12 0a1.8 2.3 0 1 0 0 4.6A1.8 2.3 0 0 0 18 8zM9.3 4a1.9 2.5 0 1 0 0 5 1.9 2.5 0 0 0 0-5zm5.4 0a1.9 2.5 0 1 0 0 5 1.9 2.5 0 0 0 0-5z',
+    moon: 'M15 3.5A9 9 0 1 0 20.5 15 7.5 7.5 0 0 1 15 3.5z', snow: 'M11 3h2v5l4-2.5 1 1.7-4 2.4 0 0 4 2.4-1 1.7-4-2.3v0L17 17l-1 1.7-3-1.9V21h-2v-4.2l-3 1.9L7 17l4-2.6v0l-4 2.3-1-1.7 4-2.4 0 0-4-2.4 1-1.7L11 8z',
     bolt: 'M13.5 3L6 13.5h4.8L9.5 21 18 10h-5z', diamond: 'M7.5 5h9L21 10l-9 10L3 10z',
   };
   // форма растёт вместе с редкостью: круг, щит, шестиугольник, звезда. Отличить можно и без цвета
@@ -206,6 +210,8 @@
     i.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><path class="o" d="${SHAPE[t]}"/><path class="n" d="${SHAPE[t]}" transform="translate(5.800 5.800) scale(.82)"/><path class="g" d="${ICO[icon] || ICO.star}" transform="translate(14 14) scale(1.500)"/></svg>`;
     return i;
   }
+  // эмблема клана: щит своего цвета
+  function emblem(icon, color, cls = 'medal') { const i = medal(icon, 2, cls); i.style.setProperty('--tc', okHex(color) ? color : '#9147ff'); return i; }
   // значок у ника. b = { i: рисунок, t: редкость, n: подпись }
   function badge(b) { if (!b) return ''; const m = medal(b.i, b.t, 'bdg'); m.title = b.n; m.setAttribute('role', 'img'); m.setAttribute('aria-label', 'Трофей: ' + b.n); return m; }
   const hm = m => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h && r ? `${h} ч ${r} мин` : h ? `${h} ч` : `${r} мин`; };
@@ -222,12 +228,12 @@
   function trophyCard(t, extra) {
     const c = el('div', `tro t${t.tier}`), tx = el('div', 'tx'), a = el('a', '', t.chan);
     a.href = `/c/${t.slug}`;
-    const from = el('small', '', 'канал '); from.append(a);
+    const from = el('small', '', t.kind === 'clan' ? 'рейтинг кланов за месяц' : 'канал '); if (t.kind !== 'clan') from.append(a);
     tx.append(el('b', '', t.title), el('span', 'no', `№${t.no} из ${t.supply}`), el('span', 'ti', TIER[t.tier] + (t.pool ? ` · играло ${t.pool}` : '')), from);
     c.append(medal(t.icon, t.tier), tx);
     if (extra) c.append(extra);
     return c;
   }
 
-  window.SQ = { medal, badge, hm, day, left, ways, newsText, trophyCard, TIER, TIERC, ICONS: Object.keys(ICO), $, el, connect, names, frame, match, games, bracket, copy, blurb, plural, pts, avatar, twitchLink, topList, toast, applyBrand, chanHead, inkFor, okImg, okHex, DEF_ACC };
+  window.SQ = { medal, badge, emblem, ctag, hm, day, left, ways, newsText, trophyCard, TIER, TIERC, ICONS: Object.keys(ICO), $, el, connect, names, frame, match, games, bracket, copy, blurb, plural, pts, avatar, twitchLink, topList, toast, applyBrand, chanHead, inkFor, okImg, okHex, DEF_ACC };
 })();

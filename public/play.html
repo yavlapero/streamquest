@@ -164,7 +164,7 @@ body.theater .thp iframe{background:#000}body.theater .thc iframe{background:var
 <script src="/sea3d.js"></script><script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script>
 <script>
 {
-const { $, el, connect, match, bracket, names, blurb, pts, avatar, twitchLink, topList, toast, applyBrand, chanHead, medal, badge, hm, day, ways, newsText, TIER } = SQ, till = SQ.left;
+const { $, el, connect, match, bracket, names, blurb, pts, avatar, twitchLink, topList, toast, applyBrand, chanHead, medal, badge, hm, day, ways, newsText, TIER, ctag } = SQ, till = SQ.left;
 // два адреса: /p/КОД (разовый турнир) и /c/логин (постоянная ссылка канала стримера)
 const seg = location.pathname.split('/');
 const slug = seg[1] === 'c' ? seg[2] : null;
@@ -247,7 +247,9 @@ function lookGot(M) {
   // матч закончился: даём увидеть исход и переходим к следующему
   if (M.done && !lookT) lookT = setTimeout(() => { lookT = 0; lookId = null; look = null; lookSync(); }, 3500);
 }
-function lookPick(l) { return (you?.fan && l.find(x => x.p.includes(you.fan))) || l.find(x => x.r === 'Финал со стримером') || l[l.length - 1]; }
+// сначала любимчик, потом свой клан, потом финал
+function lookPick(l) { const my = pub.players.find(p => p.id === you?.id)?.c?.t, mates = my ? new Set(pub.players.filter(p => p.c?.t === my).map(p => p.id)) : null;
+  return (you?.fan && l.find(x => x.p.includes(you.fan))) || (mates && l.find(x => x.p.some(i => mates.has(i)))) || l.find(x => x.r === 'Финал со стримером') || l[l.length - 1]; }
 // показываем матч всем, кто сам сейчас не играет
 function lookSync() {
   const l = liveList(), can = !!pub && ['running', 'final'].includes(pub.phase) && you?.st !== 'match';
@@ -259,7 +261,7 @@ function lookSync() {
 function lookUI() {
   const l = liveList(), nm = names(pub);
   $('lkh').textContent = !look ? 'Смотрим матч' : look.done ? `Победа: ${look.names[look.w] || 'ничья'}` : look.ids.map(i => look.names[i]).join(' против ');
-  $('lkr').textContent = look?.round || '';
+  $('lkr').textContent = look?.done && look.wl ? `«${look.wl}»` : look?.round || '';
   $('lookv').hidden = !l.length && !look;
   const sig = JSON.stringify([l.map(x => x.id), lookId]);
   if ($('lsw').dataset.sig !== sig) { $('lsw').dataset.sig = sig; $('lsw').hidden = l.length < 2; $('lsw').replaceChildren(...l.map(x => { const b = el('button', '', x.p.map(nm).join(' – ')); b.type = 'button'; b.setAttribute('aria-pressed', String(x.id === lookId)); b.onclick = () => lookAt(x.id); return b; })); const on = $('lsw').querySelector('[aria-pressed="true"]'); if (on) $('lsw').scrollLeft = on.offsetLeft - $('lsw').offsetLeft - 20; }
@@ -271,7 +273,7 @@ function lookUI() {
   if (mine) return $('fanv').replaceChildren(el('p', '', mine.out ? `Ты болел за ${mine.nick}, но он вылетел.` : pub.phase === 'final' ? `Ты угадал: ${mine.nick} в финале.` : `Ты болеешь за ${mine.nick}. Он это видит.`));
   if (!can || left.length < 3) return $('fanv').replaceChildren();
   const box = el('div', 'fans');
-  box.append(...left.map(p => { const b = el('button', '', p.nick); b.type = 'button'; b.append(badge(p.b)); b.onclick = () => send({ t: 'fan', id: p.id }); return b; }));
+  box.append(...left.map(p => { const b = el('button', '', p.nick); b.type = 'button'; b.prepend(ctag(p.c)); b.append(badge(p.b)); b.onclick = () => send({ t: 'fan', id: p.id }); return b; }));
   $('fanv').replaceChildren(el('p', '', `За кого болеешь?${you.tw && pub.players.filter(p => p.inB && !p.bot).length > 1 ? ` Угадаешь победителя отбора: +${pub.points.fan} баллов.` : ''} Выбрать можно один раз.`), box);
 }
 
@@ -326,14 +328,14 @@ function cupUI(j) {
     }
   }
   const s = way('Занято мест', c.taken, c.slots, String); out.push(s);
-  if (c.list.length) { const l = el('div', 'plist'); l.append(...c.list.slice(0, 40).map(u => { const a = el('a'); a.href = `/u/${u.login}`; a.append(el('i', 'n', String(u.no)), u.name, badge(u.badge)); return a; })); out.push(l); }
+  if (c.list.length) { const l = el('div', 'plist'); l.append(...c.list.slice(0, 40).map(u => { const a = el('a'); a.href = `/u/${u.login}`; a.append(el('i', 'n', String(u.no)), ctag(u.clan), u.name, badge(u.badge)); return a; })); out.push(l); }
   box.replaceChildren(...out);
 }
 function cupVis() { $('cupv').hidden = !$('cupv').dataset.on || you?.st === 'match'; $('seav').hidden = !$('seav').dataset.on || you?.st === 'match'; }
 function seasonUI(j) {
   const box = $('seav'), s = j.season, h = j.hall; box.dataset.on = 1; cupVis();
   const parts = [], hh = el('h2', '', s ? `Сезон ${s.n} ` : 'Лимитированные трофеи'); if (s) hh.append(el('span', '', `осталось ${till(s.endsAt) || 'совсем чуть-чуть'}`)); parts.push(hh);
-  if (s && j.top.length) { const t = el('div', 'tops2'); t.append(...j.top.slice(0, 5).map((u, i) => { const r = el('p', 'tr'), nm = el('span', 'nm', u.name); nm.append(badge(u.badge)); r.append(el('b', 'n', String(i + 1)), avatar(u.avatar, u.name, 'ava sm'), nm, el('b', 'v', String(u.pts))); return r; })); parts.push(t); }
+  if (s && j.top.length) { const t = el('div', 'tops2'); t.append(...j.top.slice(0, 5).map((u, i) => { const r = el('p', 'tr'), nm = el('span', 'nm', u.name); nm.prepend(ctag(u.clan)); nm.append(badge(u.badge)); r.append(el('b', 'n', String(i + 1)), avatar(u.avatar, u.name, 'ava sm'), nm, el('b', 'v', String(u.pts))); return r; })); parts.push(t); }
   const row = (icon, tier, t, d, n, of) => { const r = el('div', 'hallr'), x = el('div'), e = el('em', '', n == null ? '' : String(n)); if (of) e.append(el('small', '', `из ${of} осталось`)); x.append(el('b', '', t), el('span', '', d)); r.append(medal(icon, tier), x, e); return r; };
   if (s) parts.push(row('crown', 3, 'Три места сезона', 'Топ-3 по баллам заберут корону. Дальше таблица обнулится', null));
   if (h.beat.left) parts.push(row('skull', 2, `Гроза ${j.brand.name}`, 'Обыграй стримера в финале', h.beat.left, h.beat.supply));
@@ -438,7 +440,7 @@ function ladder(j) {
   $('ladh').replaceChildren(s ? `Сезон ${s.n} ` : 'Топ канала ', el('span', '', s ? `осталось ${till(s.endsAt) || 'чуть-чуть'}` : 'за месяц'));
   $('ladl').replaceChildren(...(j.top.length ? j.top.map((t, i) => {
     const li = el('li'), nm = el('b', '', t.name); if (t.login === mine) li.className = 'me';
-    nm.append(badge(t.badge));
+    nm.prepend(ctag(t.clan)); nm.append(badge(t.badge));
     li.append(el('span', 'n', String(i + 1)), avatar(t.avatar, t.name), nm, el('i', '', String(t.pts)));
     return li;
   }) : [el('li', 'empty', 'Пока пусто. Первый турнир всё изменит')]));
@@ -456,7 +458,7 @@ function offline(brand) {
 // текст с жирными кусками без innerHTML
 function rich(box, parts) { box.replaceChildren(...parts.map(x => (Array.isArray(x) ? el(x[0], '', x[1]) : document.createTextNode(x)))); }
 function show(id) { for (const s of ['s-off', 's-nick', 's-lobby', 's-game', 's-res']) $(s).hidden = s !== id; }
-function showRes(h, p) { $('rh').textContent = h; $('rp').textContent = p; show('s-res'); }
+function showRes(h, p, says) { $('rh').textContent = h; $('rp').textContent = p; if (says) $('rp').append(el('br'), el('span', 'says', `${says[0]}: «${says[1]}»`)); show('s-res'); }
 
 function render() {
   if (!pub) return;
@@ -519,7 +521,7 @@ function render() {
       $('lrules').textContent = `${pub.gname}. ${pub.rules}`;
       const ps = pub.players.filter(p => p.on);
       $('lcount').textContent = ps.length;
-      $('chips').replaceChildren(...ps.map(p => { const c = el('span', p.id === you.id ? 'me' : '', p.nick); c.append(badge(p.b)); return c; }));
+      $('chips').replaceChildren(...ps.map(p => { const c = el('span', p.id === you.id ? 'me' : '', p.nick); c.prepend(ctag(p.c)); c.append(badge(p.b)); return c; }));
       $('lpts').hidden = !pub.acc;
       if (pub.acc) {
         if (you.tw) rich($('lpts'), ['У тебя в профиле ', ['b', balTxt], '. ']);
@@ -530,7 +532,7 @@ function render() {
     }
     case 'match': G.update(v); return show('s-game');
     case 'wait': return showRes('Победа!', `${v?.sum ? v.sum + '. ' : ''}Ждём, кто выйдет из соседней группы, матч начнётся сам.`);
-    case 'out': return showRes('Ты вылетел', `${v ? `${v.round}, ${vs}. ` : ''}${done ? winTxt : `Матчи продолжаются: смотри ниже и выбирай, за кого болеть.`}`);
+    case 'out': return showRes('Ты вылетел', `${v ? `${v.round}, ${vs}. ` : ''}${done ? winTxt : `Матчи продолжаются: смотри ниже и выбирай, за кого болеть.`}`, v?.wl && [v.opp.length > 1 ? 'Победитель' : v.opp[0], v.wl]);
     case 'champ': return showRes('Ты выиграл отбор!', `Дальше финал против ${S} в эфире. Он начнёт, когда будет готов. Не закрывай страницу.`);
     case 'won': return showRes(pub.final ? `Ты обыграл ${S}!` : 'Ты выиграл турнир!', pub.final ? 'Из всего отбора до финала дошёл только ты.' : 'Финала со стримером в этот раз не было.');
     case 'lostfinal': return showRes(`${S} отбился`, 'Ты прошёл весь отбор и сыграл со стримером при всём чате.');

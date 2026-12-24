@@ -40,13 +40,13 @@ h1.disp{font-size:56px;line-height:.95}
 </head>
 <body>
 <div class="wrap">
-  <nav class="nav" aria-label="Разделы"><a class="brand" href="/">StreamQuest</a><a href="/top">Рейтинг</a><a href="/me">Профиль</a></nav>
+  <nav class="nav" aria-label="Разделы"><a class="brand" href="/">StreamQuest</a><a href="/top">Рейтинг</a><a href="/clans">Кланы</a><a href="/me">Профиль</a></nav>
   <main id="main"><p class="muted">Загружаю профиль…</p></main>
 </div>
 <script src="/sq.js"></script>
 <script>
 {
-const { $, el, avatar, plural, trophyCard, badge } = SQ;
+const { $, el, avatar, plural, trophyCard, badge, ctag, okHex } = SQ;
 const login = location.pathname.split('/').pop();
 fetch(`/api/u/${login}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(render).catch(() => render(null));
 const card = (title, ...k) => { const c = el('section', 'card'); if (title) c.append(el('h2', '', title)); c.append(...k); return c; };
@@ -54,8 +54,12 @@ function render(d) {
   if (!d) { document.title = 'Не найдено · StreamQuest'; return $('main').replaceChildren(card('Такого зрителя нет', el('p', 'muted', 'Возможно, он ещё ни разу не входил через Twitch.'))); }
   const u = d.user, s = d.stats;
   document.title = `${u.name} · StreamQuest`;
-  const hero = el('section', 'card hero'), t = el('div');
-  t.append(el('h1', '', u.name));
+  const L = d.look || {}, hero = el('section', `card hero face cv cv${L.cover || 0}`), t = el('div'), h1 = el('h1', '', u.name);
+  if (okHex(L.accent)) hero.style.setProperty('--uc', L.accent);
+  if (d.clan) { const a = el('a'); a.href = `/clan/${d.clan.tag}`; a.append(ctag({ t: d.clan.tag, c: d.clan.color })); h1.prepend(a); }
+  t.append(h1);
+  if (L.motto) t.append(el('p', '', L.motto));
+  if (L.level) t.append(el('span', 'lv', `Уровень ${L.level.n}`), ' ');
   const tw = el('a', '', `twitch.tv/${u.login}`); tw.href = `https://twitch.tv/${u.login}`; tw.rel = 'noopener'; tw.target = '_blank';
   t.append(tw);
   hero.append(avatar(u.avatar, u.name), t);

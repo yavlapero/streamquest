@@ -68,21 +68,22 @@ export const SEASON_MS = Number(process.env.SQ_SEASON_MS) || 14 * 864e5; // се
 export const SEASON_MIN = 5;      // меньше людей в сезоне: трофеи за места не выдаём
 export const CUP_WIN_MIN = 4;     // победа в отборочном турнире даёт пропуск, если играло хотя бы столько людей
 export const LIMIT = { pioneer: 30, beat: 10 }; // лимитированные трофеи каждого канала
-export const ICONS = ['cup', 'crown', 'sword', 'star', 'flame', 'skull', 'bolt', 'diamond'];
+export const ICONS = ['cup', 'crown', 'sword', 'star', 'flame', 'skull', 'bolt', 'diamond', 'shield', 'eye', 'paw', 'moon', 'snow'];
 
 // редкость 1..4: обычный, редкий, эпический, легендарный. pool = сколько аккаунтов Twitch реально играло
 export function tierOf(kind, no, pool) {
   if (kind === 'cup') return pool >= 32 ? 4 : pool >= 16 ? 3 : pool >= 4 ? 2 : 1;
   if (kind === 'season') return Math.max(1, (pool >= 100 ? 4 : pool >= 30 ? 3 : 2) - (no > 1 ? 1 : 0));
+  if (kind === 'clan') return pool >= 20 ? 4 : pool >= 8 ? 3 : 2;
   if (kind === 'beat') return pool >= 16 ? 3 : pool >= 4 ? 2 : 1;
   return 1;
 }
 
 // значок у ника: подставляется в запросы, где уже есть таблица users u
-export const BADGE_COLS = `, bo.id as b_id, bo.no as b_no, bo.pool as b_pool, bt.kind as b_kind, bt.icon as b_icon, bt.title as b_title, bt.supply as b_supply, bw.name as b_chan`;
-export const BADGE_JOIN = ` left join trophy_own bo on bo.id = u.wear left join trophies bt on bt.id = bo.trophy_id left join users bw on bw.id = bt.owner`;
-export const badgeOf = r => (r?.b_id ? { i: r.b_icon, t: tierOf(r.b_kind, r.b_no, r.b_pool), n: `${r.b_title} №${r.b_no} из ${r.b_supply}, канал ${r.b_chan}` } : null);
-export const withBadge = r => { const { b_id, b_no, b_pool, b_kind, b_icon, b_title, b_supply, b_chan, ...u } = r; const badge = badgeOf(r); return badge ? { ...u, badge } : u; };
+export const BADGE_COLS = `, bo.id as b_id, bo.no as b_no, bo.pool as b_pool, bt.kind as b_kind, bt.icon as b_icon, bt.title as b_title, bt.supply as b_supply, bw.name as b_chan, kc.tag as k_tag, kc.color as k_color`;
+export const BADGE_JOIN = ` left join trophy_own bo on bo.id = u.wear left join trophies bt on bt.id = bo.trophy_id left join users bw on bw.id = bt.owner left join clan_members km on km.user_id = u.id left join clans kc on kc.id = km.clan_id`;
+export const badgeOf = r => (r?.b_id ? { i: r.b_icon, t: tierOf(r.b_kind, r.b_no, r.b_pool), n: `${r.b_title} №${r.b_no} из ${r.b_supply}${r.b_kind === 'clan' ? '' : `, канал ${r.b_chan}`}` } : null);
+export const withBadge = r => { const { b_id, b_no, b_pool, b_kind, b_icon, b_title, b_supply, b_chan, k_tag, k_color, ...u } = r; const badge = badgeOf(r); if (badge) u.badge = badge; if (k_tag) u.clan = { t: k_tag, c: k_color }; return u; };
 
 const trophyOf = r => ({ id: r.id, kind: r.kind, title: r.title, icon: r.icon, no: r.no, supply: r.supply, pool: r.pool, tier: tierOf(r.kind, r.no, r.pool), chan: r.chan, slug: r.slug, at: r.got_at });
 
@@ -240,6 +241,12 @@ export function questStore(db, one, minAgeDays) {
       const r = (await db.q(`select t.kind, count(o.id)::int as n from trophies t left join trophy_own o on o.trophy_id = t.id where t.owner = $1 and t.kind in ('pioneer', 'beat') group by t.kind`, [owner])).rows;
       const left = k => LIMIT[k] - (r.find(x => x.kind === k)?.n || 0);
       return { pioneer: { left: left('pioneer'), supply: LIMIT.pioneer }, beat: { left: left('beat'), supply: LIMIT.beat } };
+    },
+    // трофей месяца для десятки клана. Хозяин записи: глава клана, на карточке вместо канала пишем «клан»
+    clanTrophy: async (q, c, place) => {
+      const t = await make(q, c.leader, 'clan', c.ym, `Клан ${c.tag}, ${place} место`, c.icon, c.users.length), out = [];
+      for (let i = 0; i < c.users.length; i++) out.push(await give(q, t, c.users[i], c.pool, i + 1));
+      return out.filter(Boolean);
     },
     trophies: async user => (await db.q(`select o.id, o.no, o.pool, o.got_at, t.kind, t.title, t.icon, t.supply, c.name as chan, c.login as slug from trophy_own o join trophies t on t.id = o.trophy_id join users c on c.id = t.owner
       where o.user_id = $1 order by o.id desc limit 200`, [user])).rows.map(trophyOf).sort((a, b) => b.tier - a.tier || a.no / a.supply - b.no / b.supply),
