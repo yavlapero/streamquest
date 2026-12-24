@@ -13,8 +13,8 @@
 .wrap{max-width:680px;margin:auto;padding:16px 14px 56px;display:flex;flex-direction:column;gap:16px}
 .nav{display:flex;align-items:center;gap:18px;font-size:15px}.nav a{color:var(--mute);text-decoration:none;font-weight:600}.nav a.brand{color:#fff;font-weight:800;margin-right:auto}.nav a[aria-current]{color:var(--y)}
 #main{display:flex;flex-direction:column;gap:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}.card h2{font-size:20px;margin-bottom:8px}
-h1.disp{font-size:56px;line-height:.95;text-transform:uppercase}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px}.card h2{font-size:20px;margin-bottom:8px}
+h1.disp{font-size:56px;line-height:.95}
 .lead{color:var(--soft);margin-top:6px}
 .rows{list-style:none;margin:0;padding:0}.rows li+li{border-top:1px solid var(--line)}
 .rows .r{display:flex;align-items:center;gap:12px;padding:10px 4px;color:var(--ink);text-decoration:none}.rows a.r:hover{background:var(--bg3)}
@@ -26,12 +26,12 @@ h1.disp{font-size:56px;line-height:.95;text-transform:uppercase}
 .nums{display:flex;flex-wrap:wrap;gap:10px 28px}.nums b{display:block;font-size:40px;line-height:1}.nums span{font-size:13px;color:var(--soft)}
 .lbl{display:block;font-size:14px;font-weight:700;margin:14px 0 6px;color:var(--ink)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:0 12px}
-.sws,.ics{display:flex;flex-wrap:wrap;gap:8px}.sws button{width:36px;height:36px;border-radius:8px;border:0}.ics button{width:52px;height:52px;padding:6px;border-radius:8px;border:1px solid var(--line2);background:var(--bg3)}.ics .medal{width:100%;height:100%}
+.sws,.ics{display:flex;flex-wrap:wrap;gap:8px}.sws button{width:36px;height:36px;border-radius:var(--r);border:0}.ics button{width:52px;height:52px;padding:6px;border-radius:var(--r);border:1px solid var(--line2);background:var(--bg3)}.ics .medal{width:100%;height:100%}
 [aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg2),0 0 0 4px #fff}
 .chk{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:15px}.chk input{flex:none;width:18px;height:18px;accent-color:var(--acc)}
 .run{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}.err{color:var(--bad);font-size:14px}
 .copy{display:flex;gap:8px}.copy .field{flex:1;font-size:14px}
-.acts{display:none;gap:6px}.manage .acts{display:flex}.ch{border-radius:12px}.acts button{min-height:34px;padding:0 10px;font-size:13px}
+.acts{display:none;gap:6px}.manage .acts{display:flex}.ch{border-radius:var(--r)}.acts button{min-height:34px;padding:0 10px;font-size:13px}
 .quiet{background:none;border:0;color:var(--soft);text-decoration:underline;font-size:14px;padding:6px 0}
 </style>
 </head>
@@ -40,7 +40,7 @@ h1.disp{font-size:56px;line-height:.95;text-transform:uppercase}
   <nav class="nav" aria-label="Разделы"><a class="brand" href="/">StreamQuest</a><a href="/top">Рейтинг</a><a href="/clans" aria-current="page">Кланы</a><a href="/me">Профиль</a></nav>
   <main id="main"><p class="muted">Загружаю…</p></main>
 </div>
-<script src="/sq.js"></script>
+<script src="/px.js"></script><script src="/sq.js"></script>
 <script>
 {
 const { $, el, avatar, plural, pts, twitchLink, emblem, ctag, copy, toast, ICONS, okHex } = SQ;
@@ -94,7 +94,8 @@ function one(j) {
   if (c.wait?.name || c.wait?.motto) t.append(el('span', 'wait', `${c.wait.name && c.wait.motto ? 'Имя и девиз' : c.wait.name ? 'Имя' : 'Девиз'} на проверке: пока видят только свои, остальные видят тег`)); hd.append(emblem(c.icon, col), t);
   const nums = el('div', 'nums'); for (const [v, s] of [[c.pts ? `#${c.place}` : '—', 'место в месяце'], [c.pts, plural(c.pts, 'балл', 'балла', 'баллов')], [`${c.members.length}/${c.max}`, 'человек']]) { const d = el('div'); d.append(el('b', 'disp', String(v)), el('span', '', s)); nums.append(d); }
   const st = card('', nums, el('p', 'lead', c.toNext ? `До места выше ${pts(c.toNext)}. Считаются десять лучших.` : c.pts ? 'Первые в этом месяце. Догонят, если расслабитесь.' : 'В этом месяце ещё никто не играл. Сыграй турнир у любого стримера, и клан попадёт в рейтинг.'));
-  const out = [hd, st];
+  const line = el('div', 'stand'); SQ.troupe(line, c.members.slice(0, 30).map(m => ({ id: m.login, nick: m.name, c: { c: col } }))); line.style.margin = '0';
+  const out = [hd, line, st];
   if (me.in) {
     const link = `${location.origin}/clan/${c.tag}${c.open ? '' : '?i=' + c.code}`, i = el('input', 'field'), b = el('button', 'btn', 'Копировать'), cp = el('div', 'copy'); i.value = link; i.readOnly = true; i.setAttribute('aria-label', 'Ссылка-приглашение'); b.type = 'button'; b.onclick = () => copy(b, link); cp.append(i, b);
     out.push(card('Позвать своих', el('p', 'muted', c.open ? 'Вступить может любой, у кого есть ссылка.' : 'Клан закрытый, без этой ссылки не войти. Кидай только своим.'), el('br'), cp));

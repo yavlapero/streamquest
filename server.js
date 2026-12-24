@@ -321,11 +321,13 @@ async function shop(req, res, url) {
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml' };
 // файлы читаем один раз: держим и сжатую копию, и метку версии, чтобы браузер не качал заново то, что у него уже есть
 const files = new Map();
-const addFile = (f, body) => files.set(f, { body, gz: /\.(js|css|html|svg|txt)$/.test(f) ? zlib.gzipSync(body, { level: 9 }) : null, tag: '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 16) + '"' });
+const addFile = (f, src, body = Buffer.from(src)) => files.set(f, { body, gz: /\.(js|css|html|svg|txt)$/.test(f) ? zlib.gzipSync(body, { level: 9 }) : null, tag: '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 16) + '"' });
 for (const f of fs.readdirSync(path.join(DIR, 'public'))) {
   const full = path.join(DIR, 'public', f);
   if (fs.statSync(full).isFile()) addFile(f, fs.readFileSync(full));
 }
+// бой на главной: те же правила, что в турнире, но считает их браузер посетителя
+addFile('fight-demo.js', fs.readFileSync(path.join(DIR, 'games', 'fight.js'), 'utf8').replace(/^import \{ randomInt \}.*$/m, 'const randomInt = (a, b) => (b == null ? Math.floor(Math.random() * a) : a + Math.floor(Math.random() * (b - a)));').replace('!!process.env.SQ_FAST', 'false'));
 for (const [p, b] of Object.entries(buildDocs(path.join(DIR, 'docs'), files.get('doc.html').body.toString(), env))) addFile(p.slice(1) + '.html', b);
 function sendFile(req, res, f, type) {
   const x = files.get(f);

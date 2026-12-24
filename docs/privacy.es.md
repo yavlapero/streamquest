@@ -53,6 +53,6 @@ Se puede tener cuenta desde los 14 años, o desde más si tu país lo exige. Los
 No hay cookies de publicidad ni de analítica, por eso no ves un cartel enorme. Solo hay lo necesario para funcionar:
 - **sq_s**: recuerda que has entrado. 30 días.
 - **sq_st**: protege la entrada con Twitch. 10 minutos.
-- **En la memoria del navegador**: idioma elegido, tu sitio en el torneo, tu luchador, si se muestra el reproductor de Twitch y el último panel de streamer. Se queda en tu dispositivo.
+- **En la memoria del navegador**: idioma elegido, tu sitio en el torneo, tu luchador, el nick que escribiste en la portada, si se muestra el reproductor de Twitch y el último panel de streamer. Se queda en tu dispositivo.
 Los avatares vienen de los servidores de Twitch, así que Twitch ve la IP de tu dispositivo al cargar la imagen.
 El reproductor y el chat de Twitch se cargan solo si pulsas «Mostrar stream y chat». Entonces Twitch puede poner sus propias cookies y conocerá tu IP. Si cambias de idea, pulsa «Ocultar stream y chat».

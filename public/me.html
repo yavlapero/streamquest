@@ -14,7 +14,7 @@ body{background:var(--bg);color:var(--ink)}
 #main{display:flex;flex-direction:column;gap:16px}
 .wrap{max-width:640px;margin:auto;padding:16px 14px 48px;display:flex;flex-direction:column;gap:16px}
 .nav{display:flex;align-items:center;gap:18px;font-size:15px}.nav a{color:var(--mute);text-decoration:none;font-weight:600}.nav a.brand{color:#fff;font-weight:800;margin-right:auto}.nav a[aria-current]{color:var(--y)}
-.card{background:var(--card);border-radius:16px;padding:16px}
+.card{background:var(--card);border-radius:var(--r);padding:16px}
 .card h2{font-size:20px;margin-bottom:10px}
 .muted{color:var(--mute)}
 .hero{display:flex;align-items:center;gap:14px}
@@ -39,8 +39,8 @@ body{background:var(--bg);color:var(--ink)}
 .soon{font-size:14px;color:var(--mute);line-height:1.5}
 .hero .mot{color:var(--ink);font-size:15px}
 .edit{display:flex;flex-direction:column;gap:8px}.fl{display:block;font-size:14px;font-weight:700;margin-top:4px}.fl .field{margin-top:6px;font-weight:500}.fl small{display:block;margin-top:4px;color:var(--soft);font-weight:500;font-size:13px}
-.sws{display:flex;flex-wrap:wrap;gap:8px}.sws button{width:36px;height:36px;border-radius:8px;border:2px solid transparent}.sws button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg2),0 0 0 4px #fff}
-.cvs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cvs button{height:56px;border-radius:8px;border:1px solid var(--line2)}.cvs button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg2),0 0 0 4px #fff}
+.sws{display:flex;flex-wrap:wrap;gap:8px}.sws button{width:36px;height:36px;border-radius:var(--r);border:2px solid transparent}.sws button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg2),0 0 0 4px #fff}
+.cvs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cvs button{height:56px;border-radius:var(--r);border:1px solid var(--line2)}.cvs button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg2),0 0 0 4px #fff}
 .st2{font-size:13px;min-height:20px}
 .goals{display:flex;flex-direction:column;gap:12px}.goal{display:flex;gap:12px;align-items:center}.goal .medal{width:44px;height:44px}.goal>div{flex:1}.goal b{display:block}.goal span{font-size:14px;color:var(--soft)}.goal .pbar3{margin-top:6px}
 .ntc{display:flex;flex-direction:column;gap:3px;padding:10px 0;font-size:15px}.ntc+.ntc{border-top:1px solid var(--line)}.ntc q{color:var(--soft);overflow-wrap:anywhere}
@@ -52,7 +52,7 @@ body{background:var(--bg);color:var(--ink)}
   <nav class="nav" aria-label="Разделы"><a class="brand" href="/">StreamQuest</a><a href="/top">Рейтинг</a><a href="/clans">Кланы</a><a href="/me" aria-current="page">Профиль</a></nav>
   <main id="main"><p class="muted">Загружаю профиль…</p></main>
 </div>
-<script src="/sq.js"></script>
+<script src="/px.js"></script><script src="/sq.js"></script>
 <script>
 {
 const { $, el, avatar, twitchLink, pts, plural, trophyCard, toast, ctag, emblem, okHex } = SQ;
@@ -103,7 +103,7 @@ function render({ acc, user, data, mod, notices }) {
   }));
   paint(data?.worn || 0);
   // оформление: меняешь, и карточка сверху сразу меняется
-  const face = () => { hero.className = `card hero face cv cv${L.cover}`; hero.style.setProperty('--uc', okHex(L.accent) ? L.accent : '#9147ff'); mot.textContent = L.motto; mot.hidden = !L.motto; };
+  const face = () => { main.querySelector('.room')?.style.setProperty('--uc', okHex(L.accent) ? L.accent : '#9147ff'); hero.className = `card hero face cv cv${L.cover}`; hero.style.setProperty('--uc', okHex(L.accent) ? L.accent : '#9147ff'); mot.textContent = L.motto; mot.hidden = !L.motto; };
   const ed = el('div', 'edit'), sws = el('div', 'sws'), cvs = el('div', 'cvs'), st2 = el('p', 'muted st2');
   let tm = 0;
   const save = () => { face(); st2.textContent = 'Сохраняю…'; clearTimeout(tm); tm = setTimeout(async () => {
@@ -138,7 +138,8 @@ function render({ acc, user, data, mod, notices }) {
   del.append(el('summary', '', 'Удалить аккаунт'), el('p', 'muted', 'Пропадут баллы, трофеи, клан, оформление и канал стримера. Вернуть их не сможем. Чтобы подтвердить, впиши свой логин Twitch.'), di, db, ds);
   dt.append(el('p', 'muted', 'Всё, что StreamQuest о тебе знает, можно забрать одним файлом или стереть.'), dl, del);
   const modc = mod != null ? [card('Модерация', el('p', 'muted', mod ? `Ждут решения: ${mod}` : 'Очередь пустая.'), el('br'), Object.assign(el('a', mod ? 'btn main' : 'btn', 'Открыть очередь'), { href: '/mod' }))] : [];
-  main.replaceChildren(hero, ...(nt.length ? [card('Решения модерации', ...nt)] : []), ...modc, card('К чему ты идёшь', goals), card('Оформление', ed), card(`Коллекция${tr.length ? ` · ${tr.length}` : ''}`, tr.length ? grid : el('p', 'muted', 'Пусто. Самый простой трофей, «Первопроходец», достаётся первым 30 игрокам на каждом канале: сыграй один турнир у нового стримера.')), card('', sum, today), card('Где заработал', ...list),
+  const rm = SQ.room(u.name, { clan: C, trophies: tr, accent: L.accent });
+  main.replaceChildren(rm, hero, ...(nt.length ? [card('Решения модерации', ...nt)] : []), ...modc, card('К чему ты идёшь', goals), card('Оформление', ed), card(`Коллекция${tr.length ? ` · ${tr.length}` : ''}`, tr.length ? grid : el('p', 'muted', 'Пусто. Самый простой трофей, «Первопроходец», достаётся первым 30 игрокам на каждом канале: сыграй один турнир у нового стримера.')), card('', sum, today), card('Где заработал', ...list),
     ...(hist.length ? [card('Последние начисления', hs)] : []),
     card('На что тратить', el('p', 'soon', 'Лавка есть на странице каждого стримера, который её открыл. Тратятся баллы, заработанные в его турнирах.')), card('Мои данные', dt));
 }

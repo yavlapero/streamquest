@@ -53,6 +53,6 @@ You can have an account from 14, or from an older age if your country requires i
 There are no advertising or analytics cookies, so there is no giant banner. Only what is needed to work:
 - **sq_s**: remembers that you are logged in. 30 days.
 - **sq_st**: protects the Twitch login. 10 minutes.
-- **In browser storage**: chosen language, your place in a tournament, your fighter, whether to show the Twitch player, the last streamer panel. This stays on your device.
+- **In browser storage**: chosen language, your place in a tournament, your fighter, the nickname you typed on the home page, whether to show the Twitch player, the last streamer panel. This stays on your device.
 Avatars come from Twitch servers, so Twitch sees your device's IP when a picture loads.
 The Twitch player and chat load only if you press “Show stream and chat”. Twitch may then set its own cookies and will learn your IP. If you change your mind, press “Hide stream and chat”.

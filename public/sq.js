@@ -122,7 +122,7 @@
   const plural = (n, one, few, many) => { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? many : b === 1 ? one : b > 1 && b < 5 ? few : many; };
   const pts = n => `${n} ${plural(n, 'балл', 'балла', 'баллов')}`;
   function avatar(url, name, cls = 'ava') {
-    const letter = () => el('i', cls, (name || '?')[0].toUpperCase());
+const letter = () => { const i = el('img', cls + ' px'); i.alt = ''; i.src = PX.face(name || '?'); return i; }; // нет фото: лицо из ника
     if (url && /^https:\/\/static-cdn\.jtvnw\.net\//.test(url)) { const i = el('img', cls + ' pic'); i.alt = ''; i.referrerPolicy = 'no-referrer'; i.onerror = () => i.replaceWith(letter()); i.src = url; return i; }
     return letter();
   }
@@ -137,12 +137,35 @@
     w.append(a, s);
     return w;
   }
+  // люди с никами: лобби, клан, сцена OBS. Новый человек входит, выбывший садится и гаснет
+  function troupe(box, list, { me = null, size = 3, uniform = true } = {}) {
+    const old = box._pp || new Map(), now = new Map(), first = !box._pp;
+    for (const p of list) {
+      const shirt = uniform && okHex(p.c?.c) ? p.c.c : undefined, sig = p.nick + shirt + (p.b?.n || '');
+      let e = old.get(p.id);
+      if (!e || e._sig !== sig) { e = el('div', 'pp' + (first ? '' : ' new')); e._sig = sig; const t = el('span', '', p.nick); t.translate = false; t.prepend(ctag(p.c)); e.append(PX.guy(p.nick, { shirt, size }), t); if (p.b) t.append(badge(p.b)); }
+      e.classList.toggle('me', p.id === me); e.firstChild.classList.toggle('out', !!p.out); e.firstChild.classList.toggle('hey', !!p.win); now.set(p.id, e);
+    }
+    box.classList.add('troupe'); box._pp = now; box.replaceChildren(...now.values());
+  }
+  // комната зрителя: его человечек, флаг клана на стене и трофеи на полке
+  function room(name, { clan, trophies = [], accent } = {}) {
+    const r = el('div', 'room'), wall = el('div', 'wall'), sh = el('div', 'shelf2'), col = okHex(clan?.color) ? clan.color : null;
+    if (okHex(accent)) r.style.setProperty('--uc', accent);
+    if (clan) { const f = emblem(clan.icon, col || '#9147ff', 'medal fl'); wall.append(f); }
+    const best = [...trophies].sort((a, b) => b.tier - a.tier).slice(0, 4); for (let i = 0; i < 4; i++) sh.append(best[i] ? Object.assign(medal(best[i].icon, best[i].tier), { title: best[i].title }) : el('i', 'gap'));
+    const g = PX.guy(name, { size: 6, shirt: col || undefined }); g.onclick = () => g.classList.toggle('hey');
+    wall.append(g, sh); r.append(wall); r.setAttribute('aria-hidden', 'true'); return r;
+  }
   // подвал: справка и правила с любой страницы
   function siteFoot() {
     if (/^\/o\/|\/obs$/.test(location.pathname)) return;
     const f = el('footer', 'sfoot'), l = (h, t) => Object.assign(el('a', '', t), { href: h });
     f.append(l('/help', 'Справка'), l('/rules', 'Правила'), l('/privacy', 'Данные и куки'), l('/contact', 'Связь'), el('span', '', 'StreamQuest независимый проект, с Twitch не связан.'));
+    // внизу каждой страницы сидит трибуна. Нажми на неё, и она вскочит
+    const c = el('canvas', 'crowd sfc'); c.setAttribute('aria-hidden', 'true'); if (!document.body.dataset.crowd) document.body.append(c);
     document.body.append(f);
+    if (c.isConnected) PX.crowd(c, { rows: 2, scale: 3, seed: 'foot' });
   }
   siteFoot();
   const ctag = c => (c && /^[A-Z0-9]{2,4}$/.test(c.t) ? Object.assign(el('span', 'ctag', c.t), { style: `--cc:${okHex(c.c) ? c.c : '#9147ff'}`, title: 'Клан ' + c.t }) : '');
@@ -202,28 +225,11 @@
   }
 
   // ---------- трофеи и большой турнир ----------
-  const ICO = {
-    cup: 'M7 4h10v5a5 5 0 0 1-10 0zM4 5h2v3a4 4 0 0 0 1 2.6A4 4 0 0 1 4 7zm16 0h-2v3a4 4 0 0 1-1 2.6A4 4 0 0 0 20 7zM11 14h2v3h3v2H8v-2h3z',
-    crown: 'M4 8l4 4 4-7 4 7 4-4-1.5 10h-13z', sword: 'M19 4l-1 5-7.5 7.5-3-3L15 6zM6.5 14.5l3 3-1.2 1.2-1-.5L5 20.5 3.5 19l2.3-2.3-.5-1z',
-    star: 'M12 4l2.4 5.2 5.6.7-4.1 3.9 1.1 5.6-5-2.8-5 2.8 1.1-5.6L4 9.9l5.6-.7z', flame: 'M12.5 3c1 4 5.5 5.5 5.5 11a6 6 0 0 1-12 0c0-2.5 1.5-4 2.5-5.5.3 1.5 1 2.3 2 2.5C10 8 10.5 5 12.5 3z',
-    skull: 'M12 4a7 7 0 0 0-7 7c0 2.5 1.2 4 2.5 5v3h9v-3c1.3-1 2.5-2.5 2.5-5a7 7 0 0 0-7-7zm-2.7 9.3a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6zm5.4 0a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6z',
-    shield: 'M12 3l7.5 2.5v6c0 5-3 8-7.5 9.5C7.5 19.5 4.5 16.5 4.5 11.5v-6z', eye: 'M12 6c5 0 8.5 4 9.5 6-1 2-4.5 6-9.5 6s-8.5-4-9.5-6C3.5 10 7 6 12 6zm0 2.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
-    paw: 'M12 11.5c3 0 5.5 3 5.5 5.5S15.5 20 12 19.5C8.5 20 6.5 19.5 6.5 17s2.5-5.5 5.5-5.5zM6 8a1.8 2.3 0 1 0 0 4.6A1.8 2.3 0 0 0 6 8zm12 0a1.8 2.3 0 1 0 0 4.6A1.8 2.3 0 0 0 18 8zM9.3 4a1.9 2.5 0 1 0 0 5 1.9 2.5 0 0 0 0-5zm5.4 0a1.9 2.5 0 1 0 0 5 1.9 2.5 0 0 0 0-5z',
-    moon: 'M15 3.5A9 9 0 1 0 20.5 15 7.5 7.5 0 0 1 15 3.5z', snow: 'M11 3h2v5l4-2.5 1 1.7-4 2.4 0 0 4 2.4-1 1.7-4-2.3v0L17 17l-1 1.7-3-1.9V21h-2v-4.2l-3 1.9L7 17l4-2.6v0l-4 2.3-1-1.7 4-2.4 0 0-4-2.4 1-1.7L11 8z',
-    bolt: 'M13.5 3L6 13.5h4.8L9.5 21 18 10h-5z', diamond: 'M7.5 5h9L21 10l-9 10L3 10z',
-  };
-  // форма растёт вместе с редкостью: круг, щит, шестиугольник, звезда. Отличить можно и без цвета
-  const SHAPE = [null, 'M32 4a28 28 0 1 1 0 56 28 28 0 0 1 0-56z', 'M32 3l25 8v19c0 16-10 26-25 31C17 56 7 46 7 30V11z', 'M32 2l26 15v30L32 62 6 47V17z',
-    'M32 1l7.8 8.3 11.1-2.8 2.8 11.1L63 25.5 58 32l5 6.5-9.3 7.9-2.8 11.1-11.1-2.8L32 63l-7.8-8.3-11.1 2.8-2.8-11.1L1 38.5 6 32l-5-6.5 9.3-7.9L13.1 6.5l11.1 2.8z'];
   const TIER = ['', 'обычный', 'редкий', 'эпический', 'легендарный'];
   const TIERC = ['', '#8b95a7', '#3ea6ff', '#c65bff', '#ffb800'];
-  function medal(icon, tier, cls = 'medal') {
-    const t = SHAPE[tier] ? tier : 1, i = el('i', `${cls} t${t}`);
-    i.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><path class="o" d="${SHAPE[t]}"/><path class="n" d="${SHAPE[t]}" transform="translate(5.800 5.800) scale(.82)"/><path class="g" d="${ICO[icon] || ICO.star}" transform="translate(14 14) scale(1.500)"/></svg>`;
-    return i;
-  }
-  // эмблема клана: щит своего цвета
-  function emblem(icon, color, cls = 'medal') { const i = medal(icon, 2, cls); i.style.setProperty('--tc', okHex(color) ? color : '#9147ff'); return i; }
+  // рисунки трофеев и флагов живут в px.js
+  function medal(icon, tier, cls = 'medal') { const i = el('i', `${cls} t${PX.RAMP[tier] ? tier : 1}`); i.innerHTML = PX.icon(icon, tier); return i; }
+  function emblem(icon, color, cls = 'medal') { const i = el('i', cls + ' flag'); i.innerHTML = PX.flag(icon, okHex(color) ? color : '#9147ff'); return i; }
   // значок у ника. b = { i: рисунок, t: редкость, n: подпись }
   function badge(b) { if (!b) return ''; const m = medal(b.i, b.t, 'bdg'); m.title = b.n; m.setAttribute('role', 'img'); m.setAttribute('aria-label', 'Трофей: ' + b.n); return m; }
   const hm = m => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h && r ? `${h} ч ${r} мин` : h ? `${h} ч` : `${r} мин`; };
@@ -259,5 +265,6 @@
     return b;
   }
 
-  window.SQ = { report, medal, badge, emblem, ctag, hm, day, left, ways, newsText, trophyCard, TIER, TIERC, ICONS: Object.keys(ICO), $, el, connect, names, frame, match, games, bracket, copy, blurb, plural, pts, avatar, twitchLink, topList, toast, applyBrand, chanHead, inkFor, okImg, okHex, DEF_ACC };
+  document.documentElement.style.setProperty('--trib', `url(${PX.still()})`);
+  window.SQ = { troupe, room, report, medal, badge, emblem, ctag, hm, day, left, ways, newsText, trophyCard, TIER, TIERC, ICONS: PX.names, $, el, connect, names, frame, match, games, bracket, copy, blurb, plural, pts, avatar, twitchLink, topList, toast, applyBrand, chanHead, inkFor, okImg, okHex, DEF_ACC };
 })();

@@ -18,35 +18,35 @@
 .warn p{max-width:1280px;margin:auto;padding:8px 20px}
 .work{max-width:1280px;margin:auto;padding:20px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px 28px;align-items:start}
 @media(max-width:860px){.work{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:16px}
 .card+.card{margin-top:16px}
 .card h2{font-size:18px;margin-bottom:6px}
 .card .muted{font-size:14px}
 .copy{display:flex;gap:8px;margin:10px 0 6px}.copy input{flex:1;height:44px;border-radius:9px;border:1px solid var(--line);background:var(--field);padding:0 10px;font-size:14px}
-.qr{display:block;width:150px;height:150px;border-radius:10px;margin-top:8px;background:#fff}
-.main h2{font-size:44px;line-height:1;text-transform:uppercase;font-family:"Sofia Sans Extra Condensed",Onest,sans-serif;font-weight:800}
+.qr{display:block;width:150px;height:150px;border-radius:var(--r);margin-top:8px;background:#fff}
+.main h2{font-size:44px;line-height:1;font-family:Handjet,Onest,sans-serif;font-weight:700}
 .main>p{margin-top:6px;color:var(--soft)}
 .nums{display:flex;gap:28px;margin:16px 0}.nums b{display:block;font-size:52px;line-height:1;color:var(--acc2)}.nums span{font-size:14px;color:var(--soft)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .err{color:var(--bad);font-weight:700;min-height:1px;margin-top:8px}
 .ppl{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.ppl div{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg2);border-radius:8px;padding:4px 4px 4px 12px;font-size:15px}
+.ppl div{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg2);border-radius:var(--r);padding:4px 4px 4px 12px;font-size:15px}
 .ppl div.off{opacity:.5}
 .ppl small{font-size:12px;color:var(--soft)}.ppl small.badge{color:#fff}
-.ppl button{border:0;background:var(--bg3);border-radius:6px;min-width:36px;min-height:36px;font-weight:700}.ppl button:hover{background:var(--bad);color:#fff}
+.ppl button{border:0;background:var(--bg3);border-radius:var(--r);min-width:36px;min-height:36px;font-weight:700}.ppl button:hover{background:var(--bad);color:#fff}
 .tops{margin-top:12px}
-.gamebox{max-width:520px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);padding:14px;margin-top:16px}
+.gamebox{max-width:520px;border-radius:var(--r);border:1px solid var(--line);background:var(--bg2);padding:14px;margin-top:16px}
 .pick{margin:14px 0 6px}.games{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}
-.gm{display:flex;flex-direction:column;align-items:flex-start;min-height:52px;padding:6px 14px;border:1px solid var(--line2);border-radius:8px;background:var(--bg3);font-weight:700;text-align:left}
+.gm{display:flex;flex-direction:column;align-items:flex-start;min-height:52px;padding:6px 14px;border:1px solid var(--line2);border-radius:var(--r);background:var(--bg3);font-weight:700;text-align:left}
 .gm small{font-weight:500;font-size:12px;color:var(--soft)}
 .gm.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);background:var(--accbg)}
 .bks{max-width:1280px;margin:auto;padding:4px 20px 40px}
 .bks h2{font-size:24px;margin-bottom:10px}
-.badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--live);color:#fff;font-size:12px;vertical-align:middle}
+.badge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:var(--r);background:var(--live);color:#fff;font-size:12px;vertical-align:middle}
 .orders{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.od{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg3);font-size:14px}
+.od{padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg3);font-size:14px}
 .od b{display:block}.od span{color:var(--soft);font-size:13px}
-.od .note{margin-top:6px;padding:4px 8px;border-radius:6px;background:var(--bg);color:var(--y);font-weight:700}
+.od .note{margin-top:6px;padding:4px 8px;border-radius:var(--r);background:var(--bg);color:var(--y);font-weight:700}
 .od .acts{display:flex;gap:6px;margin-top:8px}.od .acts .btn{min-height:34px;padding:0 12px;flex:1}
 .gst{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;flex-wrap:wrap}.gst input{accent-color:var(--acc);width:18px;height:18px}
 </style>
@@ -93,7 +93,7 @@
 
 <section class="bks"><h2>Сетка</h2><div class="bk" id="bk"></div></section>
 
-<script src="/sq.js"></script>
+<script src="/px.js"></script><script src="/sq.js"></script>
 <script src="/sea3d.js"></script><script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script><script src="/g-fight.js"></script>
 <script>
 {

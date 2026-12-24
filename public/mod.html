@@ -12,9 +12,9 @@
 <style>
 .wrap{max-width:640px;margin:auto;padding:16px 14px 56px;display:flex;flex-direction:column;gap:16px}
 .nav{display:flex;align-items:center;gap:18px;font-size:15px}.nav a{color:var(--mute);text-decoration:none;font-weight:600}.nav a.brand{color:#fff;font-weight:800;margin-right:auto}
-h1.disp{font-size:clamp(40px,12vw,56px);line-height:.95;text-transform:uppercase}.lead{color:var(--soft);margin-top:6px}
+h1.disp{font-size:clamp(40px,12vw,56px);line-height:.95}.lead{color:var(--soft);margin-top:6px}
 #main{display:flex;flex-direction:column;gap:12px}
-.q{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}.q.hot{border-color:var(--bad)}
+.q{padding:14px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg2)}.q.hot{border-color:var(--bad)}
 .q .tx{font-size:22px;font-weight:800;line-height:1.25;overflow-wrap:anywhere;margin:4px 0 10px}.q small{font-size:14px;color:var(--soft)}.q small b{color:var(--bad)}
 .q .run{display:grid;grid-template-columns:1fr 1fr;gap:10px}.q .run .btn{min-height:52px}.ok2{background:color-mix(in srgb,var(--ok) 24%,var(--bg3));border-color:var(--ok)}.no2{background:color-mix(in srgb,var(--bad) 20%,var(--bg3));border-color:var(--bad)}
 .log{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.log li{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.log b{flex:1;font-weight:500;overflow-wrap:anywhere}.log .y{color:var(--ok)}.log .n{color:var(--bad)}
@@ -27,7 +27,7 @@ h1.disp{font-size:clamp(40px,12vw,56px);line-height:.95;text-transform:uppercase
   <header><h1 class="disp">Модерация</h1><p class="lead">Пока текст здесь, чужие его не видят. Одобренный один раз текст больше не проверяется, отклонённый больше не пройдёт.</p></header>
   <main id="main"><p class="muted">Загружаю…</p></main>
 </div>
-<script src="/sq.js"></script>
+<script src="/px.js"></script><script src="/sq.js"></script>
 <script>
 {
 const { $, el } = SQ;

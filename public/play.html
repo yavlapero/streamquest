@@ -14,32 +14,32 @@
 .bar .logo{font-weight:800;color:var(--ink);text-decoration:none;letter-spacing:.02em}
 .bar .logo i{font-style:normal;color:var(--acc2)}
 .bar .net{flex:1}
-.card{background:color-mix(in srgb,var(--bg2) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:16px;backdrop-filter:blur(6px)}
+.card{background:color-mix(in srgb,var(--bg2) 92%,transparent);border:1px solid var(--line);border-radius:var(--r);padding:16px;backdrop-filter:blur(6px)}
 .card h2{font-size:26px;line-height:1.1;margin-bottom:8px}
 .card p{font-size:15px;line-height:1.45;color:#dedee3}
 .card label{display:block;font-size:13px;color:var(--soft);margin-bottom:4px}
-.card input{width:100%;height:48px;border-radius:8px;border:1px solid var(--line2);background:var(--field);padding:0 12px;font-size:16px;margin-bottom:12px}
+.card input{width:100%;height:48px;border-radius:var(--r);border:1px solid var(--line2);background:var(--field);padding:0 12px;font-size:16px;margin-bottom:12px}
 .card input:focus{border-color:var(--acc);outline:none}
 .card .big{font-size:52px;line-height:1;margin:10px 0 2px;color:var(--acc2)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.chips span{padding:4px 10px;border-radius:6px;background:var(--bg3);border:1px solid var(--line);font-size:14px}.chips .me{background:var(--y);border-color:var(--y);color:#111;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.chips span{padding:4px 10px;border-radius:var(--r);background:var(--bg3);border:1px solid var(--line);font-size:14px}.chips .me{background:var(--y);border-color:var(--y);color:#111;font-weight:700}
 .err{color:#ffb3a6;font-size:14px;margin-top:8px;min-height:1px}
 .bks h2{font-size:20px;margin-bottom:10px}
 .foot{font-size:13px;color:var(--soft);text-align:center}
 .foot a{color:inherit}
 .rules{margin-top:10px;font-size:14px!important;color:var(--soft)!important}
-.mechip{display:flex;align-items:center;gap:8px;padding:3px 10px 3px 3px;border-radius:22px;background:var(--bg3);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px;font-weight:700;max-width:52%}
+.mechip{display:flex;align-items:center;gap:8px;padding:3px 10px 3px 3px;border-radius:var(--r);background:var(--bg3);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px;font-weight:700;max-width:52%}
 .mechip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mechip .ava{width:28px;height:28px;font-size:13px}
 .small{font-size:13px!important;color:var(--soft)!important;margin-top:10px}
 .small a,.pinfo a{color:var(--acc2)}
 .lnk{background:none;border:0;padding:8px 0 0;color:var(--soft);text-decoration:underline;font-size:14px}
-.pinfo{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--bg3);border:1px solid var(--line);font-size:14px;line-height:1.45;color:#dedee3}
+.pinfo{margin-top:12px;padding:10px 12px;border-radius:var(--r);background:var(--bg3);border:1px solid var(--line);font-size:14px;line-height:1.45;color:#dedee3}
 .pinfo b{color:var(--y)}
-.tops{background:color-mix(in srgb,var(--bg2) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-#s-game{background:color-mix(in srgb,var(--bg2) 92%,transparent);border:1px solid var(--line);border-radius:12px;padding:12px}
+.tops{background:color-mix(in srgb,var(--bg2) 92%,transparent);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+#s-game{background:color-mix(in srgb,var(--bg2) 92%,transparent);border:1px solid var(--line);border-radius:var(--r);padding:12px}
 .off h2{font-size:24px}
 /* режим на компьютере: стрим слева, игра посередине, топ и чат справа */
-.thmode{font-size:13px;background:none;border:1px solid var(--line2);border-radius:6px;padding:3px 10px;color:var(--soft)}
+.thmode{font-size:13px;background:none;border:1px solid var(--line2);border-radius:var(--r);padding:3px 10px;color:var(--soft)}
 .thmode:hover{color:var(--ink);border-color:var(--acc)}
 body.theater{display:grid;grid-template-columns:minmax(0,1fr) 460px 340px;height:100dvh;overflow:hidden}
 body.theater .wrap{grid-column:2;grid-row:1;max-width:none;height:100dvh;overflow-y:auto;padding:10px 14px 30px;border-left:1px solid var(--line);border-right:1px solid var(--line);scrollbar-width:thin}
@@ -58,7 +58,7 @@ body.theater .thp iframe{background:#000}body.theater .thc iframe{background:var
 .lad{padding:12px 14px;border-bottom:1px solid var(--line);flex:none}
 .lad h3{margin:0 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:.04em}.lad h3 span{color:var(--dim);font-weight:600;text-transform:none;letter-spacing:0;font-size:13px}
 .lad ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.lad li{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;font-size:14px}
+.lad li{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:var(--r);font-size:14px}
 .lad li .n{width:18px;text-align:center;font-weight:800;color:var(--dim)}
 .lad li:nth-child(1) .n{color:var(--y)}.lad li:nth-child(2) .n{color:#cfd6de}.lad li:nth-child(3) .n{color:#e09a5a}
 .lad li .ava{width:24px;height:24px;font-size:11px}
@@ -66,17 +66,17 @@ body.theater .thp iframe{background:#000}body.theater .thc iframe{background:var
 .lad li i{font-style:normal;font-weight:800;color:var(--acc2)}
 .lad li.me{background:color-mix(in srgb,var(--y) 16%,transparent)}
 .lad .empty{color:var(--dim);font-size:13px}
-.tixv{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--accbg);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);font-size:14px;line-height:1.35}
+.tixv{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px 12px;border-radius:var(--r);background:var(--accbg);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);font-size:14px;line-height:1.35}
 .tixv .tk{font-size:26px;line-height:1}.tixv b{color:var(--ink)}.tixv span{color:var(--soft)}
-.tixv .bar2{height:6px;border-radius:3px;background:var(--bg4);margin-top:6px;overflow:hidden}.tixv .bar2 i{display:block;height:100%;background:var(--acc)}
+.tixv .bar2{height:6px;border-radius:var(--r);background:var(--bg4);margin-top:6px;overflow:hidden}.tixv .bar2 i{display:block;height:100%;background:var(--acc)}
 .shm{font-size:14px!important;color:var(--soft)!important;margin-bottom:12px}.shm b{color:var(--y)}
 .sitems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.si{display:flex;flex-direction:column;border:1px solid var(--line2);border-radius:10px;background:var(--bg3);overflow:hidden}
+.si{display:flex;flex-direction:column;border:1px solid var(--line2);border-radius:var(--r);background:var(--bg3);overflow:hidden}
 .si .pic{aspect-ratio:16/9;background:var(--bg) center/cover;display:grid;place-items:center;font-size:26px;color:var(--acc2)}
 .si .tx{padding:8px 10px;display:flex;flex-direction:column;gap:2px;flex:1}
 .si b{font-size:15px;line-height:1.25}.si small{font-size:12px;color:var(--soft);line-height:1.3}
 .si .pr{font-weight:800;color:var(--y);font-size:14px;margin-top:auto;padding-top:4px}
-.si button{margin:0 8px 8px;min-height:40px;border-radius:8px;border:0;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:14px}
+.si button{margin:0 8px 8px;min-height:40px;border-radius:var(--r);border:0;background:var(--acc);color:var(--acc-ink);font-weight:800;font-size:14px}
 .si button:disabled{background:var(--bg4);color:var(--dim)}
 .si input{margin:0 8px 8px;width:auto;height:40px;font-size:14px}
 .mine{margin-top:14px}.mine h3{font-size:14px;color:var(--soft);margin:0 0 6px}
@@ -90,12 +90,14 @@ body.theater .thp iframe{background:#000}body.theater .thc iframe{background:var
 .supp{text-align:center;font-size:14px;font-weight:700;color:var(--y)}
 .lookv{display:flex;flex-direction:column;gap:10px}.lookv[hidden]{display:none}
 .lh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.lh h2{font-size:20px!important;margin:0!important;overflow-wrap:anywhere}.lh span{font-size:13px;color:var(--soft);white-space:nowrap}
-.lbox{position:relative;width:100%;aspect-ratio:3/2;border-radius:10px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+.lbox{position:relative;width:100%;aspect-ratio:3/2;border-radius:var(--r);overflow:hidden;background:var(--bg);border:1px solid var(--line)}
 #lstage{position:absolute;left:0;top:0;width:720px;height:480px;transform-origin:0 0}
-.lsw{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}.lsw button,.fans button{flex:none;min-height:38px;padding:4px 12px;border-radius:8px;border:1px solid var(--line2);background:var(--bg3);font-size:14px;font-weight:600}
+.lsw{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}.lsw button,.fans button{flex:none;min-height:38px;padding:4px 12px;border-radius:var(--r);border:1px solid var(--line2);background:var(--bg3);font-size:14px;font-weight:600}
 .lsw button[aria-pressed="true"]{border-color:var(--acc);background:var(--accbg)}
 .fans{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.fans button:hover{border-color:var(--y)}
 .eye{width:100%;min-height:34px;border:0;border-top:1px solid var(--line);background:var(--bg3);color:var(--acc2);font-weight:700;font-size:13px}.eye:hover{background:var(--bg4)}
+#rg{height:112px;margin:-4px 0 12px;display:grid;place-items:end center;background:linear-gradient(#12102a 0 40%,#1a1440 0 78%,#3b3350 0);overflow:hidden}
+#net{white-space:nowrap}@media(max-width:430px){#net{font-size:0}}
 </style>
 </head>
 <body class="sea">
@@ -125,7 +127,7 @@ body.theater .thp iframe{background:#000}body.theater .thc iframe{background:var
     <p id="lwait"></p>
     <p class="rules" id="lrules"></p>
     <p class="big disp" id="lcount"></p><p>игроков в лобби</p>
-    <div class="chips" id="chips"></div>
+    <div class="stand" id="chips"></div>
     <div class="pinfo" id="lpts" hidden></div>
     <button class="pb ghost" id="leave" style="margin-top:14px">Выйти из списка</button>
   </section>
@@ -133,7 +135,7 @@ body.theater .thp iframe{background:#000}body.theater .thc iframe{background:var
   <p class="supp" id="supp" hidden></p>
   <section id="s-game" hidden></section>
 
-  <section class="card" id="s-res" hidden><h2 id="rh"></h2><p id="rp"></p><div class="pinfo" id="rpts" hidden></div></section>
+  <section class="card" id="s-res" hidden><div id="rg" aria-hidden="true"></div><h2 id="rh"></h2><p id="rp"></p><div class="pinfo" id="rpts" hidden></div></section>
 
   <section class="card lookv" id="lookv" hidden>
     <div class="lh"><h2 id="lkh"></h2><span id="lkr"></span></div>
@@ -157,7 +159,7 @@ body.theater .thp iframe{background:#000}body.theater .thc iframe{background:var
   <section class="bks" id="bks" hidden><h2>Сетка</h2><div class="bk" id="bk"></div></section>
 
 </div>
-<script src="/sq.js"></script>
+<script src="/px.js"></script><script src="/sq.js"></script>
 <script src="/sea3d.js"></script><script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script><script src="/g-fight.js"></script>
 <script>
 {
@@ -456,7 +458,7 @@ function offline(brand) {
 // текст с жирными кусками без innerHTML
 function rich(box, parts) { box.replaceChildren(...parts.map(x => (Array.isArray(x) ? el(x[0], '', x[1]) : document.createTextNode(x)))); }
 function show(id) { for (const s of ['s-off', 's-nick', 's-lobby', 's-game', 's-res']) $(s).hidden = s !== id; }
-function showRes(h, p, says) { $('rh').textContent = h; $('rp').textContent = p; if (says) $('rp').append(el('br'), el('span', 'says', `${says[0]}: «${says[1]}»`)); show('s-res'); }
+function showRes(h, p, says) { const mc = pub.players.find(x => x.id === you?.id)?.c?.c, gs = you.nick + you.st; if ($('rg').dataset.s !== gs) { $('rg').dataset.s = gs; $('rg').replaceChildren(PX.guy(you.nick || '?', { size: 5, shirt: SQ.okHex(mc) ? mc : undefined, cls: ['champ', 'won', 'wait'].includes(you.st) ? 'hey' : ['out', 'lostfinal'].includes(you.st) ? 'out' : '' })); } $('rh').textContent = h; $('rp').textContent = p; if (says) $('rp').append(el('br'), el('span', 'says', `${says[0]}: «${says[1]}»`)); show('s-res'); }
 
 function render() {
   if (!pub) return;
@@ -519,7 +521,7 @@ function render() {
       $('lrules').textContent = `${pub.gname}. ${pub.rules}`;
       const ps = pub.players.filter(p => p.on);
       $('lcount').textContent = ps.length;
-      $('chips').replaceChildren(...ps.map(p => { const c = el('span', p.id === you.id ? 'me' : '', p.nick); c.prepend(ctag(p.c)); c.append(badge(p.b)); return c; }));
+      SQ.troupe($('chips'), ps, { me: you.id });
       $('lpts').hidden = !pub.acc;
       if (pub.acc) {
         if (you.tw) rich($('lpts'), ['У тебя в профиле ', ['b', balTxt], '. ']);

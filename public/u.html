@@ -15,7 +15,7 @@ body{background:var(--bg);color:var(--ink)}
 .nav a{color:var(--mute);text-decoration:none;font-weight:600}
 .nav a.brand{color:#fff;font-weight:800;margin-right:auto}
 .nav a[aria-current]{color:var(--y)}
-.card{background:var(--card);border-radius:16px;padding:16px}
+.card{background:var(--card);border-radius:var(--r);padding:16px}
 .card h2{font-size:20px;margin-bottom:10px}
 .muted{color:var(--mute)}
 h1.disp{font-size:56px;line-height:.95}
@@ -27,7 +27,7 @@ h1.disp{font-size:56px;line-height:.95}
 .hero h1{font-size:30px;line-height:1.1}
 .hero a{color:var(--y)}
 .per{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.per div{background:var(--bg3);border-radius:12px;padding:12px}
+.per div{background:var(--bg3);border-radius:var(--r);padding:12px}
 .per span{display:block;font-size:13px;color:var(--mute)}
 .per b{display:block;font-size:38px;line-height:1;margin:4px 0}
 .per small{font-size:13px;color:var(--y)}
@@ -41,7 +41,7 @@ h1.disp{font-size:56px;line-height:.95}
   <nav class="nav" aria-label="Разделы"><a class="brand" href="/">StreamQuest</a><a href="/top">Рейтинг</a><a href="/clans">Кланы</a><a href="/me">Профиль</a></nav>
   <main id="main"><p class="muted">Загружаю профиль…</p></main>
 </div>
-<script src="/sq.js"></script>
+<script src="/px.js"></script><script src="/sq.js"></script>
 <script>
 {
 const { $, el, avatar, plural, trophyCard, badge, ctag, okHex } = SQ;
@@ -76,7 +76,7 @@ function render(d) {
   grid.append(...tr.map(t => { const c = trophyCard(t); if (t.id === d.worn) c.classList.add('on'); return c; }));
   if (w) t.querySelector('h1').append(badge({ i: w.icon, t: w.tier, n: w.title }));
   const rep = L.motto || d.look?.level?.earned ? SQ.report('user', u.login) : '';
-  $('main').replaceChildren(hero, ...(tr.length ? [card(`Коллекция · ${tr.length}`, grid)] : []), card('Баллы за период', per), card('Достижения', facts), rep);
+  $('main').replaceChildren(SQ.room(u.name, { clan: d.clan, trophies: tr, accent: L.accent }), hero, ...(tr.length ? [card(`Коллекция · ${tr.length}`, grid)] : []), card('Баллы за период', per), card('Достижения', facts), rep);
 }
 }
 </script>

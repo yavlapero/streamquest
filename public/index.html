@@ -4,150 +4,169 @@
 <meta charset="UTF-8">
 <script src="/i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StreamQuest · турнир зрителей на стриме</title>
-<meta name="description" content="Турнир зрителей на перерыве стрима: отбор на телефоне, победитель играет со стримером в эфире">
-<meta property="og:type" content="website"><meta property="og:site_name" content="StreamQuest">
-<meta property="og:title" content="StreamQuest · кто сыграет со мной?">
-<meta property="og:description" content="Турнир зрителей на перерыве стрима: отбор на телефоне, победитель играет со стримером в эфире">
-<meta property="og:image" content="https://streamquest.onrender.com/og.png"><meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="Зрители играют на выбывание по ссылке или QR: морской бой, дурак, шахматы, танки. Победитель играет со стримером в эфире.">
+<meta name="theme-color" content="#12102a">
+<title>StreamQuest: турниры зрителей на стриме</title>
+<meta name="description" content="Обыграй чат и сразись со стримером. Маленькие игры на телефоне, финал прямо в эфире.">
+<meta property="og:title" content="StreamQuest: обыграй чат, сразись со стримером">
+<meta property="og:description" content="Маленькие игры на телефоне, финал против стримера прямо в эфире.">
+<meta property="og:image" content="/og.png">
+<link rel="preload" href="/f-handjet-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/sq.css">
 <link rel="icon" href="/favicon.svg">
 <style>
-.hero{position:relative;isolation:isolate;overflow:hidden;border-bottom:1px solid var(--line);
-  background:radial-gradient(60% 90% at 90% 0%,color-mix(in srgb,var(--acc) 45%,transparent),transparent 65%),radial-gradient(50% 80% at 0% 100%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 70%),linear-gradient(160deg,#17171b,#0b0b0d)}
-.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(115deg,transparent 0 36px,rgba(255,255,255,.025) 36px 38px)}
-.hero>div{max-width:1120px;margin:auto;padding:22px 20px 52px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px 48px;align-items:center}
-@media(max-width:820px){.hero>div{grid-template-columns:minmax(0,1fr)}}
-.nav{grid-column:1/-1;display:flex;align-items:center;gap:18px}
-.brand{font-weight:800;font-size:19px;margin-right:auto}.brand i{font-style:normal;color:var(--acc2)}
-.nav a{color:var(--soft);text-decoration:none;font-weight:600;font-size:15px}.nav a:hover{color:var(--ink)}
-.kick{display:inline-block;font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;background:var(--acc);color:var(--acc-ink);padding:3px 10px;border-radius:4px}
-.hero h1{font-size:clamp(52px,8vw,104px);line-height:.88;text-transform:uppercase;margin-top:14px}
-.hero h1 em{font-style:normal;color:var(--acc2)}
-.hero p.lead{font-size:18px;margin-top:16px;max-width:34em;color:#dedee3}
-.form{background:rgba(24,24,27,.9);border:1px solid var(--line);border-radius:14px;padding:20px;backdrop-filter:blur(8px)}
-.form h2{font-size:22px;margin-bottom:4px}
-.form .sub{font-size:14px;color:var(--soft);margin-bottom:14px}
-.form label{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
-.form .field{margin-bottom:12px}
-.form .btn{width:100%}
-.form .err{color:var(--bad);font-size:14px;margin-top:8px;min-height:1px}
-.gp{border:0;padding:0;margin:0 0 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.gp legend{font-size:14px;color:var(--soft);margin-bottom:6px;padding:0}
-.gp label{position:relative;display:flex;flex-direction:column;border:1px solid var(--line2);background:var(--bg3);border-radius:8px;padding:8px 10px;cursor:pointer;line-height:1.3;margin:0;color:var(--ink)}
-.gp label:has(input:checked){border-color:var(--acc);box-shadow:0 0 0 1px var(--acc);background:var(--accbg)}
-.gp label:has(input:focus-visible){outline:2px solid var(--acc2);outline-offset:2px}
-.gp input{position:absolute;opacity:0;pointer-events:none}
-.gp b{font-size:15px}.gp small{font-size:12px;color:var(--soft)}
-.last{margin-top:10px;font-size:14px}
-.studio{display:flex;flex-direction:column;gap:10px;padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
-.studio .tw,.studio .btn{width:100%}
-.studio p{font-size:14px;color:var(--soft)}
-.who{display:flex;align-items:center;gap:10px;font-weight:700}.who .ava{width:36px;height:36px;font-size:16px}
-.or{font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
-.how{max-width:1120px;margin:auto;padding:40px 20px 56px}
-.how h2{font-size:44px;line-height:1;margin-bottom:22px;text-transform:uppercase}
-.how ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
-.how li{background:var(--bg2);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:10px;padding:16px}
-.how h3{font-size:18px;margin-bottom:4px}.how p{color:var(--soft);font-size:15px}
-.fmt{max-width:1120px;margin:auto;padding:0 20px 64px}
-.fmt h2{font-size:44px;line-height:1;text-transform:uppercase}.fmt>p{color:var(--soft);max-width:44em;margin:10px 0 22px}
-.fmt ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
-.fmt li{display:flex;gap:14px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
-.fmt .medal{width:52px;height:52px}.fmt h3{font-size:18px;margin-bottom:4px}.fmt li p{color:var(--soft);font-size:15px}
+.in{width:min(1160px,100% - 32px);margin:auto}
+/* арена: закат полосами, как в старых играх, экран над трибуной */
+.arena{position:relative;overflow:clip;background:linear-gradient(#12102a 0 16%,#1a1440 0 33%,#2a1b57 0 50%,#45246b 0 66%,#6b2f74 0 80%,#94406f 0 90%,#c2596a 0)}
+.nav{display:flex;align-items:center;gap:20px;padding:16px 0;font-size:16px;position:relative;z-index:2}
+.nav .brand{margin-right:auto;color:#fff;font-size:32px!important}
+.nav a{color:#d9d3ee;text-decoration:none;font-weight:600}.nav a:hover{color:#fff;text-decoration:underline;text-underline-offset:5px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:20px 48px;align-items:center;padding:14px 0 190px;position:relative;z-index:1}
+.arena h1{font-size:clamp(54px,6.6vw,98px);line-height:.92;text-wrap:balance;text-shadow:0 4px 0 #12102a}
+.arena .lead{font-size:18px;line-height:1.5;margin:20px 0 24px;max-width:33em;color:#ece8f8}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.go{display:inline-flex;align-items:center;justify-content:center;min-height:58px;padding:0 26px;background:var(--y);color:#1b1400;font-weight:800;font-size:19px;text-decoration:none}
+.go:hover{filter:brightness(1.08)}
+.cta .alt{color:#fff;font-weight:700;padding:12px 6px;text-underline-offset:5px}
+.scr{position:relative;background:#0b0a16;padding:12px 12px 0;box-shadow:0 0 0 4px #0b0a16,0 0 0 8px #3a2f66}
+.scr::before,.scr::after{content:"";position:absolute;top:100%;width:14px;height:260px;background:linear-gradient(90deg,#3a2f66 50%,#241c45 50%);z-index:-1}.scr::before{left:9%}.scr::after{right:9%}
+.scr .fg-st{border-radius:0;cursor:pointer}
+.scr.play .fg-st{cursor:default}
+.scr .g-head,.scr .fg-tip{display:none}.scr .g{gap:8px}.scr .turn{min-height:34px;padding:5px 10px;border:0;background:#1a1730;font-size:14px}
+.scr .fg-looks{position:absolute;left:12px;right:12px;bottom:112px;padding:8px;background:rgba(11,10,22,.86);z-index:2}
+.bar{display:flex;align-items:center;gap:10px 14px;min-height:54px;padding:8px 4px;flex-wrap:wrap}
+.bar p{flex:1;min-width:150px;font-size:15px;color:#d9d3ee}.bar p b{color:#fff}
+.lad5{display:flex;gap:4px;align-items:flex-end;list-style:none;margin:0;padding:0}.lad5 li{font-family:var(--disp);font-weight:700;font-size:19px;line-height:1;min-width:32px;padding:5px 7px 6px;text-align:center;background:#262042;color:#a79dcb}
+.lad5 li.ok{background:var(--ok);color:#04261a}.lad5 li.on{background:var(--y);color:#1b1400}.lad5 li.bad{background:var(--bad);color:#2a0505}
+.res{position:absolute;inset:12px 12px 54px;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:14px;background:rgba(11,10,22,.88);z-index:3}
+.res h2{font-size:clamp(36px,5vw,58px);line-height:.88}.res p{max-width:30em;color:#d9d3ee;font-size:15px}.res .run{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.res .go{min-height:50px;font-size:17px}
+#crowd{position:absolute;left:0;right:0;bottom:0;height:170px;z-index:1}
+/* дальше: темнота и свет только на том, что важно */
+.sec{padding:76px 0 8px}
+.sec h2{font-size:clamp(42px,5.4vw,70px);line-height:.96;text-wrap:balance}.sec .sub{color:var(--soft);font-size:18px;max-width:38em;margin-top:14px}
+.you{display:grid;grid-template-columns:320px minmax(0,1fr);gap:28px 64px;margin-top:34px;align-items:start}
+.mir{background:linear-gradient(#2a1b57 0 40%,#45246b 0 68%,#2c2540 0);padding:18px 18px 0;display:flex;flex-direction:column;align-items:center}
+.mir .plate{min-height:36px;font-family:var(--disp);font-weight:700;font-size:34px;line-height:1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mir .plate .bdg{vertical-align:-.1em}
+.mir label{align-self:stretch;margin:0 -18px;padding:14px 18px 18px;background:var(--bg2);font-size:15px;font-weight:600;color:var(--soft)}.mir .field{margin-top:8px;color:var(--ink)}
+.shelf{list-style:none;margin:0;padding:0}.shelf li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:4px 22px;align-items:center;padding:16px 0;border-top:4px solid #2a2442}.shelf li:first-child{border:0;padding-top:0}
+.shelf .medal{width:80px;height:80px}.shelf .flag{height:92px}.shelf h3{font-family:var(--disp);font-weight:700;font-size:30px;line-height:1}.shelf p{color:var(--soft);margin-top:4px;max-width:36em}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;margin-top:34px}
+.tile{position:relative;grid-column:span 2;display:block;overflow:hidden;background:#12102a}.tile:nth-child(-n+2){grid-column:span 3}
+.tile canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated}.tile div{padding:12px 16px 16px;background:var(--bg2)}.tile h3{font-family:var(--disp);font-weight:700;font-size:30px;line-height:1}.tile p{color:var(--soft);margin-top:3px}
+.str{border-top:4px solid var(--acc);margin-top:84px;padding:64px 0 0;background:linear-gradient(#191430 0 140px,#141122 0 280px,var(--bg) 0)}
+.two2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:36px 64px;align-items:start;margin-top:30px}
+.steps{list-style:none;counter-reset:n;margin:0;padding:0}.steps li{counter-increment:n;position:relative;padding:0 0 26px 62px}.steps li::before{content:counter(n);position:absolute;left:0;top:-4px;font-family:var(--disp);font-weight:700;font-size:58px;line-height:1;color:var(--acc2)}.steps li:not(:last-child)::after{content:"";position:absolute;left:12px;top:54px;bottom:6px;width:4px;background:repeating-linear-gradient(#3a2f66 0 4px,transparent 0 8px)}
+.steps h3{font-size:20px}.steps p{color:var(--soft);margin-top:2px;max-width:34em}
+.vow{margin-top:8px;padding:16px 18px;background:#1c1636;font-size:17px;max-width:36em}
+.desk{display:block;width:100%;max-width:560px;aspect-ratio:16/7;margin-top:26px;image-rendering:pixelated}
+body .sfoot{max-width:1192px}
+.form{background:var(--bg2);padding:22px;border:0}
+.form h2{font-size:34px}.form .sub{font-size:15px;color:var(--soft);margin:4px 0 14px}
+.form label{display:block;font-size:15px;color:var(--soft);margin-bottom:4px}.form .field{margin-bottom:14px}.form .btn{width:100%;min-height:50px}.form .err{color:var(--bad);font-size:15px;margin-top:8px;min-height:1px}
+.gp{border:0;padding:0;margin:0 0 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}.gp legend{font-size:15px;color:var(--soft);margin-bottom:6px;padding:0}
+.gp label{position:relative;display:flex;flex-direction:column;border:2px solid var(--line2);background:var(--bg3);padding:8px 10px;cursor:pointer;line-height:1.3;margin:0;color:var(--ink)}.gp label:has(input:checked){border-color:var(--y);background:#2c2819}.gp label:has(input:focus-visible){outline:2px solid var(--acc2);outline-offset:2px}.gp input{position:absolute;opacity:0;pointer-events:none}.gp b{font-size:16px}.gp small{font-size:13px;color:var(--soft)}
+.last{margin-top:10px;font-size:15px}
+.studio{display:flex;flex-direction:column;gap:10px;padding-bottom:20px;margin-bottom:20px;border-bottom:4px solid #2a2442}.studio .tw,.studio .btn{width:100%}.studio p{font-size:15px;color:var(--soft)}
+.who{display:flex;align-items:center;gap:10px;font-weight:700}.who .ava{width:40px;height:40px}
+/* чем дольше формат, тем больше людей приходит */
+.time{list-style:none;margin:34px 0 0;padding:0;display:grid;grid-template-columns:3fr 4fr 5fr 6fr}
+.time li{padding:0 18px 0 0}.time .ppl{display:flex;height:74px;align-items:flex-end;border-bottom:6px solid var(--acc);margin-right:-18px;overflow:hidden}.time li:last-child .ppl{margin-right:0}.time .guy{margin-right:-9px}
+.time b{display:block;font-family:var(--disp);font-size:34px;line-height:1;margin:14px 0 2px;color:var(--y);font-weight:700}.time h3{font-size:18px}.time p{color:var(--soft);font-size:15px;margin-top:4px}
+@media(max-width:900px){
+  .stage{grid-template-columns:minmax(0,1fr);padding-bottom:150px;gap:24px}.arena h1{font-size:clamp(50px,15.4vw,84px)}.arena .lead{font-size:17px;margin:14px 0 18px}#crowd{height:128px}.nav{gap:14px;font-size:15px}.nav .brand{font-size:27px!important}
+  .you,.two2{grid-template-columns:minmax(0,1fr)}.sec{padding-top:56px}
+  .tiles{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-16px;padding:0 16px 10px;scrollbar-width:none}.tile{flex:0 0 78%;scroll-snap-align:center}
+  .time{grid-template-columns:minmax(0,1fr);gap:26px}.time .ppl,.time li:last-child .ppl{margin-right:0;width:max-content;max-width:100%;padding-right:10px}.time li{padding:0}
+}
+@media(max-width:480px){.nav{gap:12px;font-size:14px}.nav .brand{font-size:23px!important}}
+@media(max-width:420px){.go{width:100%;padding:0 10px;font-size:18px}.shelf li{grid-template-columns:64px minmax(0,1fr);gap:4px 16px}.shelf .medal{width:64px;height:64px}.shelf .flag{height:73px}}
 </style>
 </head>
-<body>
-<section class="hero"><div>
-  <nav class="nav"><span class="brand">Stream<i>Quest</i></span><a href="/top">Рейтинг</a><a href="/clans">Кланы</a><a href="/me">Профиль</a></nav>
-  <div>
-    <span class="kick">Турнир зрителей на перерыве</span>
-    <h1 class="disp">Кто сыграет <em>со мной?</em></h1>
-    <p class="lead">Зрители заходят по ссылке или QR и играют на выбывание: морской бой, дурак, шахматы, танки или файтинг. Победитель отбора играет с тобой прямо в эфире.</p>
+<body data-crowd="own">
+<section class="arena">
+  <div class="in">
+    <nav class="nav" aria-label="Разделы"><span class="brand">StreamQuest</span><a href="/top">Рейтинг</a><a href="/clans">Кланы</a><a href="/me">Профиль</a></nav>
+    <div class="stage">
+      <div>
+        <h1>Обыграй чат. Сразись со стримером</h1>
+        <p class="lead">Стример отошёл на перерыв, а чат устроил турнир. Заходишь по ссылке с телефона, выбиваешь соперников в маленьких играх, и последний бой у тебя против самого стримера.</p>
+        <div class="cta"><button class="go" id="try" type="button">Подраться прямо сейчас</button><a class="alt" href="#streamer">Я стример</a></div>
+      </div>
+      <div class="scr" id="scr">
+        <div id="ring"></div>
+        <div class="bar"><p id="cap">Идёт бой. Нажми на экран и вступай</p><ol class="lad5" id="lad" aria-label="Путь к стримеру"></ol></div>
+      </div>
+    </div>
   </div>
-  <form class="form" id="f">
-    <div class="studio" id="studio" hidden></div>
-    <h2 id="qh">Быстрый турнир</h2>
-    <p class="sub" id="qs">Без входа и оформления: разовая ссылка на один стрим.</p>
-    <label for="name">Твой ник на стриме</label>
-    <input class="field" id="name" maxlength="16" autocomplete="nickname" required>
-    <fieldset class="gp"><legend>Во что играют зрители</legend>
-      <label><input type="radio" name="game" value="sea" checked><b>Морской бой</b><small>1 на 1</small></label>
-      <label><input type="radio" name="game" value="durak"><b>Дурак</b><small>1 на 1, подкидной</small></label>
-      <label><input type="radio" name="game" value="chess"><b>Шахматы</b><small>блиц 3 минуты</small></label>
-      <label><input type="radio" name="game" value="tanks"><b>Танки</b><small>по трое, одна кнопка</small></label>
-      <label><input type="radio" name="game" value="fight"><b>Файтинг</b><small>1 на 1, пиксели</small></label>
-    </fieldset>
-    <button class="btn main" id="go">Создать быстрый турнир</button>
-    <p class="err" id="err" role="alert"></p>
-    <p class="last" id="last" hidden>Последний турнир: <a id="lastlink">открыть панель</a></p>
-  </form>
+  <canvas class="crowd" id="crowd" aria-hidden="true"></canvas>
+</section>
+
+<section class="sec in">
+  <h2>Это ты на трибуне</h2>
+  <p class="sub">У каждого ника свой человечек. Он ходит с тобой от стримера к стримеру, а у ника видно твой клан и лучший трофей.</p>
+  <div class="you">
+    <div class="mir"><div class="plate" id="plate" translate="no"></div><div id="man"></div><label>Впиши свой ник<input class="field" id="nick" maxlength="25" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="твой_ник"></label></div>
+    <ul class="shelf" id="shelf">
+      <li data-i="star" data-t="1"><div><h3>Первопроходец</h3><p>Для первых 30 зрителей канала. Номер на трофее твой, и таких больше не выпустят.</p></div></li>
+      <li data-i="skull" data-t="3"><div><h3>Гроза стримера</h3><p>Обыграй стримера в финале. На каждом канале только 10 таких.</p></div></li>
+      <li data-i="cup" data-t="4"><div><h3>Кубок большого турнира</h3><p>Один на весь StreamQuest. Рядом с ником его увидят у любого стримера.</p></div></li>
+      <li data-i="moon" data-f="#3d8bff"><div><h3>Флаг своего клана</h3><p>Собери своих, придумай тег и эмблему. Очки идут с турниров на всех каналах.</p></div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="sec in">
+  <h2>Во что здесь играют</h2>
+  <p class="sub">Правила понятны за полминуты, ничего скачивать не надо.</p>
+  <div class="tiles" id="tiles">
+    <article class="tile" data-g="fight"><div><h3>Файтинг</h3><p>Быстрый удар, сильный удар, блок. Шесть бойцов.</p></div></article>
+    <article class="tile" data-g="sea"><div><h3>Морской бой</h3><p>Прицелься, выстрели, угадай корабль.</p></div></article>
+    <article class="tile" data-g="tanks"><div><h3>Танки</h3><p>Трое на поле и всего одна кнопка.</p></div></article>
+    <article class="tile" data-g="durak"><div><h3>Дурак</h3><p>Подкидной, один на один.</p></div></article>
+    <article class="tile" data-g="chess"><div><h3>Шахматы</h3><p>Блиц: три минуты на всю партию.</p></div></article>
+  </div>
+</section>
+
+<section class="str" id="streamer"><div class="in">
+  <div class="sec" style="padding-top:0"><h2>Ты стример? Отойди, чат справится сам</h2><p class="sub">Пока тебя нет, зрители играют друг с другом. Вернёшься, а там уже есть победитель, и он ждёт боя с тобой.</p></div>
+  <div class="two2">
+    <div>
+      <ol class="steps">
+        <li><h3>Кидаешь ссылку в чат</h3><p>Она одна на весь канал и не меняется. Приложений и регистрации не нужно.</p></li>
+        <li><h3>Зрители выбивают друг друга</h3><p>До 64 человек. Все матчи идут одновременно, поэтому никто не ждёт очереди.</p></li>
+        <li><h3>Ты играешь с последним</h3><p>Финал видно всем в чате. Проиграешь, и у зрителя навсегда останется трофей с твоим именем.</p></li>
+      </ol>
+      <p class="vow">В эфир мы не лезем: никаких звуков, сообщений в чат и рекламы. Сцену для OBS добавляешь сам, если захочешь.</p>
+      <canvas class="desk" id="desk" width="160" height="70" aria-hidden="true"></canvas>
+    </div>
+    <form class="form" id="f">
+      <div class="studio" id="studio" hidden></div>
+      <h2 id="qh">Быстрый турнир</h2>
+      <p class="sub" id="qs">Без входа и оформления: разовая ссылка на один стрим.</p>
+      <label for="name">Твой ник на стриме</label>
+      <input class="field" id="name" maxlength="16" autocomplete="nickname" required>
+      <fieldset class="gp"><legend>Во что играют зрители</legend>
+        <label><input type="radio" name="game" value="sea" checked><b>Морской бой</b><small>1 на 1</small></label>
+        <label><input type="radio" name="game" value="durak"><b>Дурак</b><small>1 на 1, подкидной</small></label>
+        <label><input type="radio" name="game" value="chess"><b>Шахматы</b><small>блиц 3 минуты</small></label>
+        <label><input type="radio" name="game" value="tanks"><b>Танки</b><small>по трое, одна кнопка</small></label>
+        <label><input type="radio" name="game" value="fight"><b>Файтинг</b><small>1 на 1, пиксели</small></label>
+      </fieldset>
+      <button class="btn main" id="go">Создать быстрый турнир</button>
+      <p class="err" id="err" role="alert"></p>
+      <p class="last" id="last" hidden>Последний турнир: <a id="lastlink">открыть панель</a></p>
+    </form>
+  </div>
+  <div class="sec"><h2>Сколько это может длиться</h2><p class="sub">Начни с одного перерыва. Если чату понравится, назначь дату и приз, и каждый стрим станет отбором.</p>
+    <ol class="time" id="time">
+      <li data-n="4"><b>5 минут</b><h3>Перерыв</h3><p>Ты за чаем, чат играет, к финалу ты снова тут.</p></li>
+      <li data-n="7"><b>Неделя</b><h3>Битва недели</h3><p>16 мест. Пропуск дают баллы или победа в обычном турнире.</p></li>
+      <li data-n="11"><b>Две недели</b><h3>Сезон канала</h3><p>Идёт сам. Потом таблица обнуляется, и новички снова в игре.</p></li>
+      <li data-n="16"><b>Месяц</b><h3>Кубок месяца</h3><p>Пропуск за часы на стриме. Мест мало, приз назначаешь ты.</p></li>
+    </ol>
+  </div>
 </div></section>
 
-<section class="how">
-  <h2>Как это работает</h2>
-  <ol>
-    <li><h3>Создаёшь турнир</h3><p>Получаешь панель стримера, ссылку для зрителей и сцену для OBS.</p></li>
-    <li><h3>Зрители заходят</h3><p>По ссылке в чате или QR на экране. Без регистрации, только ник.</p></li>
-    <li><h3>Отбор по сетке</h3><p>Все матчи идут одновременно, проигравший выбывает. Игру можно сменить между турнирами.</p></li>
-    <li><h3>Финал с тобой</h3><p>Лучший зритель играет против тебя, а сцена в OBS показывает игру всему чату.</p></li>
-    <li><h3>Баллы зрителям</h3><p>Кто вошёл через Twitch, копит баллы в своём профиле за участие и победы и попадает в <a href="/top">рейтинг</a>.</p></li>
-    <li><h3>Твоё оформление</h3><p>Войди как стример: баннер, фон, заголовок, логотипы партнёров и постоянная ссылка канала.</p></li>
-  </ol>
-</section>
-
-<section class="fmt" id="fmt">
-  <h2 class="disp">Что можно устроить</h2>
-  <p>Турнир на перерыве это только начало. Назначь большой турнир с датой и призом, а каждый перерыв превратится в отбор к нему.</p>
-  <ul>
-    <li data-i="bolt" data-t="1"><div><h3>Перерыв на 5 минут</h3><p>Ты отошёл, на экране QR. Чат играет сам, ты возвращаешься к финалу.</p></div></li>
-    <li data-i="sword" data-t="2"><div><h3>Битва недели</h3><p>16 мест. Пропуск за баллы или победу в обычном турнире. Вся неделя становится гонкой.</p></div></li>
-    <li data-i="cup" data-t="4"><div><h3>Кубок месяца</h3><p>Пропуск за часы на стриме. Мест мало, приз от тебя, трофей победителя один на весь StreamQuest.</p></div></li>
-    <li data-i="crown" data-t="3"><div><h3>Сезон канала</h3><p>Идёт сам, две недели. Потом таблица обнуляется, и новички снова могут стать первыми.</p></div></li>
-    <li data-i="skull" data-t="2"><div><h3>Охота на стримера</h3><p>Первые 10 зрителей, кто обыграл тебя в финале, получают трофей с номером. Его видно на всех каналах.</p></div></li>
-    <li data-i="shield" data-t="2"><div><h3>Кланы</h3><p>Зрители собирают свой клан: имя, тег, эмблема. Очки идут с турниров у любых стримеров.</p></div></li>
-    <li data-i="star" data-t="1"><div><h3>Первопроходцы</h3><p>30 трофеев для тех, кто сыграл у тебя раньше остальных. Больше их не выпустят.</p></div></li>
-  </ul>
-</section>
-
-<script src="/sq.js"></script>
-<script>
-{
-const { $, el, connect, twitchLink, avatar } = SQ;
-for (const li of document.querySelectorAll('#fmt li')) li.prepend(SQ.medal(li.dataset.i, +li.dataset.t));
-// стример с входом через Twitch получает студию и постоянную ссылку канала
-fetch('/api/me', { credentials: 'same-origin' }).then(r => r.json()).then(j => {
-  if (!j.acc) return;
-  const box = $('studio'); box.hidden = false;
-  if (j.user) {
-    const who = el('div', 'who'); who.append(avatar(j.user.avatar, j.user.name), el('span', '', j.user.name));
-    const a = el('a', 'btn main', 'Открыть студию канала'); a.href = '/studio';
-    box.append(who, a, el('p', '', 'Оформление, постоянная ссылка и запуск турнира на твоём канале.'));
-  } else {
-    box.append(el('h2', '', 'Свой канал'), el('p', '', 'Войди через Twitch: баннер, фон, логотипы партнёров и постоянная ссылка для зрителей.'), twitchLink('/studio', 'Войти как стример'));
-  }
-  $('qs').textContent = 'Или без входа и оформления: разовая ссылка на один стрим.';
-  $('go').className = 'btn';
-}).catch(() => {});
-try {
-  const h = JSON.parse(localStorage.getItem('sq-host'));
-  if (h && Date.now() - h.at < 12 * 3600e3) { $('lastlink').href = `/h/${h.code}#${h.key}`; $('last').hidden = false; }
-} catch {}
-const send = connect(() => null, m => {
-  if (m.t === 'created') location.href = `/h/${m.room}#${m.key}`;
-  if (m.t === 'err') { $('err').textContent = m.e; $('go').disabled = false; }
-  if (m.t === '_close') $('err').textContent = 'Нет связи с сервером, пробую ещё раз';
-  if (m.t === '_open') $('err').textContent = '';
-});
-$('f').onsubmit = e => {
-  e.preventDefault();
-  const name = $('name').value.trim();
-  if (!name) return;
-  $('go').disabled = true;
-  send({ t: 'create', name, game: document.querySelector('input[name=game]:checked')?.value || 'sea' });
-};
-}
-</script>
+<script src="/px.js"></script><script src="/sq.js"></script><script src="/g-fight.js"></script>
+<script src="/home.js"></script>
 </body>
 </html>

@@ -15,21 +15,21 @@ body{background:var(--bg);color:var(--ink)}
 .nav a{color:var(--mute);text-decoration:none;font-weight:600}
 .nav a.brand{color:#fff;font-weight:800;margin-right:auto}
 .nav a[aria-current]{color:var(--y)}
-.card{background:var(--card);border-radius:16px;padding:16px}
+.card{background:var(--card);border-radius:var(--r);padding:16px}
 .card h2{font-size:20px;margin-bottom:10px}
 .muted{color:var(--mute)}
 h1.disp{font-size:clamp(40px,13vw,56px);line-height:.95}
 </style>
 <style>
-.tabs{display:flex;gap:6px;background:var(--bg3);border-radius:12px;padding:4px}
+.tabs{display:flex;gap:6px;background:var(--bg3);border-radius:var(--r);padding:4px}
 .tabs button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:var(--mute);font-weight:700;font-size:15px}
 .tabs button[aria-selected="true"]{background:var(--acc);color:var(--acc-ink)}
 .rows{list-style:none;margin:0;padding:0}
-.rows li a{display:flex;align-items:center;gap:12px;padding:10px 4px;color:#fff;text-decoration:none;border-radius:10px}
+.rows li a{display:flex;align-items:center;gap:12px;padding:10px 4px;color:#fff;text-decoration:none;border-radius:var(--r)}
 .rows li+li a{border-top:1px solid var(--line)}
 .rows li a:hover{background:var(--bg3)}
 .rows .pl{width:34px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums;color:var(--mute);flex:none}
-.rows li:nth-child(-n+3) .pl{color:#111;background:var(--y);border-radius:8px;padding:4px 0}
+.rows li:nth-child(-n+3) .pl{color:#111;background:var(--y);border-radius:var(--r);padding:4px 0}
 .rows .ava{width:36px;height:36px;font-size:16px}
 .rows .nm{flex:1;min-width:0}
 .rows .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -53,7 +53,7 @@ h1.disp{font-size:clamp(40px,13vw,56px);line-height:.95}
   <section class="card mine" id="mine" hidden></section>
   <section class="card" id="list" role="tabpanel" aria-live="polite"><p class="muted">Загружаю…</p></section>
 </div>
-<script src="/sq.js"></script>
+<script src="/px.js"></script><script src="/sq.js"></script>
 <script>
 {
 const { $, el, avatar, pts, plural, twitchLink } = SQ;
@@ -90,7 +90,10 @@ function render(d) {
     a.setAttribute('aria-label', `${i + 1} место, ${r.name}, ${pts(r.pts)}`);
     const li = el('li'); li.append(a); return li;
   }));
-  $('list').replaceChildren(ol);
+  // первые трое стоят на пьедестале, в цветах своего клана
+  const pod = el('div', 'podium'); pod.setAttribute('aria-hidden', 'true');
+  for (const [i, r] of d.rows.slice(0, 3).entries()) { const a = el('a', 'p' + (i + 1)); a.href = `/u/${r.login}`; a.tabIndex = -1; a.append(PX.guy(r.name, { size: i ? 3.5 : 4.5, shirt: SQ.okHex(r.clan?.c) ? r.clan.c : undefined, cls: i ? '' : 'hey' }), Object.assign(el('span', '', r.name), { translate: false }), el('b', '', String(i + 1))); pod.append(a); }
+  $('list').replaceChildren(...(d.rows.length > 2 ? [pod] : []), ol);
 }
 go(cur);
 }

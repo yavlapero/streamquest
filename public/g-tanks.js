@@ -183,13 +183,13 @@
       const big = (txt, sub) => {
         ctx.fillStyle = 'rgba(14,14,16,.6)'; ctx.fillRect(0, 0, W, W);
         ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.font = `800 ${Math.round(16 * k)}px "Sofia Sans Extra Condensed", Onest, sans-serif`;
+        ctx.font = `700 ${Math.round(19 * k)}px Handjet, Onest, sans-serif`;
         ctx.fillText(I18N.t(txt), W / 2, W / 2 - (sub ? 4 * k : 0));
         if (sub) { ctx.font = `700 ${Math.round(4.2 * k)}px Onest, sans-serif`; ctx.fillText(I18N.t(sub), W / 2, W / 2 + 9 * k); }
       };
       if (V.over) big(V.win ? 'ПОБЕДА' : M0.names[V.winner] ? 'ФИНИШ' : '', M0.names[V.winner] ? `победил ${M0.names[V.winner]}` : '');
       else if (T < 0) big(String(Math.ceil(-T / 1000)), spec ? 'танки на старте' : 'держи кнопку, чтобы ехать');
-      else if (T < 700) { ctx.fillStyle = '#ffd83d'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `800 ${Math.round(14 * k)}px "Sofia Sans Extra Condensed", Onest, sans-serif`; ctx.fillText(I18N.t('В БОЙ!'), W / 2, W / 2); }
+      else if (T < 700) { ctx.fillStyle = '#ffd83d'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `800 ${Math.round(14 * k)}px Handjet, Onest, sans-serif`; ctx.fillText(I18N.t('В БОЙ!'), W / 2, W / 2); }
     }
     raf = requestAnimationFrame(draw);
 

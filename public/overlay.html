@@ -13,26 +13,28 @@
 html,body{height:100%;background:#000}
 body.clear,body.clear .obs{background:transparent}
 .obs{position:relative;isolation:isolate;overflow:hidden;width:min(100vw,177.78vh);aspect-ratio:16/9;margin:auto;top:50%;transform:translateY(-50%);color:var(--ink);container-type:inline-size;
-  background:radial-gradient(70% 90% at 85% 10%,color-mix(in srgb,var(--acc) 38%,transparent),transparent 65%),radial-gradient(60% 80% at 0% 100%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 70%),linear-gradient(160deg,#16161a,#0b0b0d)}
-.obs::after{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(115deg,transparent 0 3cqw,rgba(255,255,255,.025) 3cqw 3.2cqw);pointer-events:none}
+  background:linear-gradient(#0d0b1d 0 18%,color-mix(in srgb,var(--acc) 10%,#0d0b1d) 0 38%,color-mix(in srgb,var(--acc) 18%,#0d0b1d) 0 60%,color-mix(in srgb,var(--acc) 28%,#120d22) 0 80%,color-mix(in srgb,var(--acc) 38%,#160f28) 0)}
+/* зрители, которые уже зашли, стоят прямо на сцене */
+.trib{position:absolute;left:52cqw;right:3cqw;bottom:3.6cqw;display:flex;flex-wrap:wrap;justify-content:center;gap:.3cqw 0;align-items:flex-end}.trib .pp{width:6.2cqw;gap:.3cqw}.trib .guy{--s:.27cqw!important}.trib .pp>span{font-size:1.2cqw}.trib .more{font-size:1.8cqw;font-weight:800;align-self:center;padding:0 1cqw}
+.o.ppl .o-side{align-self:start;margin-top:3cqw;display:flex;gap:2cqw;align-items:flex-start;padding:1.6cqw 2cqw}.o.ppl .o-side .st{flex:1;margin:0;padding:0;border:0;display:block}.o.ppl .o-side .tops,.o.ppl .o-side .cupb p{display:none}.o.ppl .o-side .cupb{flex:2.4;border:0;margin:0;padding:0}.o.ppl .cupb .hd .medal{width:4cqw;height:4cqw}.o.ppl .cupb .big{font-size:2.6cqw;margin-top:.8cqw}.o.ppl .cupb h3 b{font-size:2.1cqw}.o.fin~.trib,.o.off~.trib{display:none}
 .obs .bgi{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
 .obs .bgd{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(11,11,13,calc(var(--dim) + .08)),rgba(11,11,13,var(--dim)))}
 .o{position:absolute;inset:0;padding:3.6cqw 4cqw;display:grid;grid-template-columns:minmax(0,1fr) 32cqw;grid-template-rows:auto 1fr auto;gap:0 4cqw}
 .o-who{display:flex;align-items:center;gap:1.2cqw;font-size:2.2cqw;font-weight:800}
 .o-who .ava{width:5.4cqw;height:5.4cqw;font-size:2.6cqw;box-shadow:0 0 0 .3cqw var(--acc)}
-.o-who .live-tag{font-size:1.3cqw;padding:.2cqw .7cqw;border-radius:.4cqw}
+.o-who .live-tag{font-size:1.3cqw;padding:.2cqw .7cqw;border-radius:.3cqw}
 .o-main{align-self:center}
-.o-kick{display:inline-block;font-size:1.9cqw;font-weight:800;color:var(--acc-ink);background:var(--acc);padding:.3cqw 1cqw;border-radius:.4cqw;text-transform:uppercase;letter-spacing:.04em}
-.o-title{font-size:7cqw;line-height:.92;margin:1.2cqw 0 1.4cqw;overflow-wrap:anywhere;text-transform:uppercase;text-shadow:0 .3cqw 2cqw rgba(0,0,0,.5)}
+.o-kick{display:inline-block;font-size:1.9cqw;font-weight:800;color:var(--acc-ink);background:var(--acc);padding:.3cqw 1cqw;border-radius:.3cqw;text-transform:uppercase;letter-spacing:.04em}
+.o-title{font-size:7cqw;line-height:.92;margin:1.2cqw 0 1.8cqw;overflow-wrap:anywhere;text-shadow:0 .3cqw 2cqw rgba(0,0,0,.5)}
 .o-sub{font-size:2.2cqw;line-height:1.3;max-width:48cqw;color:#dedee3}
-.o-side{grid-column:2;grid-row:2/4;align-self:center;background:rgba(24,24,27,.78);border:1px solid rgba(255,255,255,.08);border-radius:1.4cqw;padding:2.4cqw 2.8cqw;backdrop-filter:blur(8px)}
+.o-side{grid-column:2;grid-row:2/4;align-self:center;background:rgba(24,24,27,.78);border:1px solid rgba(255,255,255,.08);border-radius:.3cqw;padding:2.4cqw 2.8cqw;backdrop-filter:blur(8px)}
 .st+.st{margin-top:1.4cqw;padding-top:1.4cqw;border-top:1px solid rgba(255,255,255,.1)}
 .st b{display:block;font-size:5.2cqw;line-height:1;color:var(--acc2)}.st span{font-size:1.7cqw;color:var(--soft)}
 .o.fin{grid-template-columns:28cqw minmax(0,1fr)}
 .o.fin .o-side{display:none}
 .o.fin .o-title{font-size:4.6cqw}
 .o.fin .o-sub{font-size:1.9cqw}
-.o-game{grid-column:2;grid-row:1/4;position:relative;background:var(--bg);border:1px solid rgba(255,255,255,.1);border-radius:1.4cqw;overflow:hidden;box-shadow:0 0 0 .25cqw color-mix(in srgb,var(--acc) 60%,transparent),0 2cqw 6cqw rgba(0,0,0,.5)}
+.o-game{grid-column:2;grid-row:1/4;position:relative;background:var(--bg);border:1px solid rgba(255,255,255,.1);border-radius:.3cqw;overflow:hidden;box-shadow:0 0 0 .25cqw color-mix(in srgb,var(--acc) 60%,transparent),0 2cqw 6cqw rgba(0,0,0,.5)}
 #stage{position:absolute;left:0;top:0;width:720px;height:480px;transform-origin:0 0}
 .o.off.cup .o-side{padding-bottom:3cqw}
 .o-side .tops b{display:inline;font-size:inherit;line-height:inherit;color:inherit}
@@ -40,10 +42,10 @@ body.clear,body.clear .obs{background:transparent}
 .o-side .tops .tr{font-size:1.9cqw;gap:.8cqw;padding:.4cqw 0}
 .o-side .tops .ava.sm{width:2.6cqw;height:2.6cqw;font-size:1.3cqw}
 .o-side .tops .n{width:1.6cqw}
-.o-qr{grid-row:3;justify-self:start;display:flex;align-items:center;gap:1.6cqw;background:rgba(24,24,27,.82);border:1px solid rgba(255,255,255,.08);border-left:.4cqw solid var(--acc);border-radius:1.2cqw;padding:1cqw 1.8cqw 1cqw 1cqw;font-size:2cqw;line-height:1.25;font-weight:700;max-width:46cqw}
-.o-qr img{width:10cqw;height:10cqw;border-radius:.8cqw;flex:none;background:#fff}
+.o-qr{grid-row:3;justify-self:start;display:flex;align-items:center;gap:1.6cqw;background:rgba(24,24,27,.82);border:1px solid rgba(255,255,255,.08);border-left:.4cqw solid var(--acc);border-radius:.3cqw;padding:1cqw 1.8cqw 1cqw 1cqw;font-size:2cqw;line-height:1.25;font-weight:700;max-width:46cqw}
+.o-qr img{width:10cqw;height:10cqw;border-radius:.3cqw;flex:none;background:#fff}
 .o-qr b{display:block;font-size:1.7cqw;color:var(--acc2);font-weight:600;margin-top:.4cqw}
-.o-logos{grid-column:2;grid-row:1;justify-self:end;align-self:start;display:flex;align-items:center;gap:1.6cqw;background:rgba(24,24,27,.7);border-radius:1cqw;padding:.8cqw 1.4cqw}
+.o-logos{grid-column:2;grid-row:1;justify-self:end;align-self:start;display:flex;align-items:center;gap:1.6cqw;background:rgba(24,24,27,.7);border-radius:.3cqw;padding:.8cqw 1.4cqw}
 .o-logos small{font-size:1.1cqw;color:var(--soft);text-transform:uppercase;letter-spacing:.08em}
 .o-logos img{height:3.2cqw;max-width:12cqw;object-fit:contain}
 .o.fin .o-logos{display:none}
@@ -54,7 +56,7 @@ body.clear,body.clear .obs{background:transparent}
 .cupb .hd{display:flex;align-items:center;gap:1.2cqw}.cupb .hd .medal{width:5cqw;height:5cqw}.cupb h3{font-size:1.7cqw;color:var(--soft);font-weight:700}.cupb h3 b{display:block;font-size:2.6cqw;line-height:1.05;color:var(--ink)}
 .cupb .big{font-size:4cqw;line-height:1;margin-top:1.4cqw;color:var(--acc2)}.cupb p{font-size:1.7cqw;line-height:1.35;color:#dedee3;margin-top:.6cqw}.cupb .pbar3{height:.8cqw;margin-top:1cqw}
 .st.one{display:flex;align-items:baseline;gap:1cqw}.st.one+.cupb{margin-top:1cqw;padding-top:1.2cqw}
-.o-news{position:absolute;left:50%;top:3cqw;transform:translate(-50%,-14cqw);background:var(--y);color:#111;font-weight:800;font-size:2.1cqw;padding:1cqw 2cqw;border-radius:1cqw;transition:transform .35s;width:max-content;max-width:88cqw;text-align:center;box-shadow:0 1cqw 4cqw rgba(0,0,0,.5);z-index:5}
+.o-news{position:absolute;left:50%;top:3cqw;transform:translate(-50%,-14cqw);background:var(--y);color:#111;font-weight:800;font-size:2.1cqw;padding:1cqw 2cqw;border-radius:.3cqw;transition:transform .35s;width:max-content;max-width:88cqw;text-align:center;box-shadow:0 1cqw 4cqw rgba(0,0,0,.5);z-index:5}
 .o-news.on{transform:translate(-50%,0)}
 </style>
 </head>
@@ -68,10 +70,11 @@ body.clear,body.clear .obs{background:transparent}
     <div class="o-game" id="ogame" hidden><div id="stage"></div></div>
     <div class="o-qr" id="qrb"><img id="qr" alt=""><span>Сканируй и заходи в турнир<b id="url"></b></span></div>
   </div>
+  <div class="trib" id="trib"></div>
   <p class="o-news" id="news" role="status"></p>
   <p class="pw">Турнир на Stream<i>Quest</i></p>
 </div>
-<script src="/sq.js"></script>
+<script src="/px.js"></script><script src="/sq.js"></script>
 <script src="/sea3d.js"></script><script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script><script src="/g-fight.js"></script>
 <script>
 {
@@ -190,6 +193,9 @@ function render(pub) {
     if (!f) stats([['1', 'победитель']]);
   }
   $('kick').textContent = kick; $('title').textContent = title; $('sub').textContent = sub;
+  // последние вошедшие на виду, во время отбора сначала те, кто ещё играет
+  const ps = pub.players.filter(p => p.on && (pub.phase === 'lobby' || p.inB)).map(p => ({ ...p, b: null, win: p.id === pub.champion })).sort((a, b) => !!a.out - !!b.out), show = pub.phase === 'lobby' ? ps.slice(-14) : ps.slice(0, 14);
+  $('o').classList.toggle('ppl', show.length > 0); SQ.troupe($('trib'), show); if (ps.length > show.length) $('trib').append(el('span', 'more', `+${ps.length - show.length}`));
   if (fin) {
     const ids = pub.final.ids;
     SP.update({ id: pub.final.id, game: pub.game, final: true, round: 'Финал со стримером', opp: [], names: Object.fromEntries(ids.map(i => [i, nm(i)])), v: pub.final.view });
