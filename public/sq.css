@@ -221,3 +221,38 @@ img.ava{object-fit:cover;border-radius:50%;flex:none}
 
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* трофеи: форма и цвет по редкости */
+.medal,.bdg{display:inline-block;font-style:normal;flex:none;--tc:#8b95a7}
+.medal svg,.bdg svg{display:block;width:100%;height:100%}
+.medal{width:64px;height:64px}
+.bdg{width:1.25em;height:1.25em;vertical-align:-.25em;margin-left:.35em}
+.t2{--tc:#3ea6ff}.t3{--tc:#c65bff}.t4{--tc:#ffb800}.t1{--tc:#8b95a7}
+.medal .o,.bdg .o{fill:var(--tc)}.medal .n,.bdg .n{fill:color-mix(in srgb,var(--tc) 30%,#0e0e10)}.medal .g,.bdg .g{fill:#fff}
+.medal.t4{filter:drop-shadow(0 0 10px rgba(255,184,0,.45))}.medal.t3{filter:drop-shadow(0 0 8px rgba(198,91,255,.35))}
+.tros{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.tro{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg3);flex-wrap:wrap}
+.tro.on{border-color:var(--tc);box-shadow:0 0 0 1px var(--tc)}
+.tro .tx{flex:1;min-width:130px;display:flex;flex-direction:column;line-height:1.3}
+.tro .tx b{font-size:15px;overflow-wrap:anywhere}.tro .no{font-weight:800;font-variant-numeric:tabular-nums}.tro .ti{font-size:13px;color:color-mix(in srgb,var(--tc) 70%,#fff)}.tro small{font-size:13px;color:var(--soft)}
+.tro button{width:100%;min-height:40px;border-radius:8px;border:1px solid var(--line2);background:var(--bg4);font-weight:700;font-size:14px}
+.tro button:hover{border-color:var(--tc)}
+.got{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.72)}
+.got>div{width:min(360px,100%);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:26px 20px 20px;border-radius:14px;background:var(--bg2);border:1px solid var(--tc,var(--line2))}
+.got .medal{width:132px;height:132px;animation:drop .55s cubic-bezier(.2,1.4,.4,1)}
+.got h2{font-size:34px;line-height:1;text-transform:uppercase}.got p{color:var(--soft);font-size:15px}.got .no{color:var(--ink);font-weight:800;font-size:18px}
+.got .pb{margin-top:10px}
+@keyframes drop{from{transform:scale(2.2) rotate(-18deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){.got .medal{animation:none}}
+
+/* большой турнир */
+.cupc{display:flex;flex-direction:column;gap:12px}
+.cupc .hd{display:flex;gap:14px;align-items:center}.cupc .hd .medal{width:56px;height:56px}
+.cupc .hd h2{margin:0;font-size:30px;line-height:1;text-transform:uppercase;overflow-wrap:anywhere}.cupc .hd p{font-size:14px;color:var(--soft);line-height:1.35;margin-top:4px}
+.cupc .prize{padding:10px 12px;border-radius:8px;background:var(--bg3);font-size:15px}.cupc .prize b{color:var(--y)}
+.pbar3{height:8px;border-radius:4px;background:var(--bg4);overflow:hidden}.pbar3 i{display:block;height:100%;background:var(--acc)}.pbar3.full i{background:var(--ok)}
+.way{display:flex;flex-direction:column;gap:5px;font-size:15px}.way div:first-child{display:flex;justify-content:space-between;gap:10px}.way span{color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cupc .pass{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:color-mix(in srgb,var(--ok) 14%,var(--bg3));border:1px solid color-mix(in srgb,var(--ok) 50%,transparent)}
+.cupc .pass b.disp{flex:none;font-size:44px;line-height:.9}.cupc .pass span{font-size:15px;line-height:1.35}
+.cupc .or{font-size:14px;color:var(--soft)}
+.plist{display:flex;flex-wrap:wrap;gap:6px}.plist a,.plist span{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:6px;background:var(--bg3);border:1px solid var(--line);font-size:13px;color:var(--ink);text-decoration:none}.plist i.n{font-style:normal;color:var(--dim);font-weight:700}

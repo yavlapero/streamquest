@@ -13,7 +13,8 @@
 <link rel="icon" href="/favicon.svg">
 <style>
 body{background:var(--bg);color:var(--ink)}
-.wrap{max-width:560px;margin:auto;padding:16px 14px 48px;display:flex;flex-direction:column;gap:16px}
+#main{display:flex;flex-direction:column;gap:16px}
+.wrap{max-width:640px;margin:auto;padding:16px 14px 48px;display:flex;flex-direction:column;gap:16px}
 .nav{display:flex;align-items:center;gap:18px;font-size:15px}.nav a{color:var(--mute);text-decoration:none;font-weight:600}.nav a.brand{color:#fff;font-weight:800;margin-right:auto}.nav a[aria-current]{color:var(--y)}
 .card{background:var(--card);border-radius:16px;padding:16px}
 .card h2{font-size:20px;margin-bottom:10px}
@@ -48,7 +49,7 @@ body{background:var(--bg);color:var(--ink)}
 <script src="/sq.js"></script>
 <script>
 {
-const { $, el, avatar, twitchLink, pts, plural } = SQ;
+const { $, el, avatar, twitchLink, pts, plural, trophyCard, toast } = SQ;
 const main = $('main');
 const when = d => new Date(d).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -80,9 +81,21 @@ function render({ acc, user, data }) {
   const hs = el('ul', 'hs');
   hs.append(...hist.map(h => { const li = el('li'); li.append(el('b', '', (h.delta > 0 ? '+' : '') + h.delta), el('span', '', `${h.reason} · ${h.channel}`), el('small', '', when(h.created_at))); return li; }));
 
-  main.replaceChildren(hero, card('', sum, today), card('Где заработал', ...list),
+  // коллекция: один трофей надет и виден у ника на всех каналах
+  const tr = data?.trophies || [], grid = el('div', 'tros');
+  const paint = worn => grid.replaceChildren(...tr.map(t => {
+    const b = el('button', '', worn === t.id ? 'Снять' : 'Показывать у ника'); b.type = 'button';
+    b.onclick = async () => {
+      b.disabled = true;
+      try { const r = await fetch('/api/wear', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: worn === t.id ? 0 : t.id }) }), j = await r.json(); if (!r.ok) throw new Error(j.error); paint(j.worn); }
+      catch (e) { toast(e.message || 'Нет связи'); b.disabled = false; }
+    };
+    const c = trophyCard(t, b); if (worn === t.id) c.classList.add('on'); return c;
+  }));
+  paint(data?.worn || 0);
+  main.replaceChildren(hero, card(`Коллекция${tr.length ? ` · ${tr.length}` : ''}`, tr.length ? grid : el('p', 'muted', 'Пусто. Самый простой трофей, «Первопроходец», достаётся первым 30 игрокам на каждом канале: сыграй один турнир у нового стримера.')), card('', sum, today), card('Где заработал', ...list),
     ...(hist.length ? [card('Последние начисления', hs)] : []),
-    card('На что тратить', el('p', 'soon', 'Скоро. Пока копи: у кого больше баллов, тот виден в лобби турнира и на сцене стрима.')));
+    card('На что тратить', el('p', 'soon', 'Лавка есть на странице каждого стримера, который её открыл. Тратятся баллы, заработанные в его турнирах.')));
 }
 }
 </script>

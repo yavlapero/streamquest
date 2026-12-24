@@ -21,6 +21,7 @@ body{background:var(--bg);color:var(--ink)}
 .card h2{font-size:20px;margin-bottom:10px}
 .muted{color:var(--mute)}
 h1.disp{font-size:56px;line-height:.95}
+#main{display:flex;flex-direction:column;gap:16px}
 </style>
 <style>
 .hero{display:flex;align-items:center;gap:14px}
@@ -45,7 +46,7 @@ h1.disp{font-size:56px;line-height:.95}
 <script src="/sq.js"></script>
 <script>
 {
-const { $, el, avatar, plural } = SQ;
+const { $, el, avatar, plural, trophyCard, badge } = SQ;
 const login = location.pathname.split('/').pop();
 fetch(`/api/u/${login}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(render).catch(() => render(null));
 const card = (title, ...k) => { const c = el('section', 'card'); if (title) c.append(el('h2', '', title)); c.append(...k); return c; };
@@ -69,7 +70,10 @@ function render(d) {
   for (const [v, a, b2, c] of [[s.tours, 'турнир', 'турнира', 'турниров'], [s.wins, 'победа в матче', 'победы в матчах', 'побед в матчах'], [s.champs, 'раз выиграл отбор', 'раза выиграл отбор', 'раз выиграл отбор'], [s.beat, 'раз обыграл стримера', 'раза обыграл стримера', 'раз обыграл стримера']]) {
     const f = el('div'); f.append(el('b', 'disp', String(v)), el('span', '', plural(v, a, b2, c))); facts.append(f);
   }
-  $('main').replaceChildren(hero, card('Баллы за период', per), card('Достижения', facts));
+  const tr = d.trophies || [], grid = el('div', 'tros'), w = tr.find(t => t.id === d.worn);
+  grid.append(...tr.map(t => { const c = trophyCard(t); if (t.id === d.worn) c.classList.add('on'); return c; }));
+  if (w) t.querySelector('h1').append(badge({ i: w.icon, t: w.tier, n: w.title }));
+  $('main').replaceChildren(hero, ...(tr.length ? [card(`Коллекция · ${tr.length}`, grid)] : []), card('Баллы за период', per), card('Достижения', facts));
 }
 }
 </script>

@@ -87,6 +87,7 @@ function render(d) {
   ol.append(...d.rows.map((r, i) => {
     const a = el('a'); a.href = `/u/${r.login}`;
     const nm = el('span', 'nm'); nm.append(el('b', '', r.name), el('small', '', `${r.tours} ${plural(r.tours, 'турнир', 'турнира', 'турниров')}`));
+    nm.firstChild.append(SQ.badge(r.badge));
     a.append(el('span', 'pl', String(i + 1)), avatar(r.avatar, r.name), nm, el('b', 'pt disp', String(r.pts)));
     a.setAttribute('aria-label', `${i + 1} место, ${r.name}, ${pts(r.pts)}`);
     const li = el('li'); li.append(a); return li;

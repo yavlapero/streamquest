@@ -1,5 +1,6 @@
 // Хранилище профилей зрителей и баллов. Баллы общие на профиль, в истории видно, у какого стримера заработаны. В проде Postgres (Neon) по DATABASE_URL.
 // Без DATABASE_URL поднимаем Postgres прямо в памяти процесса (PGlite): всё работает, но после перезапуска пусто.
+import { QUEST_SCHEMA, questStore, BADGE_COLS, BADGE_JOIN, withBadge } from './quest.js';
 const SCHEMA = `
 create table if not exists users (
   id serial primary key,
@@ -150,9 +151,13 @@ export const PERIODS = { month: '30 days', half: '182 days', year: '365 days' };
 export async function openStore(url) {
   const db = await connect(url);
   await db.exec(SCHEMA);
+  await db.exec(QUEST_SCHEMA);
   const one = async (s, p) => (await db.q(s, p)).rows[0];
 
+  const quest = questStore(db, one, MIN_AGE_DAYS);
+
   return {
+    ...quest,
     kind: db.kind,
 
     // вход через Twitch: создаём или обновляем профиль
@@ -161,7 +166,10 @@ export async function openStore(url) {
        on conflict (twitch_id) do update set login = excluded.login, name = excluded.name, avatar = excluded.avatar, twitch_created = coalesce(excluded.twitch_created, users.twitch_created), seen_at = now()
        returning id, login, name, avatar`, [tw.id, tw.login, tw.name, tw.avatar || null, tw.created || null]),
 
-    startTour: async t => (await one('insert into tournaments (channel, code, game, humans, owner) values ($1, $2, $3, $4, $5) returning id', [t.channel, t.code, t.game, t.humans, t.owner || null])).id,
+    startTour: async t => {
+      if (t.owner && t.humans >= 2) await quest.openSeason(t.owner);
+      return (await one('insert into tournaments (channel, code, game, humans, owner) values ($1, $2, $3, $4, $5) returning id', [t.channel, t.code, t.game, t.humans, t.owner || null])).id;
+    },
 
     finishTour: (id, t) => db.q('update tournaments set winner_id = $2, beat_streamer = $3, finished_at = now() where id = $1', [id, t.winner, t.beat]),
 
@@ -184,10 +192,9 @@ export async function openStore(url) {
 
     // рейтинг: сколько заработано за период (траты на рейтинг не влияют)
     leaders: async (period, n = 100) => (await db.q(
-      `select u.login, u.name, u.avatar, sum(l.delta)::int as pts, count(distinct l.tournament_id)::int as tours
-       from ledger l join users u on u.id = l.user_id
-       where l.delta > 0 and l.kind is distinct from 'refund' and l.created_at > now() - $1::interval
-       group by u.id order by pts desc, max(l.id) asc limit $2`, [PERIODS[period] || PERIODS.month, n])).rows,
+      `select x.pts, x.tours, u.login, u.name, u.avatar${BADGE_COLS} from (select user_id, sum(delta)::int as pts, count(distinct tournament_id)::int as tours, max(id) as last
+         from ledger where delta > 0 and kind is distinct from 'refund' and created_at > now() - $1::interval group by user_id order by pts desc, last limit $2) x
+       join users u on u.id = x.user_id${BADGE_JOIN} order by x.pts desc, x.last`, [PERIODS[period] || PERIODS.month, n])).rows.map(withBadge),
 
     rank: async (user, period) => one(
       `with t as (select user_id, sum(delta)::int as pts, max(id) as last from ledger where delta > 0 and kind is distinct from 'refund' and created_at > now() - $1::interval group by user_id)
@@ -205,7 +212,7 @@ export async function openStore(url) {
         `with t as (select user_id, sum(delta)::int as pts, max(id) as last from ledger where delta > 0 and kind is distinct from 'refund' and created_at > now() - $1::interval group by user_id)
          select pts, (select count(*)::int from t x where x.pts > t.pts or (x.pts = t.pts and x.last < t.last)) + 1 as place from t where user_id = $2`,
         [PERIODS[p], u.id])) || { pts: 0, place: null };
-      return { user: { login: u.login, name: u.name, avatar: u.avatar, since: u.created_at }, stats: st, periods };
+      return { user: { login: u.login, name: u.name, avatar: u.avatar, since: u.created_at }, stats: st, periods, trophies: await quest.trophies(u.id), worn: await quest.worn(u.id) };
     },
 
     balance: async user => (await one('select balance from users where id = $1', [user]))?.balance ?? 0,
@@ -264,7 +271,9 @@ export async function openStore(url) {
           (select count(distinct user_id)::int from ledger where delta > 0 and tournament_id is not null) as players,
           (select count(*)::int from (select user_id from ledger where tournament_id is not null group by user_id having count(distinct tournament_id) >= 2) x) as players_repeat,
           (select count(*)::int from shop_orders) as orders,
-          (select coalesce(sum(total), 0)::int from watch) as watch_minutes`);
+          (select coalesce(sum(total), 0)::int from watch) as watch_minutes,
+          (select count(*)::int from cups) as cups, (select count(*)::int from cups where status = 'done') as cups_done,
+          (select count(*)::int from cup_progress where pass_no is not null) as passes, (select count(*)::int from trophy_own) as trophies`);
       const weeks = await q1(`select to_char(date_trunc('week', started_at), 'YYYY-MM-DD') as week, count(*) filter (where humans >= 5)::int as live, count(*)::int as all,
           round(avg(humans), 1)::float as avg_humans from tournaments where started_at > now() - interval '8 weeks' group by 1 order by 1`);
       return { ...t, repeat_share: t.players ? +(t.players_repeat / t.players).toFixed(2) : 0, weeks };
@@ -281,24 +290,17 @@ export async function openStore(url) {
       `insert into channels (user_id, tickets, ticket_min) values ($1, $2, $3) on conflict (user_id) do update set tickets = excluded.tickets, ticket_min = excluded.ticket_min, updated_at = now()`, [user, mode, min]),
     // каналы, где билеты включены и стример дал доступ к списку чата
     ticketChannels: async () => (await db.q(
-      `select u.id, u.login, u.twitch_id, c.ticket_min from channels c join users u on u.id = c.user_id join twitch_tokens t on t.user_id = c.user_id where c.tickets <> 'off'`)).rows,
+      `select u.id, u.login, u.twitch_id, case when coalesce(c.tickets, 'off') <> 'off' then c.ticket_min end as ticket_min from twitch_tokens t join users u on u.id = t.user_id left join channels c on c.user_id = u.id
+       where coalesce(c.tickets, 'off') <> 'off' or exists (select 1 from cups k where k.owner = u.id and k.status = 'open' and k.need_minutes is not null)`)).rows,
     usersByTwitch: async ids => (ids.length ? (await db.q(`select id, twitch_id from users where twitch_id = any($1::text[]) and (twitch_created is null or twitch_created <= now() - ($2 || ' days')::interval)`, [ids, String(MIN_AGE_DAYS)])).rows : []),
-    // +1 минута просмотра; каждые perTicket минут превращаются в билет. Билетов копится не больше 5
-    addMinutes: (chan, users, perTicket) => db.tx(async q => {
-      for (const u of users) {
-        const r = (await q(`insert into watch (user_id, chan_uid, minutes, total) values ($1, $2, 1, 1)
-          on conflict (user_id, chan_uid) do update set minutes = watch.minutes + 1, total = watch.total + 1 returning minutes, tickets`, [u, chan])).rows[0];
-        if (r.minutes >= perTicket) await q('update watch set minutes = 0, tickets = least(tickets + 1, 5) where user_id = $1 and chan_uid = $2', [u, chan]);
-      }
-    }),
     ticketInfo: async (user, chan) => (await one('select minutes, tickets, total from watch where user_id = $1 and chan_uid = $2', [user, chan])) || { minutes: 0, tickets: 0, total: 0 },
     useTicket: async (user, chan) => !!(await one('update watch set tickets = tickets - 1 where user_id = $1 and chan_uid = $2 and tickets > 0 returning tickets', [user, chan])),
 
     // топ канала: кто больше всех заработал в турнирах этого стримера за 30 дней
     channelTop: async (owner, n = 7) => (await db.q(
-      `select u.login, u.name, u.avatar, sum(l.delta)::int as pts from ledger l join users u on u.id = l.user_id
-       where l.chan_uid = $1 and l.delta > 0 and l.kind is distinct from 'refund' and l.created_at > now() - interval '30 days'
-       group by u.id order by pts desc, max(l.id) asc limit $2`, [owner, n])).rows,
+      `select x.pts, u.login, u.name, u.avatar${BADGE_COLS} from (select user_id, sum(delta)::int as pts, max(id) as last from ledger
+         where chan_uid = $1 and delta > 0 and kind is distinct from 'refund' and created_at > now() - interval '30 days' group by user_id order by pts desc, last limit $2) x
+       join users u on u.id = x.user_id${BADGE_JOIN} order by x.pts desc, x.last`, [owner, n])).rows.map(withBadge),
 
     // ---------- лавка стримера ----------
     // тратить у стримера можно только баллы, заработанные у него же (и не больше общего баланса)
@@ -372,7 +374,7 @@ export async function openStore(url) {
       const where = (await db.q(`select channel, sum(delta)::int as pts from ledger where user_id = $1 group by channel order by pts desc limit 10`, [user])).rows;
       const history = (await db.q(`select delta, reason, channel, created_at from ledger where user_id = $1 order by id desc limit 40`, [user])).rows;
       const today = (await one(`select coalesce(sum(delta), 0)::int as s from ledger where user_id = $1 and delta > 0 and kind is distinct from 'refund' and created_at > now() - interval '24 hours'`, [user])).s;
-      return { user: me, stats, where, history, today, cap: DAY_CAP };
+      return { user: me, stats, where, history, today, cap: DAY_CAP, trophies: await quest.trophies(user), worn: await quest.worn(user) };
     },
   };
 }

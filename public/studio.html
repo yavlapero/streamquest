@@ -111,6 +111,19 @@ input[type=range]{accent-color:var(--acc);width:180px}
 .od .btn{min-height:36px;padding:0 12px}
 .done summary{margin-top:12px;cursor:pointer;color:var(--soft);font-size:14px}
 .help{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pre{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+@media(max-width:620px){.pre{grid-template-columns:minmax(0,1fr)}}
+.pre button{text-align:left;padding:10px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--bg3);font-weight:800}.pre button:hover{border-color:var(--acc)}
+.pre small{display:block;font-weight:500;font-size:13px;color:var(--soft);line-height:1.35;margin-top:2px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+@media(max-width:620px){.two{grid-template-columns:minmax(0,1fr)}}
+.wy{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;font-size:15px}.wy+.wy{border-top:1px solid var(--line)}
+.wy label{display:flex;align-items:center;gap:10px;flex:1;min-width:220px}.wy input[type=checkbox]{accent-color:var(--acc);width:18px;height:18px;flex:none}.wy .field{width:96px;height:40px}.wy small{width:100%;color:var(--soft);font-size:13px;line-height:1.4}
+.calc{padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:14px;line-height:1.45;width:100%}.calc input{width:70px;height:36px;display:inline-block;margin:0 6px}.calc b.ok{color:var(--ok)}.calc b.bad{color:var(--bad)}.calc b.mid{color:var(--y)}
+.ics{display:flex;gap:8px;flex-wrap:wrap}.ics button{width:52px;height:52px;padding:5px;border-radius:8px;border:1px solid var(--line2);background:var(--bg3)}.ics button[aria-pressed="true"]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}.ics .medal{width:100%;height:100%}
+.say{margin-top:18px}.say h3{font-size:16px;margin-bottom:2px}.say>div{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:6px 14px;align-items:start;padding:12px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.5}.say>div:first-of-type{margin-top:10px}.say span{color:var(--soft);font-weight:700}.say .btn{min-height:36px;padding:0 12px;font-size:14px}
+@media(max-width:620px){.say>div{grid-template-columns:minmax(0,1fr)}.say .btn{justify-self:start}}
+.cupc .hd{margin-top:12px}
 </style>
 </head>
 <body>
@@ -148,8 +161,14 @@ input[type=range]{accent-color:var(--acc);width:180px}
       <div class="run"><button class="btn main" type="button" id="go">Запустить турнир</button><span class="muted" id="runp"></span></div>
     </section>
 
+    <section class="card" id="cup">
+      <h2><span class="n">3</span>Большой турнир с отбором</h2>
+      <p class="muted">Назначь дату и приз. До неё зрители добывают пропуск: смотрят стрим, играют в обычных турнирах на перерывах. Прогресс каждый видит на странице канала, а места и счётчик сами стоят на сцене OBS, когда ты отошёл.</p>
+      <div id="cupb"></div>
+    </section>
+
     <section class="card">
-      <h2><span class="n">3</span>Шапка канала</h2>
+      <h2><span class="n">4</span>Шапка канала</h2>
       <p class="muted">Широкий баннер над аватаркой, как на YouTube. Лучше всего 1920 × 480. Сюда можно поставить свою фотографию и логотип турнира.</p>
       <label class="drop d-banner" id="d-banner"><input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Загрузить баннер"><span class="hint"><b>Перетащи баннер сюда</b>или нажми, чтобы выбрать файл</span></label>
       <div class="tools"><label>Сдвиг по высоте <input type="range" id="bpos" min="0" max="100" step="1"></label><button class="rm" type="button" id="bdel" hidden>Убрать баннер</button></div>
@@ -160,26 +179,26 @@ input[type=range]{accent-color:var(--acc);width:180px}
     </section>
 
     <section class="card">
-      <h2><span class="n">4</span>Фон</h2>
+      <h2><span class="n">5</span>Фон</h2>
       <p class="muted">Картинка за страницей турнира и на сцене OBS. Сверху ложится затемнение, чтобы текст читался.</p>
       <label class="drop d-bg" id="d-bg"><input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Загрузить фон"><span class="hint"><b>Перетащи фон сюда</b>или нажми, чтобы выбрать файл</span></label>
       <div class="tools"><label>Затемнение <input type="range" id="bgdim" min="30" max="95" step="1"></label><button class="rm" type="button" id="bgdel" hidden>Убрать фон</button></div>
     </section>
 
     <section class="card">
-      <h2><span class="n">5</span>Партнёры</h2>
+      <h2><span class="n">6</span>Партнёры</h2>
       <p class="muted">До 4 логотипов: лига, спонсор, команда. Лучше PNG с прозрачным фоном. Видны под шапкой и на сцене OBS.</p>
       <div class="logos-ed" id="logos"></div>
     </section>
 
     <section class="card">
-      <h2><span class="n">6</span>Цвет</h2>
+      <h2><span class="n">7</span>Цвет</h2>
       <p class="muted">Кнопки, рамки и подсветка на странице турнира и на сцене.</p>
       <div class="sw" id="sw" role="group" aria-label="Цвет акцента"></div>
     </section>
 
     <section class="card" id="shop">
-      <h2><span class="n">7</span>Лавка</h2>
+      <h2><span class="n">8</span>Лавка</h2>
       <p class="muted">Награды, которые зрители покупают за баллы. Тратить у тебя можно только баллы, заработанные в твоих турнирах. Купленное падает в заявки ниже и в панель турнира.</p>
       <div class="tpl" id="tpl"></div>
       <div class="items" id="items"></div>
@@ -202,14 +221,14 @@ input[type=range]{accent-color:var(--acc);width:180px}
     </section>
 
     <section class="card">
-      <h2><span class="n">8</span>Заявки <span class="badge" id="ocnt" hidden></span></h2>
+      <h2><span class="n">9</span>Заявки <span class="badge" id="ocnt" hidden></span></h2>
       <p class="muted">Выполнил награду: жми «Готово». Не можешь выполнить: «Вернуть», баллы вернутся зрителю.</p>
       <div class="orders" id="orders"></div>
       <details class="done"><summary>Закрытые заявки</summary><div class="orders" id="done"></div></details>
     </section>
 
     <section class="card" id="tixs">
-      <h2><span class="n">9</span>Билеты за просмотр</h2>
+      <h2><span class="n">10</span>Билеты за просмотр</h2>
       <p class="muted">Защита от накрутки: зритель получает билет за каждые N минут в твоём чате, пока идёт эфир. Если сидит сразу у двух стримеров, минуты идут только одному. С режимом «баллы только с билетом» баллы в турнире получает тот, у кого есть билет, он списывается один раз за турнир. Играть могут все.</p>
       <div id="tixb"></div>
     </section>
@@ -232,10 +251,10 @@ input[type=range]{accent-color:var(--acc);width:180px}
 <script src="/sq.js"></script>
 <script>
 {
-const { $, el, connect, copy, avatar, twitchLink, chanHead, applyBrand, blurb, okHex, DEF_ACC } = SQ;
+const { $, el, connect, copy, avatar, twitchLink, chanHead, applyBrand, blurb, okHex, DEF_ACC, medal, badge, hm, day, left, ways, plural, pts, ICONS } = SQ;
 const GAMES = [['sea', 'Морской бой', '1 на 1'], ['durak', 'Дурак', '1 на 1'], ['chess', 'Шахматы', 'блиц 3 минуты'], ['tanks', 'Танки', 'по трое']];
 const SW = ['#9147ff', '#ff4655', '#ff7a1a', '#ffd83d', '#7cdb2f', '#00e08a', '#00c8ff', '#3d7bff', '#ff4fd8', '#efeff1'];
-let me = null, brand = null, room = null, game = 'sea', timer = 0, items = [], edit = null;
+let me = null, brand = null, room = null, game = 'sea', timer = 0, items = [], edit = null, cup = null, linked = false, cupEdit = false, armed = '';
 
 const say = (t, cls = '') => { $('save').textContent = t; $('save').className = 'save ' + cls; };
 async function call(url, opt = {}) {
@@ -269,7 +288,7 @@ function boot(j) {
   $('bpos').oninput = () => { brand.bannerPos = +$('bpos').value; changed(); };
   $('bgdim').oninput = () => { brand.bgDim = +$('bgdim').value; changed(); };
   swatches(); gamesUI(); drops(); paint(); runUI();
-  items = j.items; ordersUI(j.orders, j.done); shopUI(); tixUI(j.tix);
+  items = j.items; ordersUI(j.orders, j.done); shopUI(); tixUI(j.tix); cup = j.cup; linked = j.tix.linked; cupUI();
   setInterval(pollOrders, 15000);
   $('obsf').src = olink + '?preview=1';
   fitObs(); new ResizeObserver(fitObs).observe($('obs'));
@@ -434,7 +453,7 @@ function ordersUI(open, done) {
   $('done').replaceChildren(...(done || []).map(o => orderRow(o, false)));
   $('ocnt').hidden = !open.length; $('ocnt').textContent = open.length;
 }
-async function pollOrders() { try { const j = await call('/api/studio'); items = j.items; ordersUI(j.orders, j.done); if ($('ied').hidden) shopUI(); } catch {} }
+async function pollOrders() { try { const j = await call('/api/studio'); const was = JSON.stringify(cup); cup = j.cup; if (cup && !cupEdit && was !== JSON.stringify(cup)) cupUI(); items = j.items; ordersUI(j.orders, j.done); if ($('ied').hidden) shopUI(); } catch {} }
 
 // ---------- билеты ----------
 function tixUI(t) {
@@ -457,6 +476,98 @@ function tixUI(t) {
   box.querySelector('.tools').append(mins);
 }
 
+// ---------- большой турнир ----------
+const PRE = [
+  ['Кубок месяца', '30 дней, 32 места. Пропуск за 20 часов на стриме или победу в обычном турнире', { d: 30, slots: 32, hours: 20, win: true, icon: 'cup' }],
+  ['Битва недели', '7 дней, 16 мест. Пропуск за 150 баллов или победу: гонка на перерывах', { d: 7, slots: 16, points: 150, win: true, icon: 'sword' }],
+  ['Для своих', '30 дней, 64 места. Только часы на стриме: награда тем, кто с тобой давно', { d: 30, slots: 64, hours: 40, icon: 'crown' }],
+  ['Восемь лучших', '14 дней, 8 мест. Только победители отборов, самый азартный', { d: 14, slots: 8, win: true, icon: 'flame' }],
+];
+const J = (url, body) => call(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const local = d => { const x = new Date(d); return new Date(x - x.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
+const eve = d => { const x = new Date(Date.now() + d * 864e5); x.setHours(20, 0, 0, 0); return x; };
+const field = (id, label, inp) => { const d = el('div'), l = el('label', 'lbl', label); l.htmlFor = inp.id = id; d.append(l, inp); return d; };
+const input = (type, val, o = {}) => Object.assign(el('input', 'field'), { type, value: val ?? '', ...o });
+function cupUI() {
+  const box = $('cupb');
+  if (cup?.status === 'open' && !cupEdit) return cupLive(box);
+  const past = cup?.status === 'done' ? el('p', 'muted', `«${cup.title}» сыгран, победил ${cup.winner?.name || 'зритель'}. Можно объявить следующий.`) : '';
+  if (cupEdit && cup) return cupForm(box, cup);
+  const pre = el('div', 'pre');
+  for (const [t, d, f] of PRE) { const b = el('button', '', t); b.type = 'button'; b.append(el('small', '', d)); b.onclick = () => cupForm(box, { title: t, ...f, minutes: f.hours * 60 || null, startsAt: eve(f.d) }); pre.append(b); }
+  box.replaceChildren(past, pre);
+}
+function cupForm(box, c) {
+  const old = !!c.id, f = el('form', 'ied');
+  const title = input('text', c.title, { maxLength: 40, required: true }), prize = input('text', c.prize, { maxLength: 140, placeholder: 'Например: вечер игр со мной и роль в Discord' });
+  const date = input('datetime-local', local(c.startsAt)), slots = el('select', 'field');
+  for (const n of [8, 16, 32, 64]) { const o = el('option', '', `${n} мест`); o.value = n; o.selected = n === c.slots; slots.append(o); }
+  const g = el('div', 'two'); g.append(field('cp-t', 'Название', title), field('cp-p', 'Приз', prize), field('cp-d', 'Дата и время', date)); if (!old) g.append(field('cp-s', 'Сколько мест', slots));
+  f.append(g);
+  let icon = c.icon || 'cup', get = () => ({});
+  if (!old) {
+    const mk = (on, text) => { const w = el('div', 'wy'), l = el('label'), i = el('input'); i.type = 'checkbox'; i.checked = !!on; l.append(i, text); w.append(l); return [w, i]; };
+    const [wh, ch] = mk(c.minutes && linked, 'Часов на стриме'), hrs = input('number', c.minutes ? c.minutes / 60 : 20, { min: 1, max: 500, ariaLabel: 'Сколько часов' });
+    const [wp, cp] = mk(c.points, 'Баллов в обычных турнирах'), pnt = input('number', c.points || 150, { min: 10, max: 9000, ariaLabel: 'Сколько баллов' });
+    const [ww, cw] = mk(c.win, 'Победа в отборе обычного турнира, где играло от 4 человек');
+    // честная проверка порога: сколько эфира вообще будет до даты
+    const calc = el('div', 'calc'), week = input('number', '', { min: 1, max: 120, placeholder: '12', ariaLabel: 'Сколько часов в неделю ты стримишь' }), res = el('span');
+    calc.append('Стримлю', week, 'часов в неделю. ', res);
+    const count = () => {
+      const w = +week.value, h = +hrs.value, tot = Math.round(w * (new Date(date.value) - Date.now()) / 6048e5);
+      if (!w || !h || !(tot > 0)) { res.replaceChildren('Напиши сколько, и я скажу, реален ли порог.'); return; }
+      const k = Math.round(100 * h / tot), [cls, t] = k > 100 ? ['bad', 'невозможно: эфира будет меньше'] : k > 65 ? ['bad', 'слишком жёстко, пройдут единицы'] : k > 30 ? ['mid', 'для самых преданных'] : ['ok', 'реально для постоянного зрителя'];
+      res.replaceChildren(`До турнира выйдет около ${tot} ч эфира. Порог ${h} ч это ${k}%: `, el('b', cls, t), '.');
+    };
+    week.oninput = hrs.oninput = count; date.addEventListener('input', count); count();
+    wh.append(hrs);
+    if (linked) wh.append(calc);
+    else { ch.disabled = true; const a = el('a', '', 'Подключить доступ к чату'); a.href = '/auth/twitch?mode=tickets&next=/studio'; const sm = el('small', '', 'Часы считаются по списку зрителей твоего чата. '); sm.append(a); wh.append(sm); }
+    wp.append(pnt, el('small', '', 'Участие 10, победа в матче 15, победа в отборе 50. 150 баллов это примерно 5–8 турниров.'));
+    ww.append(el('small', '', 'Каждый твой перерыв становится отборочным.'));
+    const ics = el('div', 'ics'), draw = () => ics.replaceChildren(...ICONS.map(k => { const b = el('button'); b.type = 'button'; b.append(medal(k, 4)); b.setAttribute('aria-label', 'Знак ' + k); b.setAttribute('aria-pressed', String(k === icon)); b.onclick = () => { icon = k; draw(); }; return b; }));
+    draw();
+    f.append(el('p', 'lbl', 'За что даётся пропуск. Хватит любого из выбранных'), wh, wp, ww, el('p', 'lbl', 'Знак турнира. Такой трофей получит победитель, один на весь StreamQuest'), ics);
+    get = () => ({ slots: +slots.value, icon, hours: ch.checked ? +hrs.value : null, points: cp.checked ? +pnt.value : null, win: cw.checked });
+  } else f.append(el('p', 'muted', 'Места и условия пропуска поменять нельзя: зрители уже копят. Название, приз и дату можно.'));
+  const run = el('div', 'run'), go = el('button', 'btn main', old ? 'Сохранить' : 'Объявить турнир'), no = el('button', 'btn', 'Отмена'), er = el('span', 'save bad');
+  run.style.marginTop = '14px'; go.type = 'submit'; no.type = 'button'; no.onclick = () => { cupEdit = false; cupUI(); };
+  run.append(go, no, er); f.append(run);
+  f.onsubmit = async e => {
+    e.preventDefault(); er.textContent = '';
+    const at = new Date(date.value); if (isNaN(at)) { er.textContent = 'Укажи дату и время'; return; }
+    go.disabled = true;
+    try { cup = (await J('/api/studio/cup', { id: old ? c.id : undefined, title: title.value, prize: prize.value, startsAt: at.toISOString(), ...get() })).cup; cupEdit = false; cupUI(); say(old ? 'Сохранено' : 'Турнир объявлен', 'ok'); reloadObs(); }
+    catch (x) { er.textContent = x.message; }
+    go.disabled = false;
+  };
+  box.replaceChildren(f);
+}
+function cupLive(box) {
+  const c = cup, free = c.slots - c.taken, lt = left(c.startsAt), link = $('plink').value, w = ways(c).join(' или ');
+  const card = el('div', 'cupc'), hd = el('div', 'hd'), tx = el('div'), bar = el('div', 'pbar3'), i = el('i');
+  tx.append(el('h2', 'disp', c.title), el('p', '', `${day(c.startsAt)}${lt ? `, через ${lt}` : ', пора начинать'}. Пропуск: ${w}.${c.prize ? ` Приз: ${c.prize}.` : ''}`)); hd.append(medal(c.icon, 4), tx);
+  i.style.width = `${100 * c.taken / c.slots}%`; bar.append(i);
+  const l = el('div', 'plist'); l.append(...c.list.map(u => { const a = el('a'); a.href = `/u/${u.login}`; a.target = '_blank'; a.append(el('i', 'n', String(u.no)), u.name, badge(u.badge)); return a; }));
+  const go = el('button', 'btn main', armed === 'go' ? `До начала ещё ${lt}. Точно начать?` : 'Начать большой турнир'), ed = el('button', 'btn', 'Изменить'), rm = el('button', 'rm', armed === 'rm' ? 'Точно? Весь прогресс зрителей пропадёт' : 'Отменить турнир');
+  for (const b of [go, ed, rm]) b.type = 'button';
+  const arm = k => { armed = k; cupUI(); setTimeout(() => { if (armed === k) { armed = ''; cupUI(); } }, 5000); };
+  go.disabled = c.taken < 2;
+  go.onclick = () => { if (new Date(c.startsAt) - Date.now() > 36e5 && armed !== 'go') return arm('go'); armed = ''; go.disabled = true; launch({ cup: 1 }); };
+  ed.onclick = () => { cupEdit = true; cupUI(); };
+  rm.onclick = async () => { if (armed !== 'rm') return arm('rm'); armed = ''; try { cup = (await J('/api/studio/cup/cancel', { id: c.id })).cup; say('Турнир отменён', 'ok'); reloadObs(); } catch (e) { say(e.message, 'bad'); } cupUI(); };
+  const run = el('div', 'run'); run.append(go, ed, rm);
+  card.append(hd, el('p', '', `Занято мест: ${c.taken} из ${c.slots}`), bar, l, run, el('p', 'muted', c.taken < 2 ? 'Начать можно, когда пропуск получат хотя бы двое.' : `Игра та, что выбрана выше в разделе «Турнир». Войдут только владельцы пропусков.`));
+  const say2 = el('div', 'say'); say2.append(el('h3', '', 'Что говорить и когда'), el('p', 'muted', 'Готовые тексты с твоими цифрами. Остальное делает сцена OBS.'));
+  for (const [when, t] of [
+    ['Сейчас, в чат и Discord', `«${c.title}», ${day(c.startsAt)}.${c.prize ? ` Приз: ${c.prize}.` : ''} Мест всего ${c.slots}. Пропуск даётся за одно из условий: ${w}. Войди через Twitch, и прогресс пойдёт: ${link}`],
+    ['Каждый перерыв, голосом', free ? `Отхожу на пару минут. На экране QR: пока меня нет, можно продвинуться к «${c.title}». Осталось ${free} ${plural(free, 'место', 'места', 'мест')} из ${c.slots}.` : `Отхожу на пару минут. Состав «${c.title}» собран, а на экране обычный турнир: заходите по QR.`],
+    ['За сутки, в чат', `Завтра «${c.title}», начало ${day(c.startsAt)}. Пропуск есть у ${c.taken} из ${c.slots}. Проверь свой: ${link}`],
+    ['В день турнира', `Начинаем «${c.title}»! У кого пропуск, заходите: ${link} Остальные выбирают, за кого болеть.`],
+  ]) { const r = el('div'), b = el('button', 'btn', 'Копировать'); b.type = 'button'; b.onclick = () => copy(b, t); r.append(el('span', '', when), el('p', '', t), b); say2.append(r); }
+  box.replaceChildren(card, say2);
+}
+
 // ---------- турнир ----------
 function gamesUI() {
   $('games').replaceChildren(...GAMES.map(([id, n, s]) => { const b = el('button', 'gm'); b.type = 'button'; b.append(n, el('small', '', s)); b.setAttribute('aria-pressed', String(id === game)); b.onclick = () => { game = id; gamesUI(); paint(); }; return b; }));
@@ -467,14 +578,14 @@ function runUI() {
   $('runp').textContent = room ? `Турнир на канале уже есть: ${PH[room.phase] || ''}. Игру можно сменить в панели, пока идёт лобби.` : 'Панель откроется в этой вкладке. Её не показывай на стриме.';
 }
 let ws = null;
-$('go').onclick = () => {
-  $('go').disabled = true;
+$('go').onclick = () => { $('go').disabled = true; launch({}); };
+function launch(extra) {
   if (!ws) ws = connect(() => null, m => {
     if (m.t === 'created') location.href = `/h/${m.room}#${m.key}`;
-    if (m.t === 'err') { say(m.e, 'bad'); $('go').disabled = false; }
+    if (m.t === 'err') { say(m.e, 'bad'); SQ.toast(m.e); $('go').disabled = false; cupUI(); }
   });
-  ws({ t: 'create', chan: 1, game });
-};
+  ws({ t: 'create', chan: 1, game, ...extra });
+}
 }
 </script>
 </body>

@@ -2,6 +2,7 @@
 // Правила конкретной игры живут в games/*. Сервер решает всё сам: клиенту уходит только то, что ему положено видеть.
 import { randomInt } from 'node:crypto';
 import { GAMES, LIST } from './games/index.js';
+import { CUP_WIN_MIN } from './quest.js';
 
 const AB = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const ab = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -17,6 +18,8 @@ export const MAX_PLAYERS = 64;
 export const POINTS = { play: 10, win: 15, champ: 50, final: 25, beat: 100 };
 let store = null, accounts = false;
 export const setStore = (s, on) => { store = s; accounts = !!on; };
+let news = () => {}; // сюда комната сообщает о пропусках и трофеях, сервер разносит по зрителям канала
+export const setNews = f => { news = f; };
 
 const BOT_NICKS = ['night_owl', 'kira.exe', 'борщ77', 'mira', 'kot_v_kedah', 'seryoga_gg', 'lampa', 'zefir', 'pixel_ded', 'rina', 'moroz', 'jokerok', 'полтергейст', 'syrnik', 'fox_on_fire', 'tapok', 'gvozd', 'buba', 'limon4ik', 'darkhleb', 'oduvan', 'shum', 'anna_k', 'vasya2k', 'tihiy', 'moon_cat', 'kolobok', 'sputnik', 'ezhik', 'barsik', 'pelmen', 'tuman'];
 
@@ -46,6 +49,9 @@ export function plan(n, k) {
 export class Room {
   constructor(name, game) {
     this.code = rid(5, AB);
+    this.cup = null;        // большой турнир: пускаем только с пропуском
+    this.passes = null;     // id профиля → номер пропуска
+    this.badges = new Map(); // id профиля → надетый трофей
     this.bal = new Map();   // баланс зрителей с профилем: id профиля → баллы
     this.queue = [];
     this.tour = null;
@@ -119,6 +125,7 @@ export class Room {
       p.nick = this.freeNick(cleanNick(u.name) || p.nick, p.id);
       this.loadBal(p);
     }
+    if (this.cup && !p && !(u && this.passes.has(u.id))) return u ? 'Это большой турнир: играют только те, кто получил пропуск' : 'Это большой турнир: войди через Twitch, чтобы проверить пропуск';
     if (!p && u) nick = u.name;
     if (!p) {
       nick = cleanNick(nick);
@@ -150,10 +157,26 @@ export class Room {
     this.changed();
   }
 
+  // большой турнир: в сетке только владельцы пропусков, без гостей и ботов
+  setCup(cup, passes) {
+    if (this.phase !== 'lobby') return 'Сначала заверши текущий турнир';
+    this.cup = { id: cup.id, title: cup.title, icon: cup.icon, prize: cup.prize };
+    this.passes = new Map(passes.map(p => [p.user_id, p.pass_no]));
+    for (const [id, p] of [...this.players]) if (p.bot || !this.passes.has(p.uid)) this.kick(id);
+    this.changed();
+  }
+
+  unCup() {
+    if (this.phase !== 'lobby') return 'Турнир уже идёт';
+    this.cup = null; this.passes = null;
+    this.changed();
+  }
+
   setGuests(on) { this.guests = !!on; this.changed(); }
 
   addBots(n) {
     if (this.phase !== 'lobby') return 'Ботов можно добавить только до старта';
+    if (this.cup) return 'В большом турнире играют только зрители с пропуском';
     const used = new Set([...this.players.values()].map(p => p.nick));
     const free = shuffle(BOT_NICKS.filter(x => !used.has(x)));
     n = Math.max(1, Math.min(n | 0, MAX_PLAYERS - this.players.size, free.length));
@@ -183,12 +206,13 @@ export class Room {
   start() {
     if (this.phase !== 'lobby') return 'Турнир уже идёт';
     const pl = [...this.players.values()].filter(p => this.live(p));
+    if (pl.length < 2 && this.cup) return 'Нужно хотя бы 2 игрока с пропуском';
     if (pl.length < 2) return 'Нужно хотя бы 2 игрока. Позови зрителей или добавь тестовых ботов';
     this.cur = GAMES[this.game];
     for (const p of this.players.values()) { p.inB = false; p.out = false; p.m = null; p.played = false; p.got = 0; p.ticket = null; p.tq = null; }
     const humans = pl.filter(p => !p.bot).length;
     // билеты: стример включил «баллы только с билетом». Билет списывается один раз за турнир
-    this.tix = !!(store && this.owner && this.brand?.tickets === 'points');
+    this.tix = !!(store && this.owner && this.brand?.tickets === 'points' && !this.cup);
     if (this.tix) for (const p of pl) if (!p.bot && p.uid) p.tq = store.useTicket(p.uid, this.owner).then(ok => (p.ticket = ok)).catch(() => (p.ticket = false));
     this.tour = { humans, id: store ? store.startTour({ channel: this.brand?.slug || this.name, code: this.code, game: this.game, humans, owner: this.owner }).catch(e => { console.error('турнир в базу:', e.message); return null; }) : null };
     const ids = shuffle(pl.map(p => { p.inB = true; return p.id; }));
@@ -226,10 +250,15 @@ export class Room {
   loadBal(p) {
     if (!p.uid || !store) return;
     store.balance(p.uid).then(b => { this.bal.set(p.uid, b); this.freshFor(p); }).catch(() => {});
+    this.loadBadge(p.uid);
+  }
+
+  loadBadge(uid) {
+    store.badge(uid).then(b => { if (b) this.badges.set(uid, b); else this.badges.delete(uid); this.changed(); }).catch(() => {});
   }
 
   award(p, delta, why, kind) {
-    if (!p || p.bot || !p.uid || !store || !this.tour) return;
+    if (!p || p.bot || !p.uid || p.uid === this.owner || !store || !this.tour) return; // стример у себя баллы не зарабатывает
     this.queue.push({ user: p.uid, delta, why, kind });
     if (!this.qt) this.qt = setTimeout(() => this.flushAwards(), 0);
   }
@@ -262,11 +291,38 @@ export class Room {
       this.freshFor(p, false);
     }
     this.changed();
+    if (this.owner) await this.perks(rows, new Set(res.filter(r => !r.young).map(r => r.user)));
+  }
+
+  // пропуска и трофеи поверх баллов. Аккаунтам-однодневкам не положены
+  async perks(rows, okd) {
+    const by = k => rows.filter(r => r.kind === k && okd.has(r.user)).map(r => r.user);
+    const pool = [...this.players.values()].filter(p => p.inB && p.uid && p.uid !== this.owner).length, out = [];
+    const step = async f => { try { out.push(...await f()); } catch (e) { console.error('трофеи:', e.message); } };
+    if (by('play').length) await step(() => store.pioneers(this.owner, by('play')));
+    for (const u of by('beat')) await step(() => store.beatTrophy(this.owner, u, pool));
+    for (const u of by('champ')) if (!this.cup && this.tour?.humans >= CUP_WIN_MIN) await step(() => store.passWin(this.owner, u));
+    if (!this.cup) await step(() => store.passPoints(this.owner, [...okd]));
+    this.tell(out);
+  }
+
+  tell(list) {
+    if (!list.length) return;
+    for (const x of list) if (x.trophy) this.loadBadge(x.user);
+    news(this.brand?.slug, list);
   }
 
   freshFor(p, flush = true) {
     for (const c of this.conns) if (c.pid === p.id) c.fresh = true;
     if (flush) this.changed();
+  }
+
+  // кубок разыгран, как только определился победитель отбора: финал со стримером идёт сверху
+  finishCup() {
+    const w = this.who(this.champion), played = [...this.players.values()].filter(p => p.inB && p.uid).map(p => p.uid);
+    if (!store || !w?.uid) return;
+    store.finishCup(this.cup.id, w.uid, played).then(l => this.tell(l)).catch(e => console.error('итог кубка:', e.message));
+    this.cup = { ...this.cup, done: true };
   }
 
   finishTour() {
@@ -277,6 +333,7 @@ export class Room {
 
   reset() {
     this.clear();
+    if (this.cup?.done) { this.cup = null; this.passes = null; }
     const now = Date.now();
     for (const [id, p] of this.players) {
       if (!p.bot && !p.online && now - p.lastSeen > 60000) { this.players.delete(id); if (p.token) this.tokens.delete(p.token); continue; }
@@ -303,6 +360,7 @@ export class Room {
     if (node.r === this.rounds.length - 1) {
       this.champion = node.w; this.phase = 'champ';
       if (this.tour?.humans >= 2) this.award(this.who(node.w), POINTS.champ, 'Выиграл отбор', 'champ');
+      if (this.cup) this.finishCup();
       return;
     }
     const parent = this.rounds[node.r + 1][node.up];
@@ -413,9 +471,9 @@ export class Room {
     const fm = this.final && this.matches.get(this.final.m);
     if (fm) fin = { id: fm.id, ids: fm.ids, done: fm.done, view: G.view(fm.st, null, now), score: G.score(fm.st) };
     return {
-      code: this.code, name: this.name, phase: this.phase, brand: this.brand || null, guests: this.guests,
+      code: this.code, name: this.name, phase: this.phase, brand: this.brand || null, guests: this.guests, cup: this.cup,
       game: G.id, gname: G.name, group: G.group, rules: G.rules, games: LIST,
-      players: [...this.players.values()].map(p => ({ id: p.id, nick: p.nick, on: this.live(p), bot: !!p.bot, inB: p.inB, out: p.out, tw: !!p.uid })),
+      players: [...this.players.values()].map(p => ({ id: p.id, nick: p.nick, on: this.live(p), bot: !!p.bot, inB: p.inB, out: p.out, tw: !!p.uid, b: p.uid ? this.badges.get(p.uid) : undefined })),
       acc: accounts, top: this.topNow(), points: POINTS,
       host: this.host.online,
       rounds: this.rounds && this.rounds.map((r, i) => ({ name: this.roundName(i), n: r.map(x => ({ p: x.p, w: x.w, live: !!x.m && !this.matches.get(x.m)?.done })) })),
@@ -427,7 +485,7 @@ export class Room {
   topNow() {
     return [...this.players.values()].filter(p => p.uid && this.bal.get(p.uid) > 0)
       .sort((a, b) => this.bal.get(b.uid) - this.bal.get(a.uid)).slice(0, 5)
-      .map(p => ({ name: p.nick, avatar: p.avatar, pts: this.bal.get(p.uid) }));
+      .map(p => ({ name: p.nick, avatar: p.avatar, pts: this.bal.get(p.uid), badge: this.badges.get(p.uid) }));
   }
 
   mview(m, id) {

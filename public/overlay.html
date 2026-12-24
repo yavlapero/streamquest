@@ -36,6 +36,7 @@ body.clear,body.clear .obs{background:transparent}
 .o.fin .o-sub{font-size:1.9cqw}
 .o-game{grid-column:2;grid-row:1/4;position:relative;background:var(--bg);border:1px solid rgba(255,255,255,.1);border-radius:1.4cqw;overflow:hidden;box-shadow:0 0 0 .25cqw color-mix(in srgb,var(--acc) 60%,transparent),0 2cqw 6cqw rgba(0,0,0,.5)}
 #stage{position:absolute;left:0;top:0;width:720px;height:480px;transform-origin:0 0}
+.o.off.cup .o-side{padding-bottom:3cqw}
 .o-side .tops b{display:inline;font-size:inherit;line-height:inherit;color:inherit}
 .o-side .tops h3{font-size:1.6cqw;margin-bottom:.6cqw;color:var(--soft)}
 .o-side .tops .tr{font-size:1.9cqw;gap:.8cqw;padding:.4cqw 0}
@@ -51,6 +52,12 @@ body.clear,body.clear .obs{background:transparent}
 .o.off{grid-template-columns:minmax(0,1fr)}.o.off .o-side{display:none}.o.off .o-logos{grid-column:1}
 .pw{position:absolute;right:2cqw;bottom:1.4cqw;font-size:1.2cqw;color:rgba(239,239,241,.55);font-weight:700;letter-spacing:.04em}
 .pw i{font-style:normal;color:var(--acc2)}
+.o.off.cup{grid-template-columns:minmax(0,1fr) 34cqw}.o.off.cup .o-side{display:block}.o.off.cup .o-logos{grid-column:2}.o-who{grid-area:1/1}.o-main{grid-area:2/1}.o-qr{grid-area:3/1}.o.off.cup .cupb .hd{display:none}.o.off.cup .cupb .big{margin-top:0}
+.cupb .hd{display:flex;align-items:center;gap:1.2cqw}.cupb .hd .medal{width:5cqw;height:5cqw}.cupb h3{font-size:1.7cqw;color:var(--soft);font-weight:700}.cupb h3 b{display:block;font-size:2.6cqw;line-height:1.05;color:var(--ink)}
+.cupb .big{font-size:4cqw;line-height:1;margin-top:1.4cqw;color:var(--acc2)}.cupb p{font-size:1.7cqw;line-height:1.35;color:#dedee3;margin-top:.6cqw}.cupb .pbar3{height:.8cqw;margin-top:1cqw}
+.st.one{display:flex;align-items:baseline;gap:1cqw}.st.one+.cupb{margin-top:1cqw;padding-top:1.2cqw}
+.o-news{position:absolute;left:50%;top:3cqw;transform:translate(-50%,-14cqw);background:var(--y);color:#111;font-weight:800;font-size:2.1cqw;padding:1cqw 2cqw;border-radius:1cqw;transition:transform .35s;width:max-content;max-width:88cqw;text-align:center;box-shadow:0 1cqw 4cqw rgba(0,0,0,.5);z-index:5}
+.o-news.on{transform:translate(-50%,0)}
 </style>
 </head>
 <body>
@@ -63,19 +70,37 @@ body.clear,body.clear .obs{background:transparent}
     <div class="o-game" id="ogame" hidden><div id="stage"></div></div>
     <div class="o-qr" id="qrb"><img id="qr" alt=""><span>Сканируй и заходи в турнир<b id="url"></b></span></div>
   </div>
+  <p class="o-news" id="news" role="status"></p>
   <p class="pw">Турнир на Stream<i>Quest</i></p>
 </div>
 <script src="/sq.js"></script>
 <script src="/sea3d.js"></script><script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script>
 <script>
 {
-const { $, el, connect, names, match, blurb, topList, applyBrand, avatar, okImg } = SQ;
+const { $, el, connect, names, match, blurb, topList, applyBrand, avatar, okImg, medal, badge, day, left, ways, newsText } = SQ;
 const seg = location.pathname.split('/'), slug = seg[1] === 'c' ? seg[2] : null, code = slug ? null : seg[2];
 if (new URLSearchParams(location.search).get('bg') === '0') document.body.className = 'clear';
 $('qr').src = slug ? `/qr/c/${slug}.svg` : `/qr/${code}.svg`;
 $('url').textContent = slug ? `${location.host}/c/${slug}` : `${location.host}/p/${code}`;
 const SP = match($('stage'), () => {}, { spec: true });
-let pub = null, bsig = '';
+let pub = null, bsig = '', cup = null, off = null, soonT = 0;
+// кубок канала: место в кадре само зовёт в отбор, пока стример отошёл
+async function cupLoad() {
+  if (!slug) return;
+  try { const r = await fetch(`/api/chan/${slug}`); if (r.ok) cup = (await r.json()).cup; } catch { return; }
+  if (pub) render(pub); else if (off) offline(off);
+}
+cupLoad(); setInterval(cupLoad, 60000);
+const nq = []; let nOn = false;
+function newsNext() { if (nOn || !nq.length) return; nOn = true; $('news').textContent = nq.shift(); $('news').classList.add('on'); setTimeout(() => { $('news').classList.remove('on'); setTimeout(() => { nOn = false; newsNext(); }, 450); }, 4200); }
+function cupBox(c) {
+  const d = el('div', 'st cupb'), hd = el('div', 'hd'), h = el('h3', '', 'Большой турнир'), lt = left(c.startsAt), b = el('div', 'pbar3'), i = el('i');
+  h.append(el('b', '', c.title)); hd.append(medal(c.icon, 4), h);
+  i.style.width = `${Math.round(100 * c.taken / c.slots)}%`; b.append(i);
+  d.append(hd, el('div', 'big disp', c.taken < c.slots ? `Осталось мест: ${c.slots - c.taken}` : 'Мест нет'), b, el('p', '', lt ? `${day(c.startsAt)}, через ${lt}` : 'Начинаем вот-вот'), el('p', '', 'Пропуск: ' + ways(c).join(' или ')));
+  if (c.prize) d.append(el('p', '', 'Приз: ' + c.prize));
+  return d;
+}
 const hello = () => ({ t: 'watch', ...(slug ? { chan: slug } : { room: code }), spec: 1 });
 const send = connect(hello, m => {
   if (m.t === 'noroom') { $('title').textContent = 'Турнир не найден'; $('sub').textContent = 'Создай новый турнир и обнови ссылку в OBS'; return; }
@@ -83,6 +108,8 @@ const send = connect(hello, m => {
   if (m.t === 'offline') { pub = null; return offline(m.brand); }
   if (m.t === 'chanroom') return send(hello());
   if (m.t === 'state') { pub = m.pub; render(pub); }
+  if (m.t === 'cup' || m.t === 'news') { clearTimeout(soonT); soonT = setTimeout(cupLoad, 500); }
+  if (m.t === 'news' && nq.length < 5) { nq.push(newsText(m)); newsNext(); }
   if (m.t === 'rt' && pub?.final?.id === m.m) SP.rt(m);
 });
 // оформление стримера: цвет, фон, аватар, логотипы партнёров
@@ -106,12 +133,16 @@ function brandUI(b, name, live) {
   $('logos').replaceChildren(el('small', '', 'Партнёры'), ...logos.map(u => { const i = el('img'); i.alt = ''; i.src = u; return i; }));
 }
 function offline(b) {
+  off = b;
+  const open = cup?.status === 'open';
+  $('o').classList.toggle('cup', open);
   brandUI(b, b.name, false);
   $('o').classList.remove('fin'); $('o').classList.add('off'); $('ogame').hidden = true; $('qrb').hidden = false; SP.clear();
   $('kick').textContent = 'Турнир зрителей';
   $('title').textContent = b.title || 'Кто сыграет со мной?';
   $('sub').textContent = b.sub || 'Скоро турнир: зрители играют на выбывание, победитель выходит против меня';
   $('side').replaceChildren();
+  if (open) { $('kick').textContent = cup.taken < cup.slots ? 'Идёт отбор' : 'Состав набран'; $('title').textContent = cup.title; $('sub').textContent = 'Сканируй QR и проверь, сколько тебе осталось до пропуска'; $('side').append(cupBox(cup)); }
 }
 // сцена игры всегда 720×480, вписываем её в свободное место
 function fit() {
@@ -129,7 +160,7 @@ function scoreLine(pub, nm) {
 }
 function render(pub) {
   const nm = names(pub), S = pub.name, st = pub.stats, live = pub.players.filter(p => p.on).length, B = pub.brand;
-  $('o').classList.remove('off');
+  off = null; $('o').classList.remove('off', 'cup');
   brandUI(B, S, true);
   const fin = !!pub.final && (pub.phase === 'final' || pub.phase === 'done');
   $('o').classList.toggle('fin', fin);
@@ -137,15 +168,16 @@ function render(pub) {
   $('qrb').hidden = !(pub.phase === 'lobby' || pub.phase === 'running');
   let kick, title, sub;
   if (pub.phase === 'lobby') {
-    kick = 'Турнир зрителей'; title = B?.title || 'Кто сыграет со мной?'; sub = B?.sub || `${blurb[pub.game]}. Победитель отбора играет против меня`;
+    kick = pub.cup ? 'Большой турнир' : 'Турнир зрителей'; title = pub.cup ? pub.cup.title : B?.title || 'Кто сыграет со мной?'; sub = pub.cup ? `${blurb[pub.game]}. В сетке только те, кто прошёл отбор${pub.cup.prize ? '. Приз: ' + pub.cup.prize : ''}` : B?.sub || `${blurb[pub.game]}. Победитель отбора играет против меня`;
     stats([[live, 'в лобби'], [st.plan || '—', 'раундов отбора'], ['1', 'финал в эфире']]);
-    if (pub.top?.length) { const t = el('div', 'st tops'); topList(t, pub.top.slice(0, 3), 'Больше всех баллов'); $('side').append(t); }
+    if (cup?.status === 'open' && !pub.cup) { $('side').replaceChildren($('side').firstChild, cupBox(cup)); $('side').firstChild.classList.add('one'); }
+    else if (pub.top?.length) { const t = el('div', 'st tops'); topList(t, pub.top.slice(0, 3), 'Больше всех баллов'); $('side').append(t); }
   } else if (pub.phase === 'running') {
     kick = `${pub.gname} · ${st.round}`; title = 'Отбор идёт'; sub = `В игре ${st.left}. Победитель выйдет против меня`;
     stats([[st.left, 'в игре'], [st.live, 'матчей сейчас'], [st.roundsLeft, 'раундов до финала']]);
   } else if (pub.phase === 'champ') {
     const c = nm(pub.champion);
-    kick = 'Отбор пройден'; title = `${c} выходит на меня`; sub = `${pub.gname}. Финал начнётся в эфире`;
+    kick = pub.cup ? pub.cup.title : 'Отбор пройден'; title = pub.cup ? `${c} забирает кубок` : `${c} выходит на меня`; sub = `${pub.gname}. ${pub.cup ? 'Впереди финал против меня' : 'Финал начнётся в эфире'}`;
     stats([[pub.players.filter(p => p.inB).length, 'играли в отборе'], [st.total, 'раундов пройдено'], ['1', 'финал впереди']]);
   } else {
     const c = nm(pub.champion), f = pub.final;

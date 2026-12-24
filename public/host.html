@@ -167,7 +167,7 @@ function render() {
   if (!pub) return;
   const nm = names(pub), st = pub.stats, live = pub.players.filter(p => p.on);
   applyBrand(pub.brand, { bg: false });
-  $('gstl').hidden = !acc; $('gst').checked = pub.guests === false;
+  $('gstl').hidden = !acc || !!pub.cup; $('gst').checked = pub.guests === false;
   links(pub.brand?.slug || null);
   $('ptsinfo').hidden = !pub.acc;
   if (pub.acc) {
@@ -191,10 +191,14 @@ function render() {
       h = live.length ? `В лобби ${live.length}` : 'Лобби пустое';
       p = live.length < 2 ? 'Для турнира нужно хотя бы 2 игрока. Пока зрители заходят, можно проверить всё на тестовых ботах.' : 'Когда все соберутся, жми «Начать турнир». Кто зайдёт позже, попадёт в следующий.';
       acts = [btn('Начать турнир', 'main', () => send({ t: 'start' })), btn('Добавить 7 тестовых ботов', '', () => send({ t: 'bots', n: 7 }))];
+      if (pub.cup) {
+        h = `${pub.cup.title}: в лобби ${live.length}`; p = 'Большой турнир. Войти могут только зрители с пропуском. Кто не пришёл, теряет место.';
+        acts = [btn('Начать большой турнир', 'main', () => send({ t: 'start' })), btn('Играть обычный турнир', '', () => send({ t: 'uncup' }))];
+      }
       if (pub.players.some(x => x.bot)) acts.push(btn('Убрать ботов', '', () => send({ t: 'unbots' })));
-      const psig = pub.players.map(x => x.id + x.on + x.tw).join();
+      const psig = pub.players.map(x => x.id + x.on + x.tw + (x.b?.n || '')).join();
       if ($('ppl').dataset.sig !== psig) { $('ppl').dataset.sig = psig; $('ppl').replaceChildren(...pub.players.map(x => {
-        const d = el('div', x.on ? '' : 'off'); d.append(el('span', '', x.nick));
+        const d = el('div', x.on ? '' : 'off'), nn = el('span', '', x.nick); nn.append(SQ.badge(x.b)); d.append(nn);
         if (x.tw) d.append(el('small', 'badge', 'twitch'));
         if (x.bot) d.append(el('small', '', 'бот')); else if (!x.on) d.append(el('small', '', 'не в сети'));
         const k = el('button', '', '✕'); k.type = 'button'; k.setAttribute('aria-label', `Убрать ${x.nick}`); k.onclick = () => send({ t: 'kick', id: x.id }); d.append(k);

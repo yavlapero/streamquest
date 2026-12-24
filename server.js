@@ -8,7 +8,8 @@ import QRCode from 'qrcode';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
-import { Room, setStore } from './room.js';
+import { Room, setStore, setNews } from './room.js';
+import { ICONS } from './quest.js';
 import { openStore } from './store.js';
 import { makeAuth } from './auth.js';
 
@@ -58,6 +59,36 @@ function metrics() {
   return out;
 }
 
+// кубок, сезон и лимитированные трофеи канала. Общая часть одна на всех зрителей, держим её 10 секунд
+const chanCache = new Map();
+async function chanInfo(slug, uid) {
+  let c = chanCache.get(slug);
+  if (!c || Date.now() - c.at > 10000) {
+    const season = await store.season(uid, 7);
+    c = { at: Date.now(), v: { season: season && { n: season.n, endsAt: season.endsAt }, top: season ? season.top : await store.channelTop(uid, 7), cup: await store.cup(uid), hall: await store.hall(uid) } };
+    if (chanCache.size > 500) chanCache.clear();
+    chanCache.set(slug, c);
+  }
+  return c.v;
+}
+// все, кто сейчас на странице канала: и в турнире, и в ожидании, и сцена OBS
+const chanConns = slug => [...(liveRoom(slug)?.conns || []), ...(chanWait.get(slug) || [])];
+// пропуска и трофеи: самому зрителю карточка, остальным короткая новость. Много событий разом сжимаем в одну строку
+function spread(slug, list) {
+  if (!slug || !list.length) return;
+  chanCache.delete(slug);
+  const r = liveRoom(slug);
+  for (const x of list) if (x.via && r?.cup && r.cup.id === x.cup) r.passes.set(x.user, x.no);
+  const loud = [...list].sort((a, b) => (b.trophy?.tier || 3) - (a.trophy?.tier || 3));
+  const pubEv = x => ({ name: x.name, ...(x.trophy ? { trophy: x.trophy } : { no: x.no, slots: x.slots, title: x.title, via: x.via }) });
+  const all = JSON.stringify({ t: 'news', list: loud.slice(0, 3).map(pubEv), more: Math.max(0, loud.length - 3) });
+  for (const c of chanConns(slug)) {
+    const mine = c.user ? list.filter(x => x.user === c.user.id) : [];
+    if (mine.length) c.send({ t: 'mine', list: mine.map(pubEv) }); else c.raw(all);
+  }
+}
+setNews(spread);
+
 // рейтинг и публичные профили. Рейтинг кэшируем на минуту, чтобы не дёргать базу на каждый заход
 const topCache = new Map();
 async function api(req, res, url) {
@@ -73,8 +104,8 @@ async function api(req, res, url) {
     const slug = url.pathname.slice(10).toLowerCase();
     const brand = SLUG.test(slug) ? await store.channelBySlug(slug) : null;
     if (!brand) return json(res, 404, { error: 'нет такого канала' });
-    const r = liveRoom(slug);
-    return json(res, 200, { brand, room: r ? r.code : null, top: await store.channelTop(brand.uid, 7) });
+    const r = liveRoom(slug), s = auth.session(req), pub = await chanInfo(slug, brand.uid);
+    return json(res, 200, { brand, room: r ? r.code : null, acc: auth.on, ...pub, me: s ? { login: s.login, cup: pub.cup ? await store.cupMe(pub.cup.id, s.id) : null } : null });
   }
   const login = url.pathname.slice(7).toLowerCase();
   const prof = SLUG.test(login) ? await store.publicProfile(login) : null;
@@ -107,6 +138,8 @@ function readBody(req, max) {
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 const liveRoom = slug => { const r = rooms.get(chanRooms.get(slug)); return r || null; };
 const owned = s => { const r = liveRoom(s.login); return r && r.owner === s.id ? r : null; };
+// объявили, поправили или отменили большой турнир: открытые страницы канала перечитают его
+function cupChanged(slug) { chanCache.delete(slug); for (const c of chanConns(slug)) c.send({ t: 'cup' }); }
 // новое оформление сразу видно в идущем турнире
 async function rebrand(s) {
   const r = owned(s);
@@ -128,6 +161,7 @@ async function studio(req, res, url) {
     const r = owned(s);
     return json(res, 200, { user: s, brand: await store.channel(s.id), room: r ? { code: r.code, key: r.key, phase: r.phase, game: r.game } : null, support: SUPPORT,
       tix: { linked: !!(await store.token(s.id)), on: auth.twitch },
+      cup: await store.cup(s.id),
       items: await store.items(s.id, true), orders: await store.orders(s.id), done: (await store.orders(s.id, false)).filter(o => o.status !== 'new').slice(0, 20) });
   }
   // запись только со своих страниц: чужой сайт не может менять оформление от имени стримера
@@ -168,6 +202,34 @@ async function studio(req, res, url) {
     if (!id) return json(res, 400, { error: body.id ? 'Товар не найден' : 'В лавке уже 24 товара' });
     return json(res, 200, { id, items: await store.items(s.id, true) });
   }
+  if (url.pathname === '/api/studio/cup') {
+    const title = clean(body.title, 40), at = new Date(body.startsAt), ahead = at - Date.now(), days = ahead / 864e5;
+    if (!title) return json(res, 400, { error: 'Напиши название турнира' });
+    if (!(ahead > 0 && days <= 120)) return json(res, 400, { error: 'Дата должна быть в будущем, не дальше 120 дней' });
+    const f = { title, prize: clean(body.prize, 140), startsAt: at.toISOString() };
+    const old = n(body.id, 1, 1e9, null);
+    if (old) { if (!(await store.saveCup(s.id, { id: old, ...f }))) return json(res, 409, { error: 'Этот турнир уже закончен или отменён' }); }
+    else {
+      const minutes = body.hours ? Math.round(Number(body.hours) * 60) : null, points = body.points ? Math.round(Number(body.points)) : null, win = body.win === true;
+      if (minutes == null && points == null && !win) return json(res, 400, { error: 'Выбери хотя бы один способ получить пропуск' });
+      if (minutes != null && !(minutes >= 1 && minutes <= 30000)) return json(res, 400, { error: 'Часов на стриме: от 1 до 500' });
+      if (minutes != null && minutes > days * 1440) return json(res, 400, { error: 'До даты турнира столько часов не наберётся, даже если эфир идёт круглые сутки' });
+      if (minutes != null && !(await store.token(s.id))) return json(res, 400, { error: 'Чтобы считать часы, сначала подключи доступ к чату' });
+      if (points != null && !(points >= 10 && points <= 300 * Math.max(1, Math.floor(days)))) return json(res, 400, { error: 'Столько баллов до даты не набрать: в сутки зритель получает не больше 300' });
+      const id = await store.saveCup(s.id, { ...f, icon: ICONS.includes(body.icon) ? body.icon : 'cup', slots: [8, 16, 32, 64].includes(Number(body.slots)) ? Number(body.slots) : 32, minutes, points, win });
+      if (!id) return json(res, 409, { error: 'Большой турнир у тебя уже есть. Проведи его или отмени' });
+    }
+    cupChanged(s.login);
+    return json(res, 200, { cup: await store.cup(s.id) });
+  }
+  if (url.pathname === '/api/studio/cup/cancel') {
+    const r = owned(s);
+    if (r?.cup && r.phase !== 'lobby' && !r.cup.done) return json(res, 409, { error: 'Этот турнир уже идёт' });
+    const ok = await store.cancelCup(s.id, n(body.id, 1, 1e9, 0));
+    if (ok && r?.cup) r.unCup();
+    cupChanged(s.login);
+    return json(res, ok ? 200 : 409, { cup: await store.cup(s.id), error: ok ? undefined : 'Уже закрыт' });
+  }
   if (url.pathname === '/api/studio/tickets') {
     const linked = !!(await store.token(s.id));
     const mode = body.mode === 'points' && linked ? 'points' : 'off';
@@ -195,6 +257,22 @@ async function studio(req, res, url) {
     return json(res, 200, { brand: await store.channel(s.id) });
   }
   return json(res, 404, { error: 'Нет такого адреса' });
+}
+
+// ---------- надеть трофей ----------
+async function wear(req, res) {
+  if (req.method !== 'POST') return json(res, 405, { error: 'Нужен POST' });
+  let same = false; try { same = !!req.headers.origin && new URL(req.headers.origin).host === req.headers.host; } catch {}
+  if (!same) return json(res, 403, { error: 'Запрос не с этого сайта' });
+  const s = auth.session(req);
+  if (!needStore || !s) return json(res, 401, { error: 'Войди через Twitch' });
+  let body;
+  try { body = JSON.parse((await readBody(req, 1024)).toString() || '{}'); } catch { return json(res, 400, { error: 'Битый запрос' }); }
+  const id = Number(body?.id);
+  if (!Number.isInteger(id) || id < 0 || id > 2e9) return json(res, 400, { error: 'Битый запрос' });
+  if (!(await store.wear(s.id, id))) return json(res, 404, { error: 'Такого трофея у тебя нет' });
+  for (const r of rooms.values()) if ([...r.players.values()].some(p => p.uid === s.id)) r.loadBadge(s.id);
+  return json(res, 200, { worn: id });
 }
 
 // ---------- лавка для зрителя ----------
@@ -266,6 +344,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   if (p.startsWith('/api/shop/')) return shop(req, res, url).catch(e => { console.error('лавка:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
+  if (p === '/api/wear') return wear(req, res).catch(e => { console.error('трофей:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (p.startsWith('/api/studio')) return studio(req, res, url).catch(e => { console.error('студия:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
   if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
@@ -306,7 +385,8 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 async function chanPage(req, res, slug) {
   const b = await store.channelBySlug(slug);
   if (!b) return sendFile(req, res, 'play.html', TYPES['.html']);
-  const o = origin(req), title = `Турнир у ${b.name} · StreamQuest`, desc = b.sub || b.title || 'Отбор на телефоне, победитель играет со стримером в эфире';
+  const o = origin(req), title = `Турнир у ${b.name} · StreamQuest`, cup = (await chanInfo(slug, b.uid).catch(() => null))?.cup,
+    desc = cup?.status === 'open' ? `${cup.title}: идёт отбор, занято ${cup.taken} из ${cup.slots} мест${cup.prize ? '. Приз: ' + cup.prize : ''}` : b.sub || b.title || 'Отбор на телефоне, победитель играет со стримером в эфире';
   const img = o + (b.banner || '/og.png');
   const meta = `<title>${esc(title)}</title>
 <meta property="og:type" content="website"><meta property="og:site_name" content="StreamQuest">
@@ -345,19 +425,30 @@ function wakeChan(slug) {
 async function createOwned(conn, m) {
   const u = conn.user;
   let r = liveRoom(u.login);
+  const cup = m.cup ? await store.cup(u.id) : null;
+  if (m.cup && cup?.status !== 'open') return conn.send({ t: 'err', e: 'Большой турнир не найден. Создай его в студии' });
+  const passes = cup ? await store.passes(cup.id) : null;
+  r = liveRoom(u.login); // пока ходили в базу, турнир мог появиться
   if (r && r.owner === u.id) {
+    if (cup && r.phase === 'done') r.reset();
+    if (cup) { const e = r.setCup(cup, passes); if (e) return conn.send({ t: 'err', e }); void morePasses(r); }
     if (r.phase === 'lobby' && typeof m.game === 'string') r.setGame(m.game);
     return conn.send({ t: 'created', room: r.code, key: r.key });
   }
   if (rooms.size >= MAX_ROOMS) return conn.send({ t: 'err', e: 'Сервер переполнен, попробуй позже' });
   const brand = await store.channel(u.id);
+  if (liveRoom(u.login)) return createOwned(conn, m); // второй клик успел раньше
   r = new Room(brand?.name || u.name, m.game);
   r.owner = u.id; r.brand = brand;
+  if (cup) r.setCup(cup, passes);
   rooms.set(r.code, r);
   chanRooms.set(u.login, r.code);
   wakeChan(u.login);
   conn.send({ t: 'created', room: r.code, key: r.key });
+  if (cup) morePasses(r);
 }
+// пропуск мог прийти, пока комната создавалась: добираем
+async function morePasses(r) { for (const p of await store.passes(r.cup.id).catch(() => [])) r.passes?.set(p.user_id, p.pass_no); }
 
 wss.on('connection', (ws, req) => {
   const ip = ipOf(req), rec = ipRec(ip);
@@ -439,6 +530,7 @@ wss.on('connection', (ws, req) => {
         else if (m.t === 'unbots') e = r.removeBots();
         else if (m.t === 'kick') e = r.kick(m.id);
         else if (m.t === 'guests') e = r.setGuests(m.on);
+        else if (m.t === 'uncup') e = r.unCup();
         else if (m.t === 'final') e = r.startFinal();
         else if (m.t === 'nofinal') e = r.noFinal();
         else if (m.t === 'reset') e = r.reset();
@@ -495,12 +587,21 @@ async function watchRun() {
   }
   for (const c of chans) {
     const tws = credit.get(c.id); if (!tws?.length) continue;
-    try { const us = (await store.usersByTwitch(tws)).map(u => u.id).filter(id => id !== c.id); if (us.length) await store.addMinutes(c.id, us, c.ticket_min); }
+    try { const us = (await store.usersByTwitch(tws)).map(u => u.id).filter(id => id !== c.id); if (us.length) spread(c.login, await store.addMinutes(c.id, us, c.ticket_min)); }
     catch (e) { console.error('билеты, начисление', c.login, e.message); }
   }
 }
 const WATCH_MS = Number(env.SQ_WATCH_MS) || 60000;
 setInterval(() => void watchTick().catch(e => console.error('билеты:', e.message)), WATCH_MS);
+
+// итоги сезонов: раз в несколько минут закрываем те, что закончились, и раздаём трофеи за места
+let closing = false;
+async function seasonsTick() {
+  if (!needStore || closing) return;
+  closing = true;
+  try { for (const x of await store.closeSeasons()) spread(x.slug, x.list); } finally { closing = false; }
+}
+setInterval(() => void seasonsTick().catch(e => console.error('сезоны:', e.message)), Number(env.SQ_SEASON_TICK) || 300000);
 
 // лимит сообщений обновляется раз в секунду
 setInterval(() => { for (const ws of wss.clients) ws._conn.budget = 30; }, 1000);

@@ -84,12 +84,17 @@ body.theater .thp iframe{background:#000}body.theater .thc iframe{background:var
 .mine{margin-top:14px}.mine h3{font-size:14px;color:var(--soft);margin:0 0 6px}
 .mine div div{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
 .mine span{color:var(--soft)}
+.hallr{display:flex;align-items:center;gap:12px;padding:8px 0;font-size:14px;line-height:1.350}.hallr .medal{width:38px;height:38px}.hallr div{flex:1}.hallr b{display:block;font-size:15px}.hallr span{color:var(--soft)}.hallr em{font-style:normal;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}.hallr em small{display:block;font-weight:500;color:var(--soft);font-size:12px}
+.hallr+.hallr{border-top:1px solid var(--line)}
+#seav h2{font-size:20px}#seav h2 span{color:var(--soft);font-size:14px;font-weight:600}
+#seav .tr{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:15px}#seav .tr .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#seav .tr .n{width:18px;color:var(--dim)}#seav .tr .v{font-variant-numeric:tabular-nums}
+#seav .tops2{margin-bottom:8px}body.theater #seav .tops2{display:none}
 </style>
 </head>
 <body class="sea">
 <div class="thp" id="thp" hidden></div>
 <aside class="ths" id="ths" hidden>
-  <section class="lad" id="lad"><h3>Топ канала <span>за месяц</span></h3><ol id="ladl"></ol></section>
+  <section class="lad" id="lad"><h3 id="ladh">Топ канала</h3><ol id="ladl"></ol></section>
   <div class="thc" id="thc"></div>
 </aside>
 <div class="wrap">
@@ -122,6 +127,9 @@ body.theater .thp iframe{background:#000}body.theater .thc iframe{background:var
 
   <section class="card" id="s-res" hidden><h2 id="rh"></h2><p id="rp"></p><div class="pinfo" id="rpts" hidden></div></section>
 
+  <section class="card cupc" id="cupv" hidden></section>
+  <section class="card" id="seav" hidden></section>
+
   <section class="card shopv" id="shopv" hidden>
     <h2 class="disp" id="shoph">Лавка</h2>
     <div class="tixv" id="tixv" hidden></div>
@@ -140,7 +148,7 @@ body.theater .thp iframe{background:#000}body.theater .thc iframe{background:var
 <script src="/sea3d.js"></script><script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script>
 <script>
 {
-const { $, el, connect, match, bracket, names, blurb, pts, avatar, twitchLink, topList, toast, applyBrand, chanHead } = SQ;
+const { $, el, connect, match, bracket, names, blurb, pts, avatar, twitchLink, topList, toast, applyBrand, chanHead, medal, badge, hm, day, ways, newsText, TIER } = SQ, till = SQ.left;
 // два адреса: /p/КОД (разовый турнир) и /c/логин (постоянная ссылка канала стримера)
 const seg = location.pathname.split('/');
 const slug = seg[1] === 'c' ? seg[2] : null;
@@ -198,6 +206,76 @@ function on(m) {
   if (m.t === 'state') { pub = m.pub; you = m.you; code = pub.code; if (autoJoin && user && !saved?.token && you?.role !== 'player' && !tried) { tried = true; send({ t: 'join', ...where() }); } render(); }
   if (m.t === 'you') { you = m.you; render(); }
   if (m.t === 'rt' && you?.match?.id === m.m) G.rt(m);
+  if (m.t === 'cup') chanSoon();
+  // во время матча новостями не отвлекаем, карточки ждут конца матча
+  if (m.t === 'news') { if (you?.st !== 'match') toast(newsText(m)); chanSoon(); }
+  if (m.t === 'mine') { mineQ.push(...m.list); mineShow(); chanSoon(); }
+}
+
+// ---------- большой турнир, сезон, лимитированные трофеи ----------
+let chSlug = null, chT = 0, soonT = 0, ch = null;
+const mineQ = [];
+function mineShow() {
+  if (!mineQ.length || you?.st === 'match' || document.querySelector('.got')) return;
+  const x = mineQ.shift(), t = x.trophy, back = el('div', 'got' + (t ? ' t' + t.tier : '')), box = el('div'), b = el('button', 'pb', mineQ.length ? 'Дальше' : 'Отлично');
+  back.setAttribute('role', 'dialog'); back.setAttribute('aria-modal', 'true');
+  if (t) {
+    const a = el('a', '', 'Вся моя коллекция'); a.href = '/me';
+    box.append(medal(t.icon, t.tier), el('h2', 'disp', t.title), el('p', 'no', `№${t.no} из ${t.supply}`), el('p', '', `Трофей: ${TIER[t.tier]}. Виден у твоего ника у любого стримера на StreamQuest.`), b, a);
+  } else box.append(medal(ch?.cup?.icon || 'cup', 4), el('h2', 'disp', `Пропуск №${x.no}`), el('p', '', `Ты в большом турнире «${x.title}». ${ch?.cup ? 'Начало ' + day(ch.cup.startsAt) + '. ' : ''}Приходи на эту же страницу.`), b);
+  b.type = 'button'; b.onclick = () => { back.remove(); mineShow(); };
+  back.onkeydown = e => { if (e.key === 'Escape') b.click(); };
+  back.append(box); document.body.append(back); b.focus(); navigator.vibrate?.([40, 60, 40]);
+}
+// тысяча зрителей не должна перечитать страницу в одну и ту же секунду
+function chanSoon() { clearTimeout(soonT); soonT = setTimeout(() => chanLoad(), 400 + Math.random() * 3000); }
+async function chanLoad(sl) {
+  if (sl) { if (sl === chSlug) return; chSlug = sl; clearInterval(chT); chT = setInterval(() => chanLoad(), 60000); }
+  if (!chSlug) return;
+  let j; try { const r = await fetch(`/api/chan/${chSlug}`, { credentials: 'same-origin' }); if (!r.ok) return; j = await r.json(); } catch { return; }
+  ch = j; cupUI(j); seasonUI(j); ladder(j); if (pub?.cup) render();
+}
+function bar(v, max) { const b = el('div', 'pbar3' + (v >= max ? ' full' : '')), i = el('i'); i.style.width = `${Math.min(100, Math.round(100 * v / max))}%`; b.append(i); return b; }
+function way(text, have, need, fmt) { const w = el('div', 'way'), t = el('div'); t.append(el('b', '', text)); if (have != null) t.append(el('span', '', `${fmt(Math.min(have, need))} из ${fmt(need)}`)); w.append(t); if (have != null) w.append(bar(have, need)); return w; }
+function cupUI(j) {
+  const c = j.cup, box = $('cupv'); box.dataset.on = c ? 1 : ''; cupVis();
+  if (!c) return;
+  const hd = el('div', 'hd'), tx = el('div'), S = j.brand.name, me = j.me?.cup, lt = till(c.startsAt);
+  tx.append(el('h2', 'disp', c.title), el('p', '', c.status === 'done' ? 'Большой турнир сыгран' : lt ? `Большой турнир ${day(c.startsAt)}, через ${lt}` : `Большой турнир: ${S} вот-вот начнёт`));
+  hd.append(medal(c.icon, 4), tx);
+  const out = [hd];
+  if (c.status === 'done') { const p = el('p', 'prize', 'Победитель: '); p.append(el('b', '', c.winner?.name || '—')); out.push(p); return box.replaceChildren(...out); }
+  if (c.prize) { const p = el('p', 'prize', 'Приз: '); p.append(el('b', '', c.prize)); out.push(p); }
+  const free = c.slots - c.taken;
+  if (me?.no) { const p = el('div', 'pass'); p.append(el('b', 'disp', `№${me.no}`), el('span', '', 'Пропуск у тебя. Приходи к началу на эту страницу: без тебя место пропадёт.')); out.push(p); }
+  else if (me?.owner) out.push(el('p', 'or', 'Это твой турнир. Управление в студии.'));
+  else if (!free) out.push(el('p', 'or', 'Все места заняты. Следи за обычными турнирами: после этого большого будет новый.'));
+  else {
+    const w = [];
+    if (c.minutes) w.push(way('Смотри стрим', me ? me.minutes : null, c.minutes, hm));
+    if (c.points) w.push(way('Набирай баллы в турнирах канала', me ? me.points : null, c.points, String));
+    if (c.win) w.push(way('Выиграй отбор в обычном турнире от 4 игроков', null));
+    out.push(el('p', 'or', w.length > 1 ? 'Как получить пропуск, хватит любого способа:' : 'Как получить пропуск:'));
+    if (me) out.push(...w);
+    else {
+      const ul = el('p', 'prize', ways(c).join(', или ') + '.'); out.push(ul);
+      if (j.acc) out.push(twitchLink(here, 'Войти и начать копить'), el('p', 'small', c.minutes ? 'Войти нужно один раз. Дальше просто смотри стрим и будь в чате Twitch, часы пойдут сами.' : 'Войти нужно один раз, чтобы прогресс закрепился за тобой.'));
+    }
+  }
+  const s = way('Занято мест', c.taken, c.slots, String); out.push(s);
+  if (c.list.length) { const l = el('div', 'plist'); l.append(...c.list.slice(0, 40).map(u => { const a = el('a'); a.href = `/u/${u.login}`; a.append(el('i', 'n', String(u.no)), u.name, badge(u.badge)); return a; })); out.push(l); }
+  box.replaceChildren(...out);
+}
+function cupVis() { $('cupv').hidden = !$('cupv').dataset.on || you?.st === 'match'; $('seav').hidden = !$('seav').dataset.on || you?.st === 'match'; }
+function seasonUI(j) {
+  const box = $('seav'), s = j.season, h = j.hall; box.dataset.on = 1; cupVis();
+  const parts = [], hh = el('h2', '', s ? `Сезон ${s.n} ` : 'Лимитированные трофеи'); if (s) hh.append(el('span', '', `осталось ${till(s.endsAt) || 'совсем чуть-чуть'}`)); parts.push(hh);
+  if (s && j.top.length) { const t = el('div', 'tops2'); t.append(...j.top.slice(0, 5).map((u, i) => { const r = el('p', 'tr'), nm = el('span', 'nm', u.name); nm.append(badge(u.badge)); r.append(el('b', 'n', String(i + 1)), avatar(u.avatar, u.name, 'ava sm'), nm, el('b', 'v', String(u.pts))); return r; })); parts.push(t); }
+  const row = (icon, tier, t, d, n, of) => { const r = el('div', 'hallr'), x = el('div'), e = el('em', '', n == null ? '' : String(n)); if (of) e.append(el('small', '', `из ${of} осталось`)); x.append(el('b', '', t), el('span', '', d)); r.append(medal(icon, tier), x, e); return r; };
+  if (s) parts.push(row('crown', 3, 'Три места сезона', 'Топ-3 по баллам заберут корону. Дальше таблица обнулится', null));
+  if (h.beat.left) parts.push(row('skull', 2, `Гроза ${j.brand.name}`, 'Обыграй стримера в финале', h.beat.left, h.beat.supply));
+  if (h.pioneer.left) parts.push(row('star', 1, 'Первопроходец', 'Сыграй здесь один турнир. Больше их не выпустят', h.pioneer.left, h.pioneer.supply));
+  box.replaceChildren(...parts);
 }
 
 // ---------- лавка стримера ----------
@@ -271,7 +349,7 @@ let thSlug = null, thOff = false;
 try { thOff = localStorage.getItem('sq-theater') === 'off'; } catch {}
 const wide = matchMedia('(min-width: 1180px)');
 function theater(sl) {
-  if (sl && sl !== thSlug) { thSlug = sl; ladder(); setInterval(ladder, 60000); }
+  if (sl && sl !== thSlug) { thSlug = sl; chanLoad(sl); }
   if (!thSlug) return;
   const on = wide.matches && !thOff;
   $('thmode').hidden = !wide.matches;
@@ -292,13 +370,13 @@ function theater(sl) {
 }
 $('thmode').onclick = () => { thOff = !thOff; try { localStorage.setItem('sq-theater', thOff ? 'off' : 'on'); } catch {} theater(); };
 wide.addEventListener('change', () => theater());
-async function ladder() {
-  if (!thSlug) return;
-  let j; try { const r = await fetch(`/api/chan/${thSlug}`); if (!r.ok) return; j = await r.json(); } catch { return; }
-  const mine = user?.login;
+function ladder(j) {
+  const mine = user?.login, s = j.season;
+  $('ladh').replaceChildren(s ? `Сезон ${s.n} ` : 'Топ канала ', el('span', '', s ? `осталось ${till(s.endsAt) || 'чуть-чуть'}` : 'за месяц'));
   $('ladl').replaceChildren(...(j.top.length ? j.top.map((t, i) => {
-    const li = el('li'); if (t.login === mine) li.className = 'me';
-    li.append(el('span', 'n', String(i + 1)), avatar(t.avatar, t.name), el('b', '', t.name), el('i', '', String(t.pts)));
+    const li = el('li'), nm = el('b', '', t.name); if (t.login === mine) li.className = 'me';
+    nm.append(badge(t.badge));
+    li.append(el('span', 'n', String(i + 1)), avatar(t.avatar, t.name), nm, el('i', '', String(t.pts)));
     return li;
   }) : [el('li', 'empty', 'Пока пусто. Первый турнир всё изменит')]));
 }
@@ -319,8 +397,9 @@ function showRes(h, p) { $('rh').textContent = h; $('rp').textContent = p; show(
 function render() {
   if (!pub) return;
   const nm = names(pub), S = pub.name;
-  $('ntitle').textContent = blurb[pub.game] || 'Турнир на выбывание';
-  head(pub.brand, S, pub.host, `Турнир зрителей · ${pub.gname}`);
+  cupVis(); mineShow();
+  $('ntitle').textContent = pub.cup ? pub.cup.title : blurb[pub.game] || 'Турнир на выбывание';
+  head(pub.brand, S, pub.host, `${pub.cup ? 'Большой турнир' : 'Турнир зрителей'} · ${pub.gname}`);
   if (pub.brand?.slug) { shopLoad(pub.brand.slug); theater(pub.brand.slug); }
   document.title = `Турнир у ${S} · StreamQuest`;
   const player = you?.role === 'player';
@@ -343,15 +422,17 @@ function render() {
 
   $('head').classList.remove('compact');
   if (!player) {
-    $('nickp').textContent = kicked ? `${S} убрал тебя из списка. Можно войти заново.` : pub.phase === 'lobby'
+    $('nickp').textContent = pub.cup && pub.phase === 'lobby' ? `Это большой турнир. Играют только те, кто получил пропуск. ${user ? '' : 'Войди через Twitch, чтобы проверить свой.'}` : kicked ? `${S} убрал тебя из списка. Можно войти заново.` : pub.phase === 'lobby'
       ? `Играешь против других зрителей. Победитель отбора играет с ${S} в эфире.`
       : `Турнир уже идёт. Войди сейчас, и попадёшь в следующий.`;
     if (!$('nick').value && saved?.nick) $('nick').value = saved.nick;
     const twOn = acc;
     $('as-user').hidden = !user;
+    $('joinme').hidden = !!pub.cup && !!ch?.me?.cup && !ch.me.cup.no;
     $('joinme').textContent = user ? `Войти в турнир как ${user.name}` : '';
     $('as-tw').hidden = !!user || !twOn || guest;
-    $('nf').hidden = !!user || (twOn && !guest);
+    $('nf').hidden = !!user || !!pub.cup || (twOn && !guest);
+    $('guestbtn').hidden = !!pub.cup;
     if (!$('as-tw').hidden && !$('twbtn').firstChild) $('twbtn').append(twitchLink(`${here}?join=1`, 'Войти через Twitch и играть'));
     $('twnote').textContent = `Баллы копятся в твоём профиле и переходят с тобой от стримера к стримеру. ${rulesPts}`;
     return show('s-nick');
@@ -371,7 +452,7 @@ function render() {
       $('lrules').textContent = `${pub.gname}. ${pub.rules}`;
       const ps = pub.players.filter(p => p.on);
       $('lcount').textContent = ps.length;
-      $('chips').replaceChildren(...ps.map(p => el('span', p.id === you.id ? 'me' : '', p.nick)));
+      $('chips').replaceChildren(...ps.map(p => { const c = el('span', p.id === you.id ? 'me' : '', p.nick); c.append(badge(p.b)); return c; }));
       $('lpts').hidden = !pub.acc;
       if (pub.acc) {
         if (you.tw) rich($('lpts'), ['У тебя в профиле ', ['b', balTxt], '. ']);

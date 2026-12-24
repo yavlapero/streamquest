@@ -71,7 +71,8 @@
 
   // сетка: группы по 2 или 3 плюс финал со стримером
   function bracket(box, pub, me) {
-    const nm = names(pub);
+    const nm = names(pub), bd = new Map(pub.players.filter(p => p.b).map(p => [p.id, p.b]));
+    const who = x => { const n = el('span', '', nm(x)); if (bd.has(x)) n.append(badge(bd.get(x))); return n; };
     if (!pub.rounds) { box.replaceChildren(el('p', 'muted', 'Сетка появится, когда стример запустит турнир.')); return; }
     const cols = pub.rounds.map(r => {
       const col = el('div', 'col'), sl = el('div', 'slots');
@@ -80,11 +81,11 @@
         const m = el('div', 'mt' + (n.live ? ' live' : ''));
         if (n.p.length === 1) {
           const row = el('p', 'e'); if (n.p[0] === me) row.classList.add('me');
-          row.append(el('span', '', nm(n.p[0])), el('span', 'tag', 'без пары')); m.append(row);
+          row.append(who(n.p[0]), el('span', 'tag', 'без пары')); m.append(row);
         } else for (const x of n.p) {
           const row = el('p', !x ? 'e' : n.w ? (n.w === x ? 'w' : 'l') : '');
           if (x && x === me) row.classList.add('me');
-          row.append(el('span', '', x ? nm(x) : '—'));
+          row.append(x ? who(x) : el('span', '', '—'));
           if (n.w && n.w === x) row.append(el('span', 'tag', 'прошёл'));
           m.append(row);
         }
@@ -97,7 +98,7 @@
     const c = pub.champion, done = pub.phase === 'done', w = pub.winner, skipped = done && !pub.final;
     const a = el('p', !c ? 'e' : done ? (w === c ? 'w' : 'l') : '');
     if (c && c === me) a.classList.add('me');
-    a.append(el('span', '', c ? nm(c) : 'победитель отбора'));
+    a.append(c ? who(c) : el('span', '', 'победитель отбора'));
     const b = el('p', skipped ? 'e' : done ? (w === 'host' ? 'w' : 'l') : '');
     b.append(el('span', '', pub.name), el('span', 'tag', skipped ? 'без финала' : 'стример'));
     m.append(a, b); sl.append(m); cols.push(col);
@@ -129,12 +130,13 @@
     a.append(text);
     return a;
   }
+  const nmb = t => { const n = el('span', 'nm', t.name); if (t.badge) n.append(badge(t.badge)); return n; };
   function topList(box, top, title = 'Топ зрителей канала') {
     box.hidden = !top?.length;
     if (!top?.length) return;
     box.replaceChildren(el('h3', '', title), ...top.map((t, i) => {
       const r = el('p', 'tr');
-      r.append(el('b', 'n', String(i + 1)), avatar(t.avatar, t.name, 'ava sm'), el('span', 'nm', t.name), el('b', 'v', String(t.pts)));
+      r.append(el('b', 'n', String(i + 1)), avatar(t.avatar, t.name, 'ava sm'), nmb(t), el('b', 'v', String(t.pts)));
       return r;
     }));
   }
@@ -183,5 +185,46 @@
     box.replaceChildren(...parts);
   }
 
-  window.SQ = { $, el, connect, names, frame, match, games, bracket, copy, blurb, plural, pts, avatar, twitchLink, topList, toast, applyBrand, chanHead, inkFor, okImg, okHex, DEF_ACC };
+  // ---------- трофеи и большой турнир ----------
+  const ICO = {
+    cup: 'M7 4h10v5a5 5 0 0 1-10 0zM4 5h2v3a4 4 0 0 0 1 2.6A4 4 0 0 1 4 7zm16 0h-2v3a4 4 0 0 1-1 2.6A4 4 0 0 0 20 7zM11 14h2v3h3v2H8v-2h3z',
+    crown: 'M4 8l4 4 4-7 4 7 4-4-1.5 10h-13z', sword: 'M19 4l-1 5-7.5 7.5-3-3L15 6zM6.5 14.5l3 3-1.2 1.2-1-.5L5 20.5 3.5 19l2.3-2.3-.5-1z',
+    star: 'M12 4l2.4 5.2 5.6.7-4.1 3.9 1.1 5.6-5-2.8-5 2.8 1.1-5.6L4 9.9l5.6-.7z', flame: 'M12.5 3c1 4 5.5 5.5 5.5 11a6 6 0 0 1-12 0c0-2.5 1.5-4 2.5-5.5.3 1.5 1 2.3 2 2.5C10 8 10.5 5 12.5 3z',
+    skull: 'M12 4a7 7 0 0 0-7 7c0 2.5 1.2 4 2.5 5v3h9v-3c1.3-1 2.5-2.5 2.5-5a7 7 0 0 0-7-7zm-2.7 9.3a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6zm5.4 0a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6z',
+    bolt: 'M13.5 3L6 13.5h4.8L9.5 21 18 10h-5z', diamond: 'M7.5 5h9L21 10l-9 10L3 10z',
+  };
+  // форма растёт вместе с редкостью: круг, щит, шестиугольник, звезда. Отличить можно и без цвета
+  const SHAPE = [null, 'M32 4a28 28 0 1 1 0 56 28 28 0 0 1 0-56z', 'M32 3l25 8v19c0 16-10 26-25 31C17 56 7 46 7 30V11z', 'M32 2l26 15v30L32 62 6 47V17z',
+    'M32 1l7.8 8.3 11.1-2.8 2.8 11.1L63 25.5 58 32l5 6.5-9.3 7.9-2.8 11.1-11.1-2.8L32 63l-7.8-8.3-11.1 2.8-2.8-11.1L1 38.5 6 32l-5-6.5 9.3-7.9L13.1 6.5l11.1 2.8z'];
+  const TIER = ['', 'обычный', 'редкий', 'эпический', 'легендарный'];
+  const TIERC = ['', '#8b95a7', '#3ea6ff', '#c65bff', '#ffb800'];
+  function medal(icon, tier, cls = 'medal') {
+    const t = SHAPE[tier] ? tier : 1, i = el('i', `${cls} t${t}`);
+    i.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><path class="o" d="${SHAPE[t]}"/><path class="n" d="${SHAPE[t]}" transform="translate(5.800 5.800) scale(.82)"/><path class="g" d="${ICO[icon] || ICO.star}" transform="translate(14 14) scale(1.500)"/></svg>`;
+    return i;
+  }
+  // значок у ника. b = { i: рисунок, t: редкость, n: подпись }
+  function badge(b) { if (!b) return ''; const m = medal(b.i, b.t, 'bdg'); m.title = b.n; m.setAttribute('role', 'img'); m.setAttribute('aria-label', 'Трофей: ' + b.n); return m; }
+  const hm = m => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h && r ? `${h} ч ${r} мин` : h ? `${h} ч` : `${r} мин`; };
+  const day = d => new Date(d).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  function left(d) {
+    const m = Math.round((new Date(d) - Date.now()) / 60000);
+    if (m <= 0) return null;
+    const D = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60);
+    return D >= 3 ? `${D} ${plural(D, 'день', 'дня', 'дней')}` : D ? `${D} ${plural(D, 'день', 'дня', 'дней')} ${h} ч` : hm(m);
+  }
+  const ways = c => [c.minutes && `${hm(c.minutes)} на стриме`, c.points && `${pts(c.points)} в турнирах канала`, c.win && 'победа в обычном турнире'].filter(Boolean);
+  const newsText = m => { const x = m.list[0], more = m.list.length + m.more - 1; return (x.trophy ? `Трофей: ${x.name}, «${x.trophy.title}» №${x.trophy.no} из ${x.trophy.supply}` : `Есть пропуск: ${x.name}, место ${x.no} из ${x.slots}`) + (more ? ` · и ещё ${more}` : ''); };
+  // карточка трофея в коллекции
+  function trophyCard(t, extra) {
+    const c = el('div', `tro t${t.tier}`), tx = el('div', 'tx'), a = el('a', '', t.chan);
+    a.href = `/c/${t.slug}`;
+    const from = el('small', '', 'канал '); from.append(a);
+    tx.append(el('b', '', t.title), el('span', 'no', `№${t.no} из ${t.supply}`), el('span', 'ti', TIER[t.tier] + (t.pool ? ` · играло ${t.pool}` : '')), from);
+    c.append(medal(t.icon, t.tier), tx);
+    if (extra) c.append(extra);
+    return c;
+  }
+
+  window.SQ = { medal, badge, hm, day, left, ways, newsText, trophyCard, TIER, TIERC, ICONS: Object.keys(ICO), $, el, connect, names, frame, match, games, bracket, copy, blurb, plural, pts, avatar, twitchLink, topList, toast, applyBrand, chanHead, inkFor, okImg, okHex, DEF_ACC };
 })();
