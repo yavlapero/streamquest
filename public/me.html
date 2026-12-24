@@ -122,7 +122,7 @@ function render({ acc, user, data }) {
   const goals = el('div', 'goals'), goal = (ic, title, text, v, max) => { const g = el('div', 'goal'), x = el('div'), b = el('div', 'pbar3'), i = el('i'); x.append(el('b', '', title), el('span', '', text)); if (max) { i.style.width = `${Math.min(100, Math.round(100 * v / max))}%`; b.append(i); x.append(b); } g.append(ic, x); goals.append(g); };
   const lv = L.level || { n: 1, from: 0, to: 40, earned: 0 }, ch = data?.chase;
   goal(SQ.medal('bolt', 1), `Уровень ${lv.n}`, `До ${lv.n + 1} уровня ${pts(lv.to - lv.earned)}`, lv.earned - lv.from, lv.to - lv.from);
-  goal(SQ.medal('crown', 3), ch ? `Цель: ${ch.place} место` : 'Ты первый в рейтинге месяца', ch ? `Впереди ${ch.name}, до него ${pts(ch.gap)}` : 'Держись: за тобой уже гонятся');
+  goal(SQ.medal('crown', 3), ch ? `Цель: ${ch.place} место` : lv.earned ? 'Ты первый в рейтинге месяца' : 'Рейтинг ждёт', ch ? `Впереди ${ch.name}, до него ${pts(ch.gap)}` : lv.earned ? 'Держись: за тобой уже гонятся' : 'Сыграй первый турнир и сразу попадёшь в него');
   if (C) goal(emblem(C.icon, C.color), `Клан ${C.name}`, 'Твои баллы за турниры идут и в его счёт'); else goal(SQ.medal('shield', 2), 'Ты без клана', 'Создай свой или вступи: имя, тег и эмблему выбираешь сам');
   const cl = el('a', 'btn main', C ? 'Открыть клан' : 'К кланам'); cl.href = C ? `/clan/${C.tag}` : '/clans'; goals.append(cl);
   main.replaceChildren(hero, card('К чему ты идёшь', goals), card('Оформление', ed), card(`Коллекция${tr.length ? ` · ${tr.length}` : ''}`, tr.length ? grid : el('p', 'muted', 'Пусто. Самый простой трофей, «Первопроходец», достаётся первым 30 игрокам на каждом канале: сыграй один турнир у нового стримера.')), card('', sum, today), card('Где заработал', ...list),
