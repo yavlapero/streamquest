@@ -68,6 +68,9 @@ body.theater .thp iframe{background:#000}body.theater .thc iframe{background:var
 .lad li i{font-style:normal;font-weight:800;color:var(--acc2)}
 .lad li.me{background:color-mix(in srgb,var(--y) 16%,transparent)}
 .lad .empty{color:var(--dim);font-size:13px}
+.tixv{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:var(--accbg);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);font-size:14px;line-height:1.35}
+.tixv .tk{font-size:26px;line-height:1}.tixv b{color:var(--ink)}.tixv span{color:var(--soft)}
+.tixv .bar2{height:6px;border-radius:3px;background:var(--bg4);margin-top:6px;overflow:hidden}.tixv .bar2 i{display:block;height:100%;background:var(--acc)}
 .shm{font-size:14px!important;color:var(--soft)!important;margin-bottom:12px}.shm b{color:var(--y)}
 .sitems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .si{display:flex;flex-direction:column;border:1px solid var(--line2);border-radius:10px;background:var(--bg3);overflow:hidden}
@@ -121,6 +124,7 @@ body.theater .thp iframe{background:#000}body.theater .thc iframe{background:var
 
   <section class="card shopv" id="shopv" hidden>
     <h2 class="disp" id="shoph">Лавка</h2>
+    <div class="tixv" id="tixv" hidden></div>
     <p class="shm" id="shm"></p>
     <div class="sitems" id="sitems"></div>
     <div class="mine" id="mine" hidden><h3>Мои заявки здесь</h3><div id="minel"></div></div>
@@ -206,13 +210,27 @@ async function shopLoad(sl) {
 }
 const ST = { new: 'ждёт стримера', done: 'выполнено', refund: 'баллы вернули' };
 function shopUI(j) {
-  if (!j.items.length) { $('shopv').hidden = true; return; }
+  if (!j.items.length && !j.tix) { $('shopv').hidden = true; return; }
   $('shopv').hidden = false;
+  // билеты за просмотр
+  $('tixv').hidden = !j.tix;
+  if (j.tix) {
+    const t = j.me?.tix, box = el('div');
+    if (t) {
+      const left = j.tix.min - t.minutes;
+      box.append(el('b', '', `Билетов: ${t.tickets}`), el('span', '', t.tickets >= 5 ? ' · больше 5 не копится' : ` · следующий через ${left} мин просмотра`));
+      const bar = el('div', 'bar2'), fill = el('i'); fill.style.width = `${Math.round(100 * t.minutes / j.tix.min)}%`; bar.append(fill); box.append(bar);
+    } else box.append(el('b', '', 'Билеты за просмотр. '), el('span', '', `Войди через Twitch и сиди в чате стрима: каждые ${j.tix.min} минут даётся билет.`));
+    box.append(el('div', '', '')); box.lastChild.append(el('span', '', j.tix.mode === 'points' ? 'Без билета в турнире можно играть, но баллы не начисляются.' : ''));
+    $('tixv').replaceChildren(el('span', 'tk', '🎟'), box);
+  }
   $('shoph').textContent = 'Лавка стримера';
   const here = j.me ? j.me.here : 0;
   $('shm').replaceChildren();
   if (j.me) $('shm').append('У тебя здесь ', el('b', '', pts(here)), '. Тратятся только баллы, заработанные в турнирах этого стримера.');
   else $('shm').append(j.acc ? 'Покупать можно за баллы, заработанные в турнирах этого стримера. Нужно войти через Twitch.' : 'Покупки откроются, когда включат вход через Twitch.');
+  $('shoph').textContent = j.items.length ? 'Лавка стримера' : 'Билеты';
+  $('shm').hidden = !j.items.length;
   $('sitems').replaceChildren(...j.items.map(it => {
     const c = el('div', 'si'), pic = el('div', 'pic', it.image ? '' : '★'), tx = el('div', 'tx');
     if (it.image) pic.style.backgroundImage = `url("${it.image}")`;

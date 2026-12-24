@@ -181,8 +181,11 @@ export class Room {
     const pl = [...this.players.values()].filter(p => this.live(p));
     if (pl.length < 2) return 'Нужно хотя бы 2 игрока. Позови зрителей или добавь тестовых ботов';
     this.cur = GAMES[this.game];
-    for (const p of this.players.values()) { p.inB = false; p.out = false; p.m = null; p.played = false; p.got = 0; }
+    for (const p of this.players.values()) { p.inB = false; p.out = false; p.m = null; p.played = false; p.got = 0; p.ticket = null; p.tq = null; }
     const humans = pl.filter(p => !p.bot).length;
+    // билеты: стример включил «баллы только с билетом». Билет списывается один раз за турнир
+    this.tix = !!(store && this.owner && this.brand?.tickets === 'points');
+    if (this.tix) for (const p of pl) if (!p.bot && p.uid) p.tq = store.useTicket(p.uid, this.owner).then(ok => (p.ticket = ok)).catch(() => (p.ticket = false));
     this.tour = { humans, id: store ? store.startTour({ channel: this.brand?.slug || this.name, code: this.code, game: this.game, humans }).catch(e => { console.error('турнир в базу:', e.message); return null; }) : null };
     const ids = shuffle(pl.map(p => { p.inB = true; return p.id; }));
     const sizes = plan(ids.length, this.cur.group);
@@ -229,8 +232,19 @@ export class Room {
 
   async flushAwards() {
     this.qt = null;
-    const rows = this.queue.splice(0);
+    let rows = this.queue.splice(0);
     if (!rows.length) return;
+    if (this.tix) {
+      const ps = [...this.players.values()];
+      await Promise.all(ps.map(p => p.tq).filter(Boolean));
+      const no = rows.filter(r => !ps.find(p => p.uid === r.user)?.ticket);
+      rows = rows.filter(r => ps.find(p => p.uid === r.user)?.ticket);
+      for (const uid of new Set(no.map(r => r.user))) {
+        const p = ps.find(x => x.uid === uid);
+        if (p) { p.last = { d: 0, why: 'Без билета баллы не начисляются. Билет дают за просмотр стрима', n: (p.last?.n || 0) + 1, capped: false }; this.freshFor(p, false); }
+      }
+      if (!rows.length) return;
+    }
     let res = [];
     try { res = await store.award(this.brand?.slug || this.name, (await this.tour?.id) ?? null, rows, this.owner); }
     catch (e) { console.error('баллы не записались:', e.message); }

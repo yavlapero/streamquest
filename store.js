@@ -85,6 +85,23 @@ create table if not exists shop_orders (
   done_at timestamptz
 );
 create index if not exists orders_owner on shop_orders (owner, status);
+create table if not exists twitch_tokens (
+  user_id int primary key references users(id),
+  access text not null,
+  refresh text not null,
+  expires_at timestamptz not null,
+  updated_at timestamptz not null default now()
+);
+alter table channels add column if not exists tickets text not null default 'off';
+alter table channels add column if not exists ticket_min int not null default 30;
+create table if not exists watch (
+  user_id int not null references users(id),
+  chan_uid int not null references users(id),
+  minutes int not null default 0,
+  tickets int not null default 0,
+  total int not null default 0,
+  primary key (user_id, chan_uid)
+);
 `;
 
 async function connect(url) {
@@ -120,6 +137,7 @@ function brandOf(c) {
     banner: img(c.banner_id), bannerPos: c.banner_pos ?? 50,
     bg: img(c.bg_id), bgDim: c.bg_dim ?? 70,
     logos: (c.logos || []).map(img),
+    tickets: c.tickets || 'off', ticketMin: c.ticket_min || 30,
   };
 }
 
@@ -189,12 +207,12 @@ export async function openStore(url) {
 
     // оформление канала стримера. Картинки лежат в базе, отдаются по /img/<id>
     channel: async user => {
-      const c = await one(`select u.id, u.login, u.name, u.avatar, c.title, c.sub, c.accent, c.banner_id, c.banner_pos, c.bg_id, c.bg_dim, c.logos
+      const c = await one(`select u.id, u.login, u.name, u.avatar, c.title, c.sub, c.accent, c.banner_id, c.banner_pos, c.bg_id, c.bg_dim, c.logos, c.tickets, c.ticket_min
         from users u left join channels c on c.user_id = u.id where u.id = $1`, [user]);
       return c ? brandOf(c) : null;
     },
     channelBySlug: async slug => {
-      const c = await one(`select u.id, u.login, u.name, u.avatar, c.title, c.sub, c.accent, c.banner_id, c.banner_pos, c.bg_id, c.bg_dim, c.logos
+      const c = await one(`select u.id, u.login, u.name, u.avatar, c.title, c.sub, c.accent, c.banner_id, c.banner_pos, c.bg_id, c.bg_dim, c.logos, c.tickets, c.ticket_min
         from users u left join channels c on c.user_id = u.id where u.login = $1`, [slug]);
       return c ? brandOf(c) : null;
     },
@@ -230,6 +248,30 @@ export async function openStore(url) {
       await q('delete from images where user_id = $1 and id = $2', [user, id]);
       return true;
     }),
+    // ---------- билеты за просмотр ----------
+    saveToken: (user, t) => db.q(
+      `insert into twitch_tokens (user_id, access, refresh, expires_at) values ($1, $2, $3, now() + ($4 || ' seconds')::interval)
+       on conflict (user_id) do update set access = excluded.access, refresh = excluded.refresh, expires_at = excluded.expires_at, updated_at = now()`,
+      [user, t.access, t.refresh, String(Math.max(60, Number(t.expires) || 3600))]),
+    token: user => one('select access, refresh, expires_at from twitch_tokens where user_id = $1', [user]),
+    dropToken: user => db.q('delete from twitch_tokens where user_id = $1', [user]),
+    setTickets: (user, mode, min) => db.q(
+      `insert into channels (user_id, tickets, ticket_min) values ($1, $2, $3) on conflict (user_id) do update set tickets = excluded.tickets, ticket_min = excluded.ticket_min, updated_at = now()`, [user, mode, min]),
+    // каналы, где билеты включены и стример дал доступ к списку чата
+    ticketChannels: async () => (await db.q(
+      `select u.id, u.login, u.twitch_id, c.ticket_min from channels c join users u on u.id = c.user_id join twitch_tokens t on t.user_id = c.user_id where c.tickets <> 'off'`)).rows,
+    usersByTwitch: async ids => (ids.length ? (await db.q('select id, twitch_id from users where twitch_id = any($1::text[])', [ids])).rows : []),
+    // +1 минута просмотра; каждые perTicket минут превращаются в билет. Билетов копится не больше 5
+    addMinutes: (chan, users, perTicket) => db.tx(async q => {
+      for (const u of users) {
+        const r = (await q(`insert into watch (user_id, chan_uid, minutes, total) values ($1, $2, 1, 1)
+          on conflict (user_id, chan_uid) do update set minutes = watch.minutes + 1, total = watch.total + 1 returning minutes, tickets`, [u, chan])).rows[0];
+        if (r.minutes >= perTicket) await q('update watch set minutes = 0, tickets = least(tickets + 1, 5) where user_id = $1 and chan_uid = $2', [u, chan]);
+      }
+    }),
+    ticketInfo: async (user, chan) => (await one('select minutes, tickets, total from watch where user_id = $1 and chan_uid = $2', [user, chan])) || { minutes: 0, tickets: 0, total: 0 },
+    useTicket: async (user, chan) => !!(await one('update watch set tickets = tickets - 1 where user_id = $1 and chan_uid = $2 and tickets > 0 returning tickets', [user, chan])),
+
     // топ канала: кто больше всех заработал в турнирах этого стримера за 30 дней
     channelTop: async (owner, n = 7) => (await db.q(
       `select u.login, u.name, u.avatar, sum(l.delta)::int as pts from ledger l join users u on u.id = l.user_id

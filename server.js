@@ -19,6 +19,11 @@ const rooms = new Map();
 const chanRooms = new Map();   // канал стримера (логин Twitch) → код его турнира
 const chanWait = new Map();    // зрители на странице канала, пока турнира нет: логин → соединения
 const SLUG = /^[a-z0-9_]{1,25}$/;
+// лимиты по адресу: один человек не займёт весь сервер турнирами или соединениями
+const ipOf = req => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
+const perIp = new Map(); // адрес → { ws: открытых соединений, made: [время создания турниров] }
+const ipRec = ip => { let r = perIp.get(ip); if (!r) { r = { ws: 0, made: [] }; perIp.set(ip, r); } return r; };
+const MAX_WS_PER_IP = Number(process.env.SQ_MAX_WS_IP) || 40, MAX_CREATE_PER_IP = 12;
 
 // профили и баллы: Postgres по DATABASE_URL, иначе временная база в памяти.
 // База поднимается фоном: порт открываем сразу, иначе слабый сервер Render не дождётся запуска.
@@ -106,6 +111,7 @@ async function studio(req, res, url) {
   if (req.method === 'GET') {
     const r = owned(s);
     return json(res, 200, { user: s, brand: await store.channel(s.id), room: r ? { code: r.code, key: r.key, phase: r.phase, game: r.game } : null, support: SUPPORT,
+      tix: { linked: !!(await store.token(s.id)), on: auth.twitch },
       items: await store.items(s.id, true), orders: await store.orders(s.id), done: (await store.orders(s.id, false)).filter(o => o.status !== 'new').slice(0, 20) });
   }
   // запись только со своих страниц: чужой сайт не может менять оформление от имени стримера
@@ -146,6 +152,15 @@ async function studio(req, res, url) {
     if (!id) return json(res, 400, { error: body.id ? 'Товар не найден' : 'В лавке уже 24 товара' });
     return json(res, 200, { id, items: await store.items(s.id, true) });
   }
+  if (url.pathname === '/api/studio/tickets') {
+    const linked = !!(await store.token(s.id));
+    const mode = body.mode === 'points' && linked ? 'points' : 'off';
+    const min = [15, 30, 45, 60].includes(Number(body.min)) ? Number(body.min) : 30;
+    if (body.unlink) await store.dropToken(s.id);
+    await store.setTickets(s.id, body.unlink ? 'off' : mode, min);
+    await rebrand(s);
+    return json(res, 200, { brand: await store.channel(s.id), tix: { linked: !body.unlink && linked, on: auth.twitch } });
+  }
   if (url.pathname === '/api/studio/item/del') {
     await store.dropItem(s.id, n(body.id, 1, 1e9, 0));
     return json(res, 200, { items: await store.items(s.id, true) });
@@ -177,7 +192,8 @@ async function shop(req, res, url) {
   if (!m[2]) {
     if (req.method !== 'GET') return json(res, 405, { error: 'Только чтение' });
     return json(res, 200, { owner: brand.slug, items: await store.items(brand.uid), acc: auth.on,
-      me: s ? { login: s.login, here: await store.spendable(s.id, brand.uid), orders: await store.myOrders(s.id, brand.uid) } : null });
+      tix: brand.tickets !== 'off' ? { mode: brand.tickets, min: brand.ticketMin } : null,
+      me: s ? { login: s.login, here: await store.spendable(s.id, brand.uid), orders: await store.myOrders(s.id, brand.uid), tix: await store.ticketInfo(s.id, brand.uid) } : null });
   }
   if (req.method !== 'POST') return json(res, 405, { error: 'Нужен POST' });
   const o = req.headers.origin;
@@ -225,7 +241,8 @@ function origin(req) {
 }
 
 function send(res, code, body, type, extra = {}) {
-  res.writeHead(code, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', ...extra });
+  const page = type.startsWith('text/html') ? { 'Content-Security-Policy': "frame-ancestors 'self'", 'X-Frame-Options': 'SAMEORIGIN' } : {};
+  res.writeHead(code, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', ...page, ...extra });
   res.end(body);
 }
 
@@ -250,11 +267,29 @@ const server = http.createServer(async (req, res) => {
     const svg = await QRCode.toString(origin(req) + target, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#111111', light: '#ffffff' } });
     return send(res, 200, svg, TYPES['.svg'], { 'Cache-Control': 'public, max-age=3600' });
   }
+  const ch = p.match(/^\/c\/([a-z0-9_]{1,25})$/);
+  if (ch && needStore) return chanPage(req, res, ch[1]).catch(() => sendFile(req, res, 'play.html', TYPES['.html']));
   for (const [re, f] of ROUTES) if (re.test(p)) return sendFile(req, res, f, TYPES['.html']);
   const f = p.slice(1);
   if (files.has(f) && !f.endsWith('.html')) return sendFile(req, res, f, TYPES[path.extname(f)] || 'application/octet-stream');
   return send(res, 404, files.get('404.html')?.body || 'Не найдено', TYPES['.html']);
 });
+
+// страница канала с превью для Discord, Telegram и ВК: ник, заголовок, баннер
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+async function chanPage(req, res, slug) {
+  const b = await store.channelBySlug(slug);
+  if (!b) return sendFile(req, res, 'play.html', TYPES['.html']);
+  const o = origin(req), title = `Турнир у ${b.name} · StreamQuest`, desc = b.sub || b.title || 'Отбор на телефоне, победитель играет со стримером в эфире';
+  const img = o + (b.banner || '/og.png');
+  const meta = `<title>${esc(title)}</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="StreamQuest">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${esc(img)}"><meta property="og:url" content="${esc(o + '/c/' + slug)}">
+<meta name="twitter:card" content="summary_large_image"><meta name="description" content="${esc(desc)}">`;
+  const html = files.get('play.html').body.toString().replace(/<title>[^<]*<\/title>/, meta);
+  send(res, 200, html, TYPES['.html'], { 'Cache-Control': 'no-cache' });
+}
 
 // ---------- живая связь ----------
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048 });
@@ -299,6 +334,12 @@ async function createOwned(conn, m) {
 }
 
 wss.on('connection', (ws, req) => {
+  const ip = ipOf(req), rec = ipRec(ip);
+  // свой компьютер без прокси (запуск у себя и тесты) лимитами не ограничиваем
+  const local = !req.headers['x-forwarded-for'] && /^(::1|127\.0\.0\.1|::ffff:127\.0\.0\.1)$/.test(ip);
+  if (!local && rec.ws >= MAX_WS_PER_IP) { ws.close(1013, 'too many'); return; }
+  rec.ws++;
+  ws.on('close', () => { rec.ws--; if (!rec.ws && !rec.made.length) perIp.delete(ip); });
   const conn = {
     ws, room: null, role: null, pid: null, spec: false, fresh: false, alive: true, budget: 30, waiting: null,
     raw: s => { if (ws.readyState === 1) ws.send(s); },
@@ -322,6 +363,10 @@ wss.on('connection', (ws, req) => {
     switch (m.t) {
       case 'ping': return;
       case 'create': {
+        const now = Date.now();
+        rec.made = rec.made.filter(t => now - t < 600e3);
+        if (!local && rec.made.length >= MAX_CREATE_PER_IP) return err('Слишком много турниров с одного адреса, подожди 10 минут');
+        rec.made.push(now);
         if (m.chan && conn.user && needStore) return void createOwned(conn, m).catch(e => { console.error('турнир канала:', e.message); err('Не получилось создать турнир, попробуй ещё раз'); });
         if (rooms.size >= MAX_ROOMS) return err('Сервер переполнен, попробуй позже');
         const r = new Room(m.name, m.game);
@@ -392,6 +437,41 @@ setInterval(() => {
   for (const [code, r] of rooms) if (r.conns.size === 0 && now - r.touched > ROOM_TTL_MS) rooms.delete(code);
   for (const [slug, code] of chanRooms) if (!rooms.has(code)) chanRooms.delete(slug);
 }, 25000);
+
+// ---------- билеты: раз в минуту смотрим, кто сидит в чатах каналов с билетами ----------
+// Одна минута засчитывается аккаунту только на одном канале: сидишь у двоих, копится у того, к кому пришёл раньше
+const watchAt = new Map(); // twitch id → id канала, где сейчас копится
+let watching = false;
+async function watchTick() {
+  if (!needStore || !auth.twitch || watching) return;
+  watching = true;
+  try { await watchRun(); } finally { watching = false; }
+}
+async function watchRun() {
+  let chans;
+  try { chans = await store.ticketChannels(); } catch { return; }
+  const seen = new Map(); // id канала → Set(twitch id)
+  for (const c of chans) {
+    try { const ids = await auth.chatters(c.id, c.twitch_id); if (ids) seen.set(c.id, new Set(ids)); }
+    catch (e) { console.error('билеты, канал', c.login, e.message); }
+  }
+  const credit = new Map();
+  const all = new Set([...seen.values()].flatMap(x => [...x]));
+  for (const tw of [...watchAt.keys()]) if (!all.has(tw)) watchAt.delete(tw);
+  for (const tw of all) {
+    let ch = watchAt.get(tw);
+    if (!ch || !seen.get(ch)?.has(tw)) { ch = [...seen.keys()].find(k => seen.get(k).has(tw)); watchAt.set(tw, ch); }
+    if (!credit.has(ch)) credit.set(ch, []);
+    credit.get(ch).push(tw);
+  }
+  for (const c of chans) {
+    const tws = credit.get(c.id); if (!tws?.length) continue;
+    try { const us = (await store.usersByTwitch(tws)).map(u => u.id).filter(id => id !== c.id); if (us.length) await store.addMinutes(c.id, us, c.ticket_min); }
+    catch (e) { console.error('билеты, начисление', c.login, e.message); }
+  }
+}
+const WATCH_MS = Number(env.SQ_WATCH_MS) || 60000;
+setInterval(() => void watchTick().catch(e => console.error('билеты:', e.message)), WATCH_MS);
 
 // лимит сообщений обновляется раз в секунду
 setInterval(() => { for (const ws of wss.clients) ws._conn.budget = 30; }, 1000);

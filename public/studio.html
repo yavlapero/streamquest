@@ -208,6 +208,12 @@ input[type=range]{accent-color:var(--acc);width:180px}
       <details class="done"><summary>Закрытые заявки</summary><div class="orders" id="done"></div></details>
     </section>
 
+    <section class="card" id="tixs">
+      <h2><span class="n">9</span>Билеты за просмотр</h2>
+      <p class="muted">Защита от накрутки: зритель получает билет за каждые N минут в твоём чате, пока идёт эфир. Если сидит сразу у двух стримеров, минуты идут только одному. С режимом «баллы только с билетом» баллы в турнире получает тот, у кого есть билет, он списывается один раз за турнир. Играть могут все.</p>
+      <div id="tixb"></div>
+    </section>
+
     <section class="card help" id="help" hidden><div><h2>Нужна помощь?</h2><p class="muted">Напиши нам, ответит живой человек.</p></div><a class="btn" id="helpa" target="_blank" rel="noopener">Написать</a></section>
     <p class="save" id="save" role="status"></p>
   </div>
@@ -263,7 +269,7 @@ function boot(j) {
   $('bpos').oninput = () => { brand.bannerPos = +$('bpos').value; changed(); };
   $('bgdim').oninput = () => { brand.bgDim = +$('bgdim').value; changed(); };
   swatches(); gamesUI(); drops(); paint(); runUI();
-  items = j.items; ordersUI(j.orders, j.done); shopUI();
+  items = j.items; ordersUI(j.orders, j.done); shopUI(); tixUI(j.tix);
   setInterval(pollOrders, 15000);
   $('obsf').src = olink + '?preview=1';
   fitObs(); new ResizeObserver(fitObs).observe($('obs'));
@@ -429,6 +435,27 @@ function ordersUI(open, done) {
   $('ocnt').hidden = !open.length; $('ocnt').textContent = open.length;
 }
 async function pollOrders() { try { const j = await call('/api/studio'); items = j.items; ordersUI(j.orders, j.done); if ($('ied').hidden) shopUI(); } catch {} }
+
+// ---------- билеты ----------
+function tixUI(t) {
+  const box = $('tixb');
+  if (!t.on) { box.replaceChildren(el('p', 'muted', 'Заработает, когда на сервере включат вход через Twitch.')); return; }
+  if (!t.linked) {
+    const a = el('a', 'btn main', 'Подключить через Twitch'); a.href = '/auth/twitch?mode=tickets&next=/studio';
+    box.replaceChildren(el('p', 'muted', 'Twitch спросит разрешение видеть список зрителей в твоём чате. Больше ничего не просим.'), a);
+    return;
+  }
+  const mode = el('div', 'sw'), mins = el('select', 'field'); mins.style.maxWidth = '220px'; mins.setAttribute('aria-label', 'Минут на билет');
+  for (const m of [15, 30, 45, 60]) { const o = el('option', '', `билет за ${m} минут`); o.value = m; o.selected = brand.ticketMin === m; mins.append(o); }
+  const save = async (extra = {}) => { try { const r = await call('/api/studio/tickets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: brand.tickets, min: +mins.value, ...extra }) }); brand = r.brand; tixUI(r.tix); say('Сохранено', 'ok'); } catch (e) { say(e.message, 'bad'); } };
+  for (const [v, t2] of [['off', 'Выключены'], ['points', 'Баллы только с билетом']]) {
+    const b = el('button', 'gm', t2); b.type = 'button'; b.setAttribute('aria-pressed', String(brand.tickets === v)); b.onclick = () => { brand.tickets = v; save(); }; mode.append(b);
+  }
+  mins.onchange = () => save();
+  const un = el('button', 'rm', 'Отключить доступ к чату'); un.type = 'button'; un.onclick = () => save({ unlink: true });
+  box.replaceChildren(el('p', 'muted', 'Доступ к списку чата подключён.'), mode, el('div', 'tools', '', ), un);
+  box.querySelector('.tools').append(mins);
+}
 
 // ---------- турнир ----------
 function gamesUI() {

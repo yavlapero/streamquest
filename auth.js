@@ -15,6 +15,10 @@ export function makeAuth(store, env = process.env) {
   // ключ подписи: свой, или выводим из секрета Twitch, чтобы сессии переживали перезапуск без лишней настройки
   const key = env.SESSION_SECRET || (csec ? crypto.createHmac('sha256', csec).update('sq-session-v1').digest('hex') : crypto.randomBytes(32).toString('hex'));
   const mac = s => crypto.createHmac('sha256', key).update(s).digest('base64url');
+  // токены Twitch стримера в базе только зашифрованными (AES-256-GCM)
+  const tkey = crypto.createHash('sha256').update(key + ':twitch-token-v1').digest();
+  const enc = t => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', tkey, iv), x = Buffer.concat([c.update(t, 'utf8'), c.final()]); return [iv, c.getAuthTag(), x].map(b => b.toString('base64url')).join('.'); };
+  const dec = v => { const [iv, tag, x] = String(v).split('.').map(b => Buffer.from(b, 'base64url')); const d = crypto.createDecipheriv('aes-256-gcm', tkey, iv); d.setAuthTag(tag); return Buffer.concat([d.update(x), d.final()]).toString('utf8'); };
 
   const sign = o => { const p = b64(JSON.stringify(o)); return `${p}.${mac(p)}`; };
   function verify(v) {
@@ -41,8 +45,9 @@ export function makeAuth(store, env = process.env) {
     return session(req);
   }
 
-  async function login(req, res, tw, next) {
+  async function login(req, res, tw, next, tok = null) {
     const u = await store.user(tw);
+    if (tok?.refresh_token) await store.saveToken(u.id, { access: enc(tok.access_token), refresh: enc(tok.refresh_token), expires: tok.expires_in });
     const avatar = u.avatar && /^https:\/\/static-cdn\.jtvnw\.net\//.test(u.avatar) ? u.avatar : null;
     res.writeHead(302, { Location: safeNext(next), 'Set-Cookie': [setCookie(req, 'sq_s', sign({ u: u.id, l: u.login, n: u.name, a: avatar, e: Date.now() + 30 * DAY }), 30 * DAY), setCookie(req, 'sq_st', '', 0)], 'Cache-Control': 'no-store' });
     res.end();
@@ -60,8 +65,10 @@ export function makeAuth(store, env = process.env) {
       if (!twitch) { fail(res, 'Вход через Twitch ещё не настроен на сервере.'); return true; }
       const state = crypto.randomBytes(16).toString('hex');
       const redirect = (env.PUBLIC_URL || origin) + '/auth/twitch/callback';
-      const q = new URLSearchParams({ response_type: 'code', client_id: cid, redirect_uri: redirect, state });
-      res.writeHead(302, { Location: `${ID}/oauth2/authorize?${q}`, 'Set-Cookie': setCookie(req, 'sq_st', sign({ s: state, n: safeNext(url.searchParams.get('next')), e: Date.now() + 600e3 }), 600e3), 'Cache-Control': 'no-store' });
+      // стример включает билеты: просим только право видеть список зрителей в чате
+      const tix = url.searchParams.get('mode') === 'tickets';
+      const q = new URLSearchParams({ response_type: 'code', client_id: cid, redirect_uri: redirect, state, ...(tix ? { scope: 'moderator:read:chatters', force_verify: 'true' } : {}) });
+      res.writeHead(302, { Location: `${ID}/oauth2/authorize?${q}`, 'Set-Cookie': setCookie(req, 'sq_st', sign({ s: state, n: safeNext(url.searchParams.get('next')), t: tix ? 1 : 0, e: Date.now() + 600e3 }), 600e3), 'Cache-Control': 'no-store' });
       res.end();
       return true;
     }
@@ -77,8 +84,9 @@ export function makeAuth(store, env = process.env) {
         const me = await fetch(`${API}/helix/users`, { headers: { Authorization: `Bearer ${tok.access_token}`, 'Client-Id': cid } }).then(r => r.json());
         const d = me.data?.[0];
         if (!d?.id) throw new Error('Twitch не отдал профиль');
-        // токен больше не нужен: храним только id, логин, имя и аватар
-        await login(req, res, { id: d.id, login: d.login, name: d.display_name || d.login, avatar: d.profile_image_url }, st.n);
+        // обычный вход: токен выбрасываем. Стример, включивший билеты: храним зашифрованным, чтобы раз в минуту смотреть список чата
+        const keep = st.t && String(tok.scope || '').includes('moderator:read:chatters') ? tok : null;
+        await login(req, res, { id: d.id, login: d.login, name: d.display_name || d.login, avatar: d.profile_image_url }, st.n, keep);
       } catch (e) {
         console.error('вход через Twitch:', e.message);
         fail(res, 'Twitch не ответил как надо. Попробуй ещё раз через минуту.');
@@ -106,5 +114,37 @@ export function makeAuth(store, env = process.env) {
     return false;
   }
 
-  return { on: twitch || dev, session, wsUser, handle };
+  // запрос к Twitch от имени стримера; просроченный токен обновляем сами
+  async function helix(user, path) {
+    const t = await store.token(user);
+    if (!t) return null;
+    let access = dec(t.access);
+    const go = a => fetch(`${API}/helix/${path}`, { headers: { Authorization: `Bearer ${a}`, 'Client-Id': cid } });
+    let r = new Date(t.expires_at) > new Date(Date.now() + 60e3) ? await go(access) : { status: 401 };
+    if (r.status === 401) {
+      const nt = await fetch(`${ID}/oauth2/token`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: cid, client_secret: csec, grant_type: 'refresh_token', refresh_token: dec(t.refresh) }) }).then(x => x.json()).catch(() => ({}));
+      if (!nt.access_token) { await store.dropToken(user); return null; } // стример отозвал доступ
+      await store.saveToken(user, { access: enc(nt.access_token), refresh: enc(nt.refresh_token || dec(t.refresh)), expires: nt.expires_in });
+      access = nt.access_token;
+      r = await go(access);
+    }
+    return r.ok ? r.json() : null;
+  }
+  // идёт ли эфир и кто сидит в чате (twitch id). Список чата листаем по 1000
+  async function chatters(user, twitchId) {
+    const live = await helix(user, `streams?user_id=${twitchId}`);
+    if (!live?.data?.length) return null;
+    const ids = [];
+    let after = '';
+    for (let page = 0; page < 20; page++) {
+      const j = await helix(user, `chat/chatters?broadcaster_id=${twitchId}&moderator_id=${twitchId}&first=1000${after ? '&after=' + after : ''}`);
+      if (!j) break;
+      for (const c of j.data || []) ids.push(String(c.user_id));
+      after = j.pagination?.cursor || '';
+      if (!after) break;
+    }
+    return ids;
+  }
+
+  return { on: twitch || dev, twitch, session, wsUser, handle, chatters };
 }
