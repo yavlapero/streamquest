@@ -38,7 +38,7 @@ const fake = http.createServer((req, res) => {
     return;
   }
   const login = tokens.get(String(req.headers.authorization || '').replace('Bearer ', ''));
-  if (u.pathname === '/helix/users') return login ? J(200, { data: [{ id: 'tw-' + login, login, display_name: login, profile_image_url: null }] }) : J(401, {});
+  if (u.pathname === '/helix/users') return login ? J(200, { data: [{ id: 'tw-' + login, login, display_name: login, profile_image_url: null, created_at: login === 'baby' ? new Date().toISOString() : '2019-05-01T00:00:00Z' }] }) : J(401, {});
   // первый токен стримера «протух»: сервер должен обновить его сам
   if (!login || String(req.headers.authorization).includes('acc-') && u.pathname !== '/helix/users') return J(401, {});
   if (u.pathname === '/helix/streams') return J(200, { data: live.has(u.searchParams.get('user_id')) ? [{ type: 'live' }] : [] });
@@ -68,7 +68,7 @@ const tix = async (who, chan) => (await J(await api(`/api/shop/${chan}`, who))).
 async function until(f, ms, what) { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return; await wait(150); } fail('не дождался: ' + what); }
 
 // 1) обычный вход не просит доступа к чату и не хранит токен, вход стримера для билетов просит
-const vova = await login('vova'), kira = await login('kira');
+const vova = await login('vova'), kira = await login('kira'), baby = await login('baby');
 ok(scopes.every(s => s === ''), 'обычный вход просил права');
 const gena = await login('gena', true), lena = await login('lena', true);
 ok(scopes.slice(-2).every(s => s === 'moderator:read:chatters'), 'вход для билетов не просил право на чат');
@@ -78,12 +78,13 @@ for (const s of [gena, lena]) ok((await J(await post('/api/studio/tickets', s, {
 console.log('доступ к чату просим только у стримера, который включает билеты');
 
 // 2) vova сидит у обоих: минуты идут только gena, к которому он пришёл первым
-chats.set('tw-gena', ['vova', 'kira', 'gena']); chats.set('tw-lena', ['vova']);
+chats.set('tw-gena', ['vova', 'kira', 'gena', 'baby']); chats.set('tw-lena', ['vova']);
 live.add('tw-gena'); live.add('tw-lena');
 await until(async () => (await tix(vova, 'gena')).tickets >= 1, 20000, 'билет у gena');
 ok(refreshes >= 2, 'просроченный токен не обновился');
 ok((await tix(vova, 'lena')).total === 0, 'минуты vova пошли и lena: ' + JSON.stringify(await tix(vova, 'lena')));
 ok((await tix(kira, 'gena')).tickets >= 1, 'kira не получила билет');
+ok((await tix(baby, 'gena')).total === 0, 'аккаунт-однодневка копит билеты');
 const g = await J(await api('/api/shop/gena', gena));
 ok(g.me.tix.total === 0, 'стример копит билеты сам у себя');
 console.log('зритель у двух стримеров: минуты только у одного; просроченный токен обновился сам');
@@ -128,7 +129,16 @@ ok(sv.me.tix.tickets === before - 1, 'билет не списался');
 ok(pp.you?.pts?.last?.why?.startsWith('Без билета'), 'petr не узнал, почему без баллов: ' + JSON.stringify(pp.you?.pts));
 console.log('турнир: с билетом баллы пришли и билет списался, без билета баллов нет и игрок видит почему');
 
-// 5) отключить доступ: токен стёрт, билеты выключены
+// 5) режим «только с Twitch»: гость не входит; аккаунт-однодневка играет, но баллов не получает
+host.send({ t: 'reset' }); await wait(300);
+host.send({ t: 'guests', on: false });
+await until(() => host.pub?.guests === false, 3000, 'режим только с Twitch');
+const guest = await new Promise(r => { const ws = new WebSocket(`ws://localhost:${PORT}/ws`); const c = { msgs: [] }; ws.on('message', d => c.msgs.push(JSON.parse(d))); ws.on('open', () => { ws.send(JSON.stringify({ t: 'join', chan: 'gena', nick: 'fake1' })); r(c); }); });
+await until(() => guest.msgs.some(m => m.t === 'err'), 3000, 'отказ гостю');
+ok(guest.msgs.find(m => m.t === 'err').e.includes('только с аккаунтом Twitch'), 'гость вошёл в режиме только с Twitch');
+console.log('режим «только с Twitch» не пускает гостей, аккаунт-однодневка не копит билеты');
+
+// 6) отключить доступ: токен стёрт, билеты выключены
 const un = await J(await post('/api/studio/tickets', gena, { unlink: true }));
 ok(!un.tix.linked && un.brand.tickets === 'off', 'доступ не отключился');
 for (const c of [host, pv, pp]) c.close();

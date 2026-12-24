@@ -50,7 +50,8 @@ export class Room {
     this.queue = [];
     this.tour = null;
     this.key = rid(24);
-    this.owner = null;      // id профиля стримера, если турнир создан из студии
+    this.owner = null;
+    this.guests = true;     // false: играть можно только с аккаунтом Twitch (защита от наплыва фейковых гостей)      // id профиля стримера, если турнир создан из студии
     this.brand = null;      // оформление канала: баннер, фон, заголовок, логотипы
     this.name = cleanNick(name) || 'стример';
     this.game = Object.hasOwn(GAMES, game) ? game : 'sea';
@@ -122,6 +123,7 @@ export class Room {
     if (!p) {
       nick = cleanNick(nick);
       if (!nick) return 'Напиши ник';
+      if (!u && !this.guests) return 'Стример пускает только с аккаунтом Twitch. Войди через Twitch';
       if (this.players.size >= MAX_PLAYERS) return 'Мест нет: в турнире уже 64 игрока';
       nick = this.freeNick(nick);
       p = { id: rid(8), token: rid(20), nick, bot: false, conns: 0, online: false, lastSeen: Date.now(), inB: false, out: false, m: null, uid: u?.id ?? null, avatar: u?.avatar ?? null, got: 0, last: null };
@@ -147,6 +149,8 @@ export class Room {
     this.game = id;
     this.changed();
   }
+
+  setGuests(on) { this.guests = !!on; this.changed(); }
 
   addBots(n) {
     if (this.phase !== 'lobby') return 'Ботов можно добавить только до старта';
@@ -186,7 +190,7 @@ export class Room {
     // билеты: стример включил «баллы только с билетом». Билет списывается один раз за турнир
     this.tix = !!(store && this.owner && this.brand?.tickets === 'points');
     if (this.tix) for (const p of pl) if (!p.bot && p.uid) p.tq = store.useTicket(p.uid, this.owner).then(ok => (p.ticket = ok)).catch(() => (p.ticket = false));
-    this.tour = { humans, id: store ? store.startTour({ channel: this.brand?.slug || this.name, code: this.code, game: this.game, humans }).catch(e => { console.error('турнир в базу:', e.message); return null; }) : null };
+    this.tour = { humans, id: store ? store.startTour({ channel: this.brand?.slug || this.name, code: this.code, game: this.game, humans, owner: this.owner }).catch(e => { console.error('турнир в базу:', e.message); return null; }) : null };
     const ids = shuffle(pl.map(p => { p.inB = true; return p.id; }));
     const sizes = plan(ids.length, this.cur.group);
     if (this.cur.group === 2) sizes[0] = shuffle(sizes[0]);
@@ -254,7 +258,7 @@ export class Room {
       if (!p) continue;
       p.got = (p.got || 0) + r.given;
       const why = [...new Set(rows.filter(x => x.user === r.user).map(x => x.why))].join(', ');
-      p.last = { d: r.given, why: r.given ? why : 'Дневной лимит баллов уже набран', n: (p.last?.n || 0) + 1, capped: r.capped };
+      p.last = { d: r.given, why: r.young ? 'Аккаунт Twitch младше недели: баллы начнут идти позже' : r.given ? why : 'Дневной лимит баллов уже набран', n: (p.last?.n || 0) + 1, capped: r.capped };
       this.freshFor(p, false);
     }
     this.changed();
@@ -409,7 +413,7 @@ export class Room {
     const fm = this.final && this.matches.get(this.final.m);
     if (fm) fin = { id: fm.id, ids: fm.ids, done: fm.done, view: G.view(fm.st, null, now), score: G.score(fm.st) };
     return {
-      code: this.code, name: this.name, phase: this.phase, brand: this.brand || null,
+      code: this.code, name: this.name, phase: this.phase, brand: this.brand || null, guests: this.guests,
       game: G.id, gname: G.name, group: G.group, rules: G.rules, games: LIST,
       players: [...this.players.values()].map(p => ({ id: p.id, nick: p.nick, on: this.live(p), bot: !!p.bot, inB: p.inB, out: p.out, tw: !!p.uid })),
       acc: accounts, top: this.topNow(), points: POINTS,

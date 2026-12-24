@@ -92,6 +92,8 @@ create table if not exists twitch_tokens (
   expires_at timestamptz not null,
   updated_at timestamptz not null default now()
 );
+alter table users add column if not exists twitch_created timestamptz;
+alter table tournaments add column if not exists owner int;
 alter table channels add column if not exists tickets text not null default 'off';
 alter table channels add column if not exists ticket_min int not null default 30;
 create table if not exists watch (
@@ -141,6 +143,7 @@ function brandOf(c) {
   };
 }
 
+export const MIN_AGE_DAYS = Number(process.env.SQ_MIN_ACCOUNT_DAYS ?? 7); // свежим аккаунтам Twitch баллы и билеты не идут
 export const DAY_CAP = 300; // баллов в сутки на одного зрителя
 export const PERIODS = { month: '30 days', half: '182 days', year: '365 days' }; // вкладки рейтинга
 
@@ -154,11 +157,11 @@ export async function openStore(url) {
 
     // вход через Twitch: создаём или обновляем профиль
     user: tw => one(
-      `insert into users (twitch_id, login, name, avatar) values ($1, $2, $3, $4)
-       on conflict (twitch_id) do update set login = excluded.login, name = excluded.name, avatar = excluded.avatar, seen_at = now()
-       returning id, login, name, avatar`, [tw.id, tw.login, tw.name, tw.avatar || null]),
+      `insert into users (twitch_id, login, name, avatar, twitch_created) values ($1, $2, $3, $4, $5)
+       on conflict (twitch_id) do update set login = excluded.login, name = excluded.name, avatar = excluded.avatar, twitch_created = coalesce(excluded.twitch_created, users.twitch_created), seen_at = now()
+       returning id, login, name, avatar`, [tw.id, tw.login, tw.name, tw.avatar || null, tw.created || null]),
 
-    startTour: async t => (await one('insert into tournaments (channel, code, game, humans) values ($1, $2, $3, $4) returning id', [t.channel, t.code, t.game, t.humans])).id,
+    startTour: async t => (await one('insert into tournaments (channel, code, game, humans, owner) values ($1, $2, $3, $4, $5) returning id', [t.channel, t.code, t.game, t.humans, t.owner || null])).id,
 
     finishTour: (id, t) => db.q('update tournaments set winner_id = $2, beat_streamer = $3, finished_at = now() where id = $1', [id, t.winner, t.beat]),
 
@@ -166,6 +169,8 @@ export async function openStore(url) {
     award: (channel, tour, rows, chanUid = null) => db.tx(async q => {
       const out = new Map();
       for (const r of rows) {
+        const young = (await q(`select twitch_created > now() - ($2 || ' days')::interval as y from users where id = $1`, [r.user, String(MIN_AGE_DAYS)])).rows[0]?.y;
+        if (young) { const o = out.get(r.user) || { user: r.user, balance: 0, given: 0, capped: false, young: true }; o.young = true; o.balance = (await q('select balance from users where id = $1', [r.user])).rows[0].balance; out.set(r.user, o); continue; }
         const today = (await q(`select coalesce(sum(delta), 0)::int as s from ledger where user_id = $1 and delta > 0 and kind is distinct from 'refund' and created_at > now() - interval '24 hours'`, [r.user])).rows[0].s;
         const delta = Math.max(0, Math.min(r.delta, DAY_CAP - today));
         if (delta > 0) await q('insert into ledger (user_id, tournament_id, channel, delta, reason, kind, chan_uid) values ($1, $2, $3, $4, $5, $6, $7)', [r.user, tour, channel, delta, r.why, r.kind || null, chanUid]);
@@ -248,6 +253,23 @@ export async function openStore(url) {
       await q('delete from images where user_id = $1 and id = $2', [user, id]);
       return true;
     }),
+    // ---------- статистика продукта (цели квартала) ----------
+    stats: async () => {
+      const q1 = async (sql, p = []) => (await db.q(sql, p)).rows;
+      const [t] = await q1(`select
+          (select count(*)::int from tournaments where owner is not null and humans >= 5 and started_at > now() - interval '7 days') as live_week,
+          (select count(distinct owner)::int from tournaments where owner is not null and humans >= 2) as streamers,
+          (select count(*)::int from (select owner from tournaments where owner is not null and humans >= 2 group by owner having count(distinct started_at::date) >= 3) x) as streamers_repeat,
+          (select count(*)::int from users) as profiles,
+          (select count(distinct user_id)::int from ledger where delta > 0 and tournament_id is not null) as players,
+          (select count(*)::int from (select user_id from ledger where tournament_id is not null group by user_id having count(distinct tournament_id) >= 2) x) as players_repeat,
+          (select count(*)::int from shop_orders) as orders,
+          (select coalesce(sum(total), 0)::int from watch) as watch_minutes`);
+      const weeks = await q1(`select to_char(date_trunc('week', started_at), 'YYYY-MM-DD') as week, count(*) filter (where humans >= 5)::int as live, count(*)::int as all,
+          round(avg(humans), 1)::float as avg_humans from tournaments where started_at > now() - interval '8 weeks' group by 1 order by 1`);
+      return { ...t, repeat_share: t.players ? +(t.players_repeat / t.players).toFixed(2) : 0, weeks };
+    },
+
     // ---------- билеты за просмотр ----------
     saveToken: (user, t) => db.q(
       `insert into twitch_tokens (user_id, access, refresh, expires_at) values ($1, $2, $3, now() + ($4 || ' seconds')::interval)
@@ -260,7 +282,7 @@ export async function openStore(url) {
     // каналы, где билеты включены и стример дал доступ к списку чата
     ticketChannels: async () => (await db.q(
       `select u.id, u.login, u.twitch_id, c.ticket_min from channels c join users u on u.id = c.user_id join twitch_tokens t on t.user_id = c.user_id where c.tickets <> 'off'`)).rows,
-    usersByTwitch: async ids => (ids.length ? (await db.q('select id, twitch_id from users where twitch_id = any($1::text[])', [ids])).rows : []),
+    usersByTwitch: async ids => (ids.length ? (await db.q(`select id, twitch_id from users where twitch_id = any($1::text[]) and (twitch_created is null or twitch_created <= now() - ($2 || ' days')::interval)`, [ids, String(MIN_AGE_DAYS)])).rows : []),
     // +1 минута просмотра; каждые perTicket минут превращаются в билет. Билетов копится не больше 5
     addMinutes: (chan, users, perTicket) => db.tx(async q => {
       for (const u of users) {

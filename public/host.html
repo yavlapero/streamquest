@@ -50,6 +50,7 @@
 .od b{display:block}.od span{color:var(--soft);font-size:13px}
 .od .note{margin-top:6px;padding:4px 8px;border-radius:6px;background:var(--bg);color:var(--y);font-weight:700}
 .od .acts{display:flex;gap:6px;margin-top:8px}.od .acts .btn{min-height:34px;padding:0 12px;flex:1}
+.gst{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;flex-wrap:wrap}.gst input{accent-color:var(--acc);width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -85,6 +86,7 @@
     <div class="nums" id="nums"></div>
     <div class="pick" id="pick" hidden><p class="muted">Во что играем</p><div class="games" id="games"></div><p class="muted" id="rules"></p></div>
     <div class="acts" id="acts"></div>
+    <label class="gst" id="gstl" hidden><input type="checkbox" id="gst"> Только с аккаунтом Twitch <span class="muted">(гости не войдут, защита от наплыва фейков)</span></label>
     <p class="err" id="err" role="alert"></p>
     <div class="ppl" id="ppl"></div>
     <div class="gamebox" id="gamebox" hidden><div id="game"></div></div>
@@ -134,9 +136,12 @@ $('ocopy').onclick = e => copy(e.target, over);
 try { localStorage.setItem('sq-host', JSON.stringify({ code, key, at: Date.now() })); } catch {}
 
 const send = connect(() => ({ t: 'host', room: code, key }), on);
+$('gst').onchange = () => send({ t: 'guests', on: !$('gst').checked });
 const G = match($('game'), send);
 
+let acc = false;
 function on(m) {
+  if (m.t === 'hello') { acc = m.acc; return; }
   if (m.t === '_open') { $('dot').className = 'dot on'; $('net').textContent = 'на связи'; return; }
   if (m.t === '_close') { $('dot').className = 'dot'; $('net').textContent = 'связь пропала, переподключаюсь'; return; }
   if (m.t === 'noroom') { $('mh').textContent = 'Турнир не найден'; $('mp').textContent = 'Сервер перезапускался, и турнир пропал. Создай новый на главной.'; $('acts').replaceChildren(link('Создать новый турнир', '/')); return; }
@@ -162,6 +167,7 @@ function render() {
   if (!pub) return;
   const nm = names(pub), st = pub.stats, live = pub.players.filter(p => p.on);
   applyBrand(pub.brand, { bg: false });
+  $('gstl').hidden = !acc; $('gst').checked = pub.guests === false;
   links(pub.brand?.slug || null);
   $('ptsinfo').hidden = !pub.acc;
   if (pub.acc) {

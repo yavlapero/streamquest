@@ -86,7 +86,7 @@ export function makeAuth(store, env = process.env) {
         if (!d?.id) throw new Error('Twitch не отдал профиль');
         // обычный вход: токен выбрасываем. Стример, включивший билеты: храним зашифрованным, чтобы раз в минуту смотреть список чата
         const keep = st.t && String(tok.scope || '').includes('moderator:read:chatters') ? tok : null;
-        await login(req, res, { id: d.id, login: d.login, name: d.display_name || d.login, avatar: d.profile_image_url }, st.n, keep);
+        await login(req, res, { id: d.id, login: d.login, name: d.display_name || d.login, avatar: d.profile_image_url, created: d.created_at || null }, st.n, keep);
       } catch (e) {
         console.error('вход через Twitch:', e.message);
         fail(res, 'Twitch не ответил как надо. Попробуй ещё раз через минуту.');

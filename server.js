@@ -7,6 +7,7 @@ import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { Room, setStore } from './room.js';
 import { openStore } from './store.js';
 import { makeAuth } from './auth.js';
@@ -41,6 +42,21 @@ const SUPPORT = /^https:\/\/[^\s"'<>]+$/.test(env.SUPPORT_URL || '') ? env.SUPPO
 
 const jsonOut = (res, code, o) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(o)); };
 const json = jsonOut;
+
+// ---------- метрики сервера: /api/metrics?key=METRICS_KEY ----------
+const loop = monitorEventLoopDelay({ resolution: 20 }); loop.enable();
+const stat = { msgIn: 0, msgOut: 0, bytesOut: 0, started: Date.now(), tickMax: 0, tickSum: 0, ticks: 0 };
+function metrics() {
+  let players = 0, matches = 0;
+  for (const r of rooms.values()) { players += r.players.size; matches += r.matches?.size || 0; }
+  const m = process.memoryUsage(), up = (Date.now() - stat.started) / 1000;
+  const out = { up: Math.round(up), conns: wss.clients.size, rooms: rooms.size, players, matches,
+    loopP99ms: +(loop.percentile(99) / 1e6).toFixed(1), loopMaxMs: +(loop.max / 1e6).toFixed(1),
+    tickAvgMs: stat.ticks ? +(stat.tickSum / stat.ticks).toFixed(2) : 0, tickMaxMs: +stat.tickMax.toFixed(1),
+    msgInPerS: +(stat.msgIn / up).toFixed(1), msgOutPerS: +(stat.msgOut / up).toFixed(1), mbOut: +(stat.bytesOut / 1048576).toFixed(1),
+    rssMb: Math.round(m.rss / 1048576), heapMb: Math.round(m.heapUsed / 1048576), ipTracked: perIp.size, chanWaiting: chanWait.size };
+  return out;
+}
 
 // рейтинг и публичные профили. Рейтинг кэшируем на минуту, чтобы не дёргать базу на каждый заход
 const topCache = new Map();
@@ -253,6 +269,16 @@ const server = http.createServer(async (req, res) => {
   if (p.startsWith('/api/studio')) return studio(req, res, url).catch(e => { console.error('студия:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
   if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
+  if (p === '/api/metrics') {
+    const k = env.METRICS_KEY, got = url.searchParams.get('key') || '';
+    if (!k || got.length !== k.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(k))) return json(res, 404, { error: 'нет' });
+    return json(res, 200, metrics());
+  }
+  if (p === '/api/stats') {
+    const k = env.METRICS_KEY, got = url.searchParams.get('key') || '';
+    if (!needStore || !k || got.length !== k.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(k))) return json(res, 404, { error: 'нет' });
+    return json(res, 200, await store.stats().catch(e => ({ error: e.message })));
+  }
   if (p === '/api/top' || p.startsWith('/api/u/') || p.startsWith('/api/chan/')) return api(req, res, url).catch(e => { console.error('api:', e.message); send(res, 500, '{}', 'application/json'); });
   if (p.startsWith('/auth/') || p === '/api/me') { try { if (await auth.handle(req, res, url, origin(req))) return; } catch (e) { console.error(e); return send(res, 500, 'Ошибка', 'text/plain'); } }
   const img = p.match(/^\/img\/(\d{1,9})$/);
@@ -342,7 +368,7 @@ wss.on('connection', (ws, req) => {
   ws.on('close', () => { rec.ws--; if (!rec.ws && !rec.made.length) perIp.delete(ip); });
   const conn = {
     ws, room: null, role: null, pid: null, spec: false, fresh: false, alive: true, budget: 30, waiting: null,
-    raw: s => { if (ws.readyState === 1) ws.send(s); },
+    raw: s => { if (ws.readyState === 1) { stat.msgOut++; stat.bytesOut += s.length; ws.send(s); } },
     send: o => conn.raw(JSON.stringify(o)),
   };
   ws._conn = conn;
@@ -352,8 +378,9 @@ wss.on('connection', (ws, req) => {
 
   ws.on('error', () => {}); // слишком длинное или битое сообщение просто закрывает соединение
   ws.on('pong', () => { conn.alive = true; });
-  ws.on('message', data => {
-    conn.alive = true;
+  ws.on('message', data => { try { onMsg(data); } catch (e) { console.error('сообщение:', e.message); } });
+  const onMsg = data => {
+    conn.alive = true; stat.msgIn++;
     if (--conn.budget < 0) return; // не больше ~30 сообщений в секунду
     let m;
     try { m = JSON.parse(data); } catch { return; }
@@ -411,20 +438,22 @@ wss.on('connection', (ws, req) => {
         else if (m.t === 'bots') e = r.addBots(m.n);
         else if (m.t === 'unbots') e = r.removeBots();
         else if (m.t === 'kick') e = r.kick(m.id);
+        else if (m.t === 'guests') e = r.setGuests(m.on);
         else if (m.t === 'final') e = r.startFinal();
         else if (m.t === 'nofinal') e = r.noFinal();
         else if (m.t === 'reset') e = r.reset();
         else if (m.t === 'game') e = r.setGame(m.id);
     }
     if (typeof e === 'string') err(e);
-  });
+  };
   ws.on('close', () => { unwait(conn); conn.room?.detach(conn); });
 });
 
 // такт сервера: таймеры ходов, боты, физика танков (30 раз в секунду)
 setInterval(() => {
-  const now = Date.now();
-  for (const r of rooms.values()) r.tick(now);
+  const now = Date.now(), t0 = performance.now();
+  for (const r of rooms.values()) { try { r.tick(now); } catch (e) { console.error('такт турнира', r.code, e.message); } }
+  const dt = performance.now() - t0; stat.ticks++; stat.tickSum += dt; if (dt > stat.tickMax) stat.tickMax = dt;
 }, 33);
 // пинги: отвалившиеся соединения закрываем, старые пустые турниры убираем
 setInterval(() => {
