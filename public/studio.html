@@ -31,7 +31,7 @@ h1.disp{font-size:52px;line-height:.95;text-transform:uppercase}
 .links{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:14px 18px;align-items:start;margin-top:12px}
 .copy{display:flex;gap:8px}.copy .field{flex:1;font-size:14px;height:44px}
 .qr{width:120px;height:120px;border-radius:8px;background:#fff;grid-row:span 2}
-.games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.games{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:12px 0}
 @media(max-width:620px){.games{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .gm{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1px solid var(--line2);border-radius:8px;background:var(--bg3);text-align:left;font-weight:800}
 .gm small{font-weight:500;font-size:12px;color:var(--soft)}
@@ -253,7 +253,7 @@ input[type=range]{accent-color:var(--acc);width:180px}
 <script>
 {
 const { $, el, connect, copy, avatar, twitchLink, chanHead, applyBrand, blurb, okHex, DEF_ACC, medal, badge, hm, day, left, ways, plural, pts, ICONS } = SQ;
-const GAMES = [['sea', 'Морской бой', '1 на 1'], ['durak', 'Дурак', '1 на 1'], ['chess', 'Шахматы', 'блиц 3 минуты'], ['tanks', 'Танки', 'по трое']];
+const GAMES = [['sea', 'Морской бой', '1 на 1'], ['durak', 'Дурак', '1 на 1'], ['chess', 'Шахматы', 'блиц 3 минуты'], ['tanks', 'Танки', 'по трое'], ['fight', 'Файтинг', '1 на 1']];
 const SW = ['#9147ff', '#ff4655', '#ff7a1a', '#ffd83d', '#7cdb2f', '#00e08a', '#00c8ff', '#3d7bff', '#ff4fd8', '#efeff1'];
 let me = null, brand = null, room = null, game = 'sea', timer = 0, items = [], edit = null, cup = null, linked = false, cupEdit = false, armed = '';
 

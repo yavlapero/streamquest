@@ -3,6 +3,7 @@ import sea from './sea.js';
 import durak from './durak.js';
 import chess from './chess.js';
 import tanks from './tanks.js';
+import fight from './fight.js';
 
-export const GAMES = { sea, durak, chess, tanks };
+export const GAMES = { sea, durak, chess, tanks, fight };
 export const LIST = Object.values(GAMES).map(g => ({ id: g.id, name: g.name, group: g.group, rules: g.rules }));

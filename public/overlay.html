@@ -75,7 +75,7 @@ body.clear,body.clear .obs{background:transparent}
   <p class="pw">Турнир на Stream<i>Quest</i></p>
 </div>
 <script src="/sq.js"></script>
-<script src="/sea3d.js"></script><script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script>
+<script src="/sea3d.js"></script><script src="/g-sea.js"></script><script src="/g-durak.js"></script><script src="/g-chess.js"></script><script src="/g-tanks.js"></script><script src="/g-fight.js"></script>
 <script>
 {
 const { $, el, connect, names, match, blurb, topList, applyBrand, avatar, okImg, medal, badge, day, left, ways, newsText } = SQ;
@@ -158,6 +158,7 @@ function scoreLine(pub, nm) {
   const f = pub.final, [c, h] = f.ids, sc = f.score;
   if (pub.game === 'sea') return `Потоплено кораблей: ${nm(c)} ${sc[c]} из 6, ${nm(h)} ${sc[h]} из 6`;
   if (pub.game === 'durak') return `Карт на руках: ${nm(c)} ${sc[c]}, ${nm(h)} ${sc[h]}`;
+  if (pub.game === 'fight') return `Раунды: ${nm(c)} ${sc[c]}, ${nm(h)} ${sc[h]}`;
   if (pub.game === 'tanks') return `Жизни: ${nm(c)} ${sc[c]} из 3, ${nm(h)} ${sc[h]} из 3`;
   return 'Блиц: по 3 минуты на партию';
 }

@@ -38,6 +38,8 @@ function autoplay(c) {
       setTimeout(() => { if (v.play.length && Math.random() < 0.85) c.send(g({ k: 'card', c: pickR(v.play) })); else if (v.canTake) c.send(g({ k: 'take' })); else if (v.canClose) c.send(g({ k: 'close' })); else if (v.play.length) c.send(g({ k: 'card', c: v.play[0] })); }, 3);
     } else if (M.game === 'chess') {
       if (v.me && v.moves.length) setTimeout(() => c.send(g({ k: 'move', m: pickR(v.moves) })), 3);
+    } else if (M.game === 'fight') {
+      if (!tk) { c.send(g({ k: 'look', c: 3 })); tk = setInterval(() => { c.send(g(Math.random() < 0.5 ? { k: 'mv', d: pickR([1, 1, 1, 0, 2, 4]) } : { k: 'hit', h: Math.random() < 0.4 ? 1 : 0 })); }, 90); }
     } else if (M.game === 'tanks') {
       if (!tk) { let d = 0; tk = setInterval(() => { d = 1 - d; c.send(g({ k: 'in', d, a: 0 })); }, 120 + Math.random() * 200); }
     }
@@ -78,12 +80,12 @@ async function run(game) {
   while (host.last.pub.phase === 'final') { if (Date.now() > lim) fail(game + ': финал завис'); await wait(100); }
   const p = host.last.pub;
   if (p.phase !== 'done' || !p.winner) fail(game + ': нет победителя');
-  if (game === 'tanks' && spec.rt < 5) fail('сцена OBS не получает картинку финала танков');
+  if ((game === 'tanks' || game === 'fight') && spec.rt < 5) fail('сцена OBS не получает картинку финала танков');
   console.log(`${game.padEnd(6)} ${((Date.now() - t0) / 1000).toFixed(1)} с | ${plan} | отбор: ${nm} | финал: ${p.winner === 'host' ? 'стример' : nm} | статус a: ${a.you.st}`);
   host.send({ t: 'reset' }); await wait(150);
   if (host.last.pub.phase !== 'lobby') fail('сброс не вернул лобби');
   for (const c of [host, spec, a, b]) c.ws.close();
 }
 
-for (const game of only ? [only] : ['sea', 'durak', 'chess', 'tanks']) await run(game);
+for (const game of only ? [only] : ['sea', 'durak', 'chess', 'tanks', 'fight']) await run(game);
 console.log('ВСЁ ОК'); srv.kill(); process.exit(0);
