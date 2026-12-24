@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<script src="/i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0e0e10">
 <meta name="robots" content="noindex">
@@ -58,13 +59,13 @@ body{background:var(--bg);color:var(--ink)}
 const { $, el, avatar, twitchLink, pts, plural, trophyCard, toast, ctag, emblem, okHex } = SQ;
 const SW = ['#9147ff', '#ff4655', '#ff7a1a', '#ffd83d', '#7cdb2f', '#00e08a', '#00c8ff', '#3d7bff', '#ff4fd8', '#efeff1'];
 const main = $('main');
-const when = d => new Date(d).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const when = d => new Date(d).toLocaleString(I18N.loc, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 fetch('/api/me', { cache: 'no-store' }).then(r => r.json()).then(render).catch(() => { main.replaceChildren(el('p', 'muted', 'Не получилось загрузить профиль. Обнови страницу.')); });
 
 function card(title, ...kids) { const c = el('section', 'card'); if (title) c.append(el('h2', '', title)); c.append(...kids); return c; }
 
-function render({ acc, user, data }) {
+function render({ acc, user, data, mod }) {
   if (!acc) return main.replaceChildren(card('Профили пока выключены', el('p', 'muted', 'На этом сервере ещё не настроен вход через Twitch.')));
   if (!user) return main.replaceChildren(card('Твой профиль StreamQuest', el('p', 'muted', 'Войди через Twitch, и баллы за турниры у любых стримеров будут копиться здесь, на одном счёте.'), el('br'), twitchLink('/me')));
   const u = data?.user || user, st = data?.stats || {}, where = data?.where || [], hist = data?.history || [];
@@ -107,7 +108,7 @@ function render({ acc, user, data }) {
   const ed = el('div', 'edit'), sws = el('div', 'sws'), cvs = el('div', 'cvs'), st2 = el('p', 'muted st2');
   let tm = 0;
   const save = () => { face(); st2.textContent = 'Сохраняю…'; clearTimeout(tm); tm = setTimeout(async () => {
-    try { const r = await fetch('/api/look', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(L) }), j = await r.json(); if (!r.ok) throw new Error(j.error); st2.textContent = 'Сохранено'; }
+    try { const r = await fetch('/api/look', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(L) }), j = await r.json(); if (!r.ok) throw new Error(j.error); st2.textContent = 'Сохранено'; waits(j.look.wait); }
     catch (e) { st2.textContent = e.message || 'Нет связи'; }
   }, 600); };
   const pick = () => {
@@ -115,9 +116,11 @@ function render({ acc, user, data }) {
     cvs.style.setProperty('--uc', L.accent || SW[0]);
     cvs.replaceChildren(...[0, 1, 2, 3, 4, 5].map(k => { const b = el('button', `cv cv${k}`); b.type = 'button'; b.setAttribute('aria-label', 'Обложка ' + (k + 1)); b.setAttribute('aria-pressed', String(L.cover === k)); b.onclick = () => { L.cover = k; pick(); save(); }; return b; }));
   };
-  const line = (k, label, hint, max, ph) => { const w = el('label', 'fl', label), i = el('input', 'field'); i.maxLength = max; i.value = L[k]; i.placeholder = ph; i.oninput = () => { L[k] = i.value; save(); }; w.append(i, el('small', '', hint)); return w; };
+  const wt = {}, waits = w => { for (const k of ['motto', 'winLine']) wt[k].hidden = !w?.[k]; };
+  const line = (k, label, hint, max, ph) => { const w = el('label', 'fl', label), i = el('input', 'field'); i.maxLength = max; i.value = L[k]; i.placeholder = ph; i.oninput = () => { L[k] = i.value; save(); }; wt[k] = el('span', 'wait', 'На проверке: пока видишь только ты'); w.append(i, el('small', '', hint), wt[k]); return w; };
   pick(); face();
   ed.append(el('p', 'fl', 'Цвет'), sws, el('p', 'fl', 'Обложка'), cvs, line('motto', 'Девиз', 'Виден в твоём профиле.', 60, 'Например: играю только ради финала'), line('winLine', 'Фраза победы', 'Её увидит соперник, которого ты обыграл.', 40, 'Например: спасибо за игру, заходи ещё'), st2);
+  waits(L.wait);
   // цели: настоящие цифры, до следующей ступени всегда видно сколько
   const goals = el('div', 'goals'), goal = (ic, title, text, v, max) => { const g = el('div', 'goal'), x = el('div'), b = el('div', 'pbar3'), i = el('i'); x.append(el('b', '', title), el('span', '', text)); if (max) { i.style.width = `${Math.min(100, Math.round(100 * v / max))}%`; b.append(i); x.append(b); } g.append(ic, x); goals.append(g); };
   const lv = L.level || { n: 1, from: 0, to: 40, earned: 0 }, ch = data?.chase;
@@ -125,7 +128,8 @@ function render({ acc, user, data }) {
   goal(SQ.medal('crown', 3), ch ? `Цель: ${ch.place} место` : lv.earned ? 'Ты первый в рейтинге месяца' : 'Рейтинг ждёт', ch ? `Впереди ${ch.name}, до него ${pts(ch.gap)}` : lv.earned ? 'Держись: за тобой уже гонятся' : 'Сыграй первый турнир и сразу попадёшь в него');
   if (C) goal(emblem(C.icon, C.color), `Клан ${C.name}`, 'Твои баллы за турниры идут и в его счёт'); else goal(SQ.medal('shield', 2), 'Ты без клана', 'Создай свой или вступи: имя, тег и эмблему выбираешь сам');
   const cl = el('a', 'btn main', C ? 'Открыть клан' : 'К кланам'); cl.href = C ? `/clan/${C.tag}` : '/clans'; goals.append(cl);
-  main.replaceChildren(hero, card('К чему ты идёшь', goals), card('Оформление', ed), card(`Коллекция${tr.length ? ` · ${tr.length}` : ''}`, tr.length ? grid : el('p', 'muted', 'Пусто. Самый простой трофей, «Первопроходец», достаётся первым 30 игрокам на каждом канале: сыграй один турнир у нового стримера.')), card('', sum, today), card('Где заработал', ...list),
+  const modc = mod != null ? [card('Модерация', el('p', 'muted', mod ? `Ждут решения: ${mod}` : 'Очередь пустая.'), el('br'), Object.assign(el('a', mod ? 'btn main' : 'btn', 'Открыть очередь'), { href: '/mod' }))] : [];
+  main.replaceChildren(hero, ...modc, card('К чему ты идёшь', goals), card('Оформление', ed), card(`Коллекция${tr.length ? ` · ${tr.length}` : ''}`, tr.length ? grid : el('p', 'muted', 'Пусто. Самый простой трофей, «Первопроходец», достаётся первым 30 игрокам на каждом канале: сыграй один турнир у нового стримера.')), card('', sum, today), card('Где заработал', ...list),
     ...(hist.length ? [card('Последние начисления', hs)] : []),
     card('На что тратить', el('p', 'soon', 'Лавка есть на странице каждого стримера, который её открыл. Тратятся баллы, заработанные в его турнирах.')));
 }

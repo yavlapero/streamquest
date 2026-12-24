@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<script src="/i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0e0e10">
 <title>Профиль зрителя · StreamQuest</title>
@@ -77,7 +78,8 @@ function render(d) {
   const tr = d.trophies || [], grid = el('div', 'tros'), w = tr.find(t => t.id === d.worn);
   grid.append(...tr.map(t => { const c = trophyCard(t); if (t.id === d.worn) c.classList.add('on'); return c; }));
   if (w) t.querySelector('h1').append(badge({ i: w.icon, t: w.tier, n: w.title }));
-  $('main').replaceChildren(hero, ...(tr.length ? [card(`Коллекция · ${tr.length}`, grid)] : []), card('Баллы за период', per), card('Достижения', facts));
+  const rep = L.motto || d.look?.level?.earned ? SQ.report('user', u.login) : '';
+  $('main').replaceChildren(hero, ...(tr.length ? [card(`Коллекция · ${tr.length}`, grid)] : []), card('Баллы за период', per), card('Достижения', facts), rep);
 }
 }
 </script>

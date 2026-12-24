@@ -32,6 +32,7 @@ export function makeAuth(store, env = process.env) {
   const cookies = req => Object.fromEntries(String(req.headers.cookie || '').split(';').map(x => x.trim().split('=')).filter(x => x[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
   const secure = req => String(req.headers['x-forwarded-proto'] || '').startsWith('https');
   const setCookie = (req, name, val, maxAge) => `${name}=${encodeURIComponent(val)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(maxAge / 1000)}${secure(req) ? '; Secure' : ''}`;
+  let meExtra = null; // что ещё показать хозяину профиля
   const safeNext = n => (typeof n === 'string' && /^\/[A-Za-z0-9/_\-?=&.]*$/.test(n) && !n.startsWith('//') ? n : '/');
 
   function session(req) {
@@ -55,7 +56,7 @@ export function makeAuth(store, env = process.env) {
 
   function fail(res, text) {
     res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="font:16px system-ui;padding:24px;max-width:480px;margin:auto"><h1 style="font-size:22px">Не получилось войти</h1><p>${text}</p><p><a href="/">На главную</a></p>`);
+    res.end(`<!doctype html><meta charset="utf-8"><script src="/i18n.js"></script><meta name="viewport" content="width=device-width"><body style="font:16px system-ui;padding:24px;max-width:480px;margin:auto"><h1 style="font-size:22px">Не получилось войти</h1><p>${text}</p><p><a href="/">На главную</a></p>`);
   }
 
   // маршруты /auth/* и /api/me. Возвращает true, если запрос обработан
@@ -106,7 +107,7 @@ export function makeAuth(store, env = process.env) {
     if (p === '/api/me') {
       const s = session(req);
       const body = { acc: twitch || dev, user: null, data: null };
-      if (s) { body.user = s; try { body.data = await store.profile(s.id); } catch (e) { console.error('профиль:', e.message); } }
+      if (s) { body.user = s; try { body.data = await store.profile(s.id); if (meExtra) Object.assign(body, await meExtra(s)); } catch (e) { console.error('профиль:', e.message); } }
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(body));
       return true;
@@ -146,5 +147,5 @@ export function makeAuth(store, env = process.env) {
     return ids;
   }
 
-  return { on: twitch || dev, twitch, session, wsUser, handle, chatters };
+  return { extra: f => { meExtra = f; }, on: twitch || dev, twitch, session, wsUser, handle, chatters };
 }

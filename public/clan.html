@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<script src="/i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0e0e10">
 <title>Кланы · StreamQuest</title>
@@ -92,7 +93,8 @@ function one(j) {
   const c = j.clan, me = c.me, col = okHex(c.color) ? c.color : SW[0];
   document.title = `${c.name} · StreamQuest`;
   const hd = el('section', 'card ch face cv cv0'), t = el('div'), h = el('h1', 'disp', c.name); hd.style.setProperty('--uc', col);
-  t.append(h, ctag({ t: c.tag, c: col })); if (c.motto) t.append(el('p', '', c.motto)); hd.append(emblem(c.icon, col), t);
+  t.append(h, ctag({ t: c.tag, c: col })); if (c.motto) t.append(el('p', '', c.motto));
+  if (c.wait?.name || c.wait?.motto) t.append(el('span', 'wait', `${c.wait.name && c.wait.motto ? 'Имя и девиз' : c.wait.name ? 'Имя' : 'Девиз'} на проверке: пока видят только свои, остальные видят тег`)); hd.append(emblem(c.icon, col), t);
   const nums = el('div', 'nums'); for (const [v, s] of [[c.pts ? `#${c.place}` : '—', 'место в месяце'], [c.pts, plural(c.pts, 'балл', 'балла', 'баллов')], [`${c.members.length}/${c.max}`, 'человек']]) { const d = el('div'); d.append(el('b', 'disp', String(v)), el('span', '', s)); nums.append(d); }
   const st = card('', nums, el('p', 'lead', c.toNext ? `До места выше ${pts(c.toNext)}. Считаются десять лучших.` : c.pts ? 'Первые в этом месяце. Догонят, если расслабитесь.' : 'В этом месяце ещё никто не играл. Сыграй турнир у любого стримера, и клан попадёт в рейтинг.'));
   const out = [hd, st];
@@ -119,6 +121,7 @@ function one(j) {
     if (!c.open) { const r = el('button', 'quiet', 'Сменить ссылку-приглашение, старая перестанет работать'); r.type = 'button'; r.onclick = async () => { try { await post('save', { ...c, newCode: true }); toast('Ссылка новая'); load(); } catch (e) { toast(e.message); } }; out.at(-1).append(r); }
   }
   if (me.in) { const b = el('button', 'quiet', 'Выйти из клана'); b.type = 'button'; sure(b, c.members.length === 1 ? 'Ты последний, клан закроется. Точно?' : me.lead ? 'Главой станет старший участник. Точно?' : 'Точно выйти?', async () => { await post('leave'); location.href = '/clans'; }); out.push(b); }
+  if (!me.in) out.push(SQ.report('clan', c.tag));
   main.replaceChildren(...out);
 }
 load();

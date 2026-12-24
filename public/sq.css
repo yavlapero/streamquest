@@ -255,7 +255,7 @@ img.ava{object-fit:cover;border-radius:50%;flex:none}
 .cupc .pass{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:color-mix(in srgb,var(--ok) 14%,var(--bg3));border:1px solid color-mix(in srgb,var(--ok) 50%,transparent)}
 .cupc .pass b.disp{flex:none;font-size:44px;line-height:.9}.cupc .pass span{font-size:15px;line-height:1.35}
 .cupc .or{font-size:14px;color:var(--soft)}
-.plist{display:flex;flex-wrap:wrap;gap:6px}.plist a,.plist span{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:6px;background:var(--bg3);border:1px solid var(--line);font-size:13px;color:var(--ink);text-decoration:none}.plist i.n{font-style:normal;color:var(--dim);font-weight:700}
+.plist{display:flex;flex-wrap:wrap;gap:6px}.plist a,.plist>span{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:6px;background:var(--bg3);border:1px solid var(--line);font-size:13px;color:var(--ink);text-decoration:none}.plist i.n{font-style:normal;color:var(--dim);font-weight:700}
 
 /* клан и лицо зрителя */
 .ctag{display:inline-block;margin-right:.4em;padding:0 .4em;border-radius:4px;font-size:.78em;font-weight:800;line-height:1.5;letter-spacing:.03em;color:#fff;background:color-mix(in srgb,var(--cc) 62%,#0e0e10);box-shadow:inset 0 0 0 1px var(--cc)}
@@ -270,3 +270,8 @@ button.cv,.face.cv{background-color:var(--bg2)}
 .cv.cv5{background-image:linear-gradient(0deg,color-mix(in srgb,var(--uc) 45%,var(--bg2)),transparent 75%),repeating-linear-gradient(90deg,transparent 0 18px,color-mix(in srgb,var(--uc) 30%,transparent) 18px 20px)}
 .says{font-weight:700;color:var(--y);overflow-wrap:anywhere}
 .lv{display:inline-block;padding:1px 8px;border-radius:5px;background:color-mix(in srgb,var(--uc,var(--acc)) 65%,#0e0e10);color:#fff;font-size:13px;font-weight:800}
+.rep{align-self:center;background:none;border:0;color:var(--dim);font-size:13px;text-decoration:underline;padding:8px}.rep:hover{color:var(--bad)}.rep:disabled{text-decoration:none;color:var(--soft)}
+.wait{display:block;margin-top:4px;font-size:13px;color:var(--y)}
+.lng{height:30px;padding:0 4px;border-radius:6px;border:1px solid var(--line2);background:var(--bg3);color:var(--soft);font-size:13px;font-weight:700}
+.lng{flex:none;width:52px}
+@media(max-width:460px){nav.nav{gap:11px!important;font-size:14px!important}nav.nav .brand{font-size:15px}}

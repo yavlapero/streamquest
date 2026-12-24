@@ -3,6 +3,7 @@
 import { randomInt } from 'node:crypto';
 import { GAMES, LIST } from './games/index.js';
 import { CUP_WIN_MIN } from './quest.js';
+import { rude, hasLink } from './mod.js';
 
 const AB = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const ab = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -130,6 +131,7 @@ export class Room {
     if (!p) {
       nick = cleanNick(nick);
       if (!nick) return 'Напиши ник';
+      if (!u && (rude(nick) || hasLink(nick))) return 'Такой ник не подойдёт: он будет виден на стриме';
       if (!u && !this.guests) return 'Стример пускает только с аккаунтом Twitch. Войди через Twitch';
       if (this.players.size >= MAX_PLAYERS) return 'Мест нет: в турнире уже 64 игрока';
       nick = this.freeNick(nick);

@@ -1,6 +1,7 @@
 // Хранилище профилей зрителей и баллов. Баллы общие на профиль, в истории видно, у какого стримера заработаны. В проде Postgres (Neon) по DATABASE_URL.
 // Без DATABASE_URL поднимаем Postgres прямо в памяти процесса (PGlite): всё работает, но после перезапуска пусто.
 import { CLAN_SCHEMA, clanStore } from './clans.js';
+import { MOD_SCHEMA, modStore } from './mod.js';
 import { QUEST_SCHEMA, questStore, BADGE_COLS, BADGE_JOIN, withBadge } from './quest.js';
 const SCHEMA = `
 create table if not exists users (
@@ -97,6 +98,7 @@ create table if not exists twitch_tokens (
 alter table users add column if not exists twitch_created timestamptz;
 alter table tournaments add column if not exists owner int;
 alter table channels add column if not exists tickets text not null default 'off';
+alter table channels add column if not exists lang text not null default 'ru';
 alter table channels add column if not exists ticket_min int not null default 30;
 create table if not exists watch (
   user_id int not null references users(id),
@@ -141,7 +143,7 @@ function brandOf(c) {
     banner: img(c.banner_id), bannerPos: c.banner_pos ?? 50,
     bg: img(c.bg_id), bgDim: c.bg_dim ?? 70,
     logos: (c.logos || []).map(img),
-    tickets: c.tickets || 'off', ticketMin: c.ticket_min || 30,
+    lang: c.lang || 'ru', tickets: c.tickets || 'off', ticketMin: c.ticket_min || 30,
   };
 }
 
@@ -154,15 +156,18 @@ export async function openStore(url) {
   await db.exec(SCHEMA);
   await db.exec(QUEST_SCHEMA);
   await db.exec(CLAN_SCHEMA);
+  await db.exec(MOD_SCHEMA);
   const one = async (s, p) => (await db.q(s, p)).rows[0];
 
   const quest = questStore(db, one, MIN_AGE_DAYS);
+  const mod = modStore(db, one, MIN_AGE_DAYS);
 
-  const clans = clanStore(db, one, quest, MIN_AGE_DAYS);
+  const clans = clanStore(db, one, quest, mod, MIN_AGE_DAYS);
 
   return {
     ...quest,
     ...clans,
+    ...mod,
     kind: db.kind,
     raw: db.kind === 'memory' ? s => db.exec(s) : undefined, // только для тестов на временной базе
 
@@ -225,19 +230,19 @@ export async function openStore(url) {
 
     // оформление канала стримера. Картинки лежат в базе, отдаются по /img/<id>
     channel: async user => {
-      const c = await one(`select u.id, u.login, u.name, u.avatar, c.title, c.sub, c.accent, c.banner_id, c.banner_pos, c.bg_id, c.bg_dim, c.logos, c.tickets, c.ticket_min
+      const c = await one(`select u.id, u.login, u.name, u.avatar, c.title, c.sub, c.accent, c.banner_id, c.banner_pos, c.bg_id, c.bg_dim, c.logos, c.tickets, c.ticket_min, c.lang
         from users u left join channels c on c.user_id = u.id where u.id = $1`, [user]);
       return c ? brandOf(c) : null;
     },
     channelBySlug: async slug => {
-      const c = await one(`select u.id, u.login, u.name, u.avatar, c.title, c.sub, c.accent, c.banner_id, c.banner_pos, c.bg_id, c.bg_dim, c.logos, c.tickets, c.ticket_min
+      const c = await one(`select u.id, u.login, u.name, u.avatar, c.title, c.sub, c.accent, c.banner_id, c.banner_pos, c.bg_id, c.bg_dim, c.logos, c.tickets, c.ticket_min, c.lang
         from users u left join channels c on c.user_id = u.id where u.login = $1`, [slug]);
       return c ? brandOf(c) : null;
     },
     saveChannel: (user, f) => db.q(
-      `insert into channels (user_id, title, sub, accent, banner_pos, bg_dim) values ($1, $2, $3, $4, $5, $6)
-       on conflict (user_id) do update set title = excluded.title, sub = excluded.sub, accent = excluded.accent, banner_pos = excluded.banner_pos, bg_dim = excluded.bg_dim, updated_at = now()`,
-      [user, f.title, f.sub, f.accent, f.bannerPos, f.bgDim]),
+      `insert into channels (user_id, title, sub, accent, banner_pos, bg_dim, lang) values ($1, $2, $3, $4, $5, $6, coalesce($7, 'ru'))
+       on conflict (user_id) do update set title = excluded.title, sub = excluded.sub, accent = excluded.accent, banner_pos = excluded.banner_pos, bg_dim = excluded.bg_dim, lang = coalesce($7, channels.lang), updated_at = now()`,
+      [user, f.title, f.sub, f.accent, f.bannerPos, f.bgDim, f.lang || null]),
     // новая картинка заменяет старую того же вида. Логотипов до 4, лишние и удалённые стираем
     saveImage: (user, kind, mime, data) => db.tx(async q => {
       await q('insert into channels (user_id) values ($1) on conflict (user_id) do nothing', [user]);
@@ -381,7 +386,7 @@ export async function openStore(url) {
       const where = (await db.q(`select channel, sum(delta)::int as pts from ledger where user_id = $1 group by channel order by pts desc limit 10`, [user])).rows;
       const history = (await db.q(`select delta, reason, channel, created_at from ledger where user_id = $1 order by id desc limit 40`, [user])).rows;
       const today = (await one(`select coalesce(sum(delta), 0)::int as s from ledger where user_id = $1 and delta > 0 and kind is distinct from 'refund' and created_at > now() - interval '24 hours'`, [user])).s;
-      return { user: me, stats, where, history, today, cap: DAY_CAP, trophies: await quest.trophies(user), worn: await quest.worn(user), look: await clans.lookOf(user), clan: await clans.clanOf(user), chase: await clans.chase(user) };
+      return { user: me, stats, where, history, today, cap: DAY_CAP, trophies: await quest.trophies(user), worn: await quest.worn(user), look: await clans.lookOf(user, true), clan: await clans.clanOf(user, true), chase: await clans.chase(user) };
     },
   };
 }

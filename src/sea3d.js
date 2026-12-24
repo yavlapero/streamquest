@@ -8,7 +8,7 @@ import {
   SRGBColorSpace, DoubleSide,
 } from 'three';
 
-const N = 8, LET = 'АБВГДЕЖЗ';
+const N = 8, LET = globalThis.I18N?.letters || 'АБВГДЕЖЗ';
 const at = i => new Vector3((i % N) - 3.5, 0, Math.floor(i / N) - 3.5);
 const cssVar = (n, d) => { try { return getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d; } catch { return d; } };
 

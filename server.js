@@ -252,7 +252,7 @@ async function studio(req, res, url) {
     await store.saveChannel(s.id, {
       title: clean(body.title, 60), sub: clean(body.sub, 140),
       accent: /^#[0-9a-f]{6}$/i.test(body.accent) ? body.accent.toLowerCase() : '',
-      bannerPos: n(body.bannerPos, 0, 100, 50), bgDim: n(body.bgDim, 30, 95, 70),
+      bannerPos: n(body.bannerPos, 0, 100, 50), bgDim: n(body.bgDim, 30, 95, 70), lang: ['ru', 'en', 'es'].includes(body.lang) ? body.lang : null,
     });
     await rebrand(s);
     return json(res, 200, { brand: await store.channel(s.id) });
@@ -277,7 +277,11 @@ async function wear(req, res) {
 }
 
 // ---------- кланы и оформление зрителя ----------
-const clanRoutes = clanApi({ store, auth, json: jsonOut, readBody, clean, refresh: ids => { for (const r of rooms.values()) for (const p of r.players.values()) if (ids.includes(p.uid)) r.loadBadge(p.uid); } });
+// модераторы: логины Twitch через запятую в ADMINS
+const ADMINS = new Set(String(env.ADMINS || 'vladosrichardos').toLowerCase().split(',').map(x => x.trim()).filter(Boolean));
+const isAdmin = s => !!s && ADMINS.has(s.login);
+auth.extra(async s => (isAdmin(s) ? { mod: await store.modCount() } : {}));
+const clanRoutes = clanApi({ store, auth, admin: isAdmin, json: jsonOut, readBody, clean, refresh: ids => { for (const r of rooms.values()) for (const p of r.players.values()) if (ids.includes(p.uid)) r.loadBadge(p.uid); } });
 
 // ---------- лавка для зрителя ----------
 const buying = new Set(); // защита от двойного клика: одна покупка за раз на зрителя
@@ -328,7 +332,7 @@ function sendFile(req, res, f, type) {
   const gz = x.gz && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
   send(res, 200, gz ? x.gz : x.body, type, { 'Cache-Control': 'no-cache', ETag: x.tag, Vary: 'Accept-Encoding', ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
 }
-const ROUTES = [[/^\/$/, 'index.html'], [/^\/me$/, 'me.html'], [/^\/top$/, 'top.html'], [/^\/studio$/, 'studio.html'], [/^\/clans$/, 'clan.html'], [/^\/clan\/[A-Za-z0-9]{2,4}$/, 'clan.html'], [/^\/u\/[a-z0-9_]{1,25}$/, 'u.html'],
+const ROUTES = [[/^\/$/, 'index.html'], [/^\/me$/, 'me.html'], [/^\/top$/, 'top.html'], [/^\/studio$/, 'studio.html'], [/^\/mod$/, 'mod.html'], [/^\/clans$/, 'clan.html'], [/^\/clan\/[A-Za-z0-9]{2,4}$/, 'clan.html'], [/^\/u\/[a-z0-9_]{1,25}$/, 'u.html'],
   [/^\/h\/[A-Z0-9]{5}$/, 'host.html'], [/^\/p\/[A-Z0-9]{5}$/, 'play.html'], [/^\/o\/[A-Z0-9]{5}$/, 'overlay.html'],
   [/^\/c\/[a-z0-9_]{1,25}$/, 'play.html'], [/^\/c\/[a-z0-9_]{1,25}\/obs$/, 'overlay.html']];
 
@@ -348,7 +352,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
   if (p.startsWith('/api/shop/')) return shop(req, res, url).catch(e => { console.error('лавка:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
-  if (p === '/api/look' || p === '/api/clans' || p.startsWith('/api/clan/')) return needStore ? clanRoutes(req, res, url).catch(e => { console.error('кланы:', e.message); json(res, 500, { error: 'Ошибка сервера' }); }) : json(res, 404, { error: 'профили выключены' });
+  if (p === '/api/look' || p === '/api/mod' || p === '/api/report' || p === '/api/clans' || p.startsWith('/api/clan/')) return needStore ? clanRoutes(req, res, url).catch(e => { console.error('кланы:', e.message); json(res, 500, { error: 'Ошибка сервера' }); }) : json(res, 404, { error: 'профили выключены' });
   if (p === '/api/wear') return wear(req, res).catch(e => { console.error('трофей:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (p.startsWith('/api/studio')) return studio(req, res, url).catch(e => { console.error('студия:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
@@ -390,8 +394,9 @@ const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 async function chanPage(req, res, slug) {
   const b = await store.channelBySlug(slug);
   if (!b) return sendFile(req, res, 'play.html', TYPES['.html']);
-  const o = origin(req), title = `Турнир у ${b.name} · StreamQuest`, cup = (await chanInfo(slug, b.uid).catch(() => null))?.cup,
-    desc = cup?.status === 'open' ? `${cup.title}: идёт отбор, занято ${cup.taken} из ${cup.slots} мест${cup.prize ? '. Приз: ' + cup.prize : ''}` : b.sub || b.title || 'Отбор на телефоне, победитель играет со стримером в эфире';
+  const L = b.lang, tx = (ru, en, es) => (L === 'en' ? en : L === 'es' ? es : ru);
+  const o = origin(req), title = tx(`Турнир у ${b.name} · StreamQuest`, `${b.name}'s tournament · StreamQuest`, `Torneo de ${b.name} · StreamQuest`), cup = (await chanInfo(slug, b.uid).catch(() => null))?.cup,
+    desc = cup?.status === 'open' ? `${cup.title}: ${tx(`идёт отбор, занято ${cup.taken} из ${cup.slots} мест`, `qualifying now, ${cup.taken} of ${cup.slots} places taken`, `clasificación abierta, ${cup.taken} de ${cup.slots} plazas`)}${cup.prize ? tx('. Приз: ', '. Prize: ', '. Premio: ') + cup.prize : ''}` : b.sub || b.title || tx('Отбор на телефоне, победитель играет со стримером в эфире', 'Qualify on your phone, the winner plays the streamer live', 'Clasifícate desde el móvil, quien gane juega con el streamer en directo');
   const img = o + (b.banner || '/og.png');
   const meta = `<title>${esc(title)}</title>
 <meta property="og:type" content="website"><meta property="og:site_name" content="StreamQuest">

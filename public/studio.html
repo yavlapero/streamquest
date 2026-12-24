@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<script src="/i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e0e10">
@@ -291,6 +292,8 @@ function boot(j) {
   items = j.items; ordersUI(j.orders, j.done); shopUI(); tixUI(j.tix); cup = j.cup; linked = j.tix.linked; cupUI();
   setInterval(pollOrders, 15000);
   $('obsf').src = olink + '?preview=1';
+  // сцена OBS говорит на языке, который стример выбрал в студии
+  if (brand.lang !== I18N.lang) changed();
   fitObs(); new ResizeObserver(fitObs).observe($('obs'));
 }
 function fitObs() { const w = $('obs').clientWidth; $('obsf').style.transform = `scale(${w / 1920})`; }
@@ -301,7 +304,7 @@ function changed() {
   say('Сохраняю…');
   clearTimeout(timer);
   timer = setTimeout(async () => {
-    try { brand = (await call('/api/studio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: brand.title, sub: brand.sub, accent: brand.accent, bannerPos: brand.bannerPos, bgDim: brand.bgDim }) })).brand; say('Сохранено', 'ok'); reloadObs(); }
+    try { brand = (await call('/api/studio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: brand.title, sub: brand.sub, lang: I18N.lang, accent: brand.accent, bannerPos: brand.bannerPos, bgDim: brand.bgDim }) })).brand; say('Сохранено', 'ok'); reloadObs(); }
     catch (e) { say('Не сохранилось: ' + e.message, 'bad'); }
   }, 700);
 }
@@ -435,7 +438,7 @@ $('ied').onsubmit = async e => {
   try { items = (await call('/api/studio/item', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).items; $('ied').hidden = true; shopUI(); say('Товар сохранён', 'ok'); }
   catch (err) { say(err.message, 'bad'); }
 };
-const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? 'только что' : m < 60 ? `${m} мин назад` : m < 1440 ? `${Math.round(m / 60)} ч назад` : new Date(t).toLocaleDateString('ru'); };
+const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? 'только что' : m < 60 ? `${m} мин назад` : m < 1440 ? `${Math.round(m / 60)} ч назад` : new Date(t).toLocaleDateString(I18N.loc); };
 function orderRow(o, open) {
   const d = el('div', 'od'), w = el('div', 'w');
   w.append(el('b', '', `${o.name}: ${o.title}`), el('span', '', `${o.price} баллов · ${ago(o.created_at)}` + (open ? '' : o.status === 'done' ? ' · выполнено' : ' · баллы возвращены')));
@@ -564,7 +567,7 @@ function cupLive(box) {
     ['Каждый перерыв, голосом', free ? `Отхожу на пару минут. На экране QR: пока меня нет, можно продвинуться к «${c.title}». Осталось ${free} ${plural(free, 'место', 'места', 'мест')} из ${c.slots}.` : `Отхожу на пару минут. Состав «${c.title}» собран, а на экране обычный турнир: заходите по QR.`],
     ['За сутки, в чат', `Завтра «${c.title}», начало ${day(c.startsAt)}. Пропуск есть у ${c.taken} из ${c.slots}. Проверь свой: ${link}`],
     ['В день турнира', `Начинаем «${c.title}»! У кого пропуск, заходите: ${link} Остальные выбирают, за кого болеть.`],
-  ]) { const r = el('div'), b = el('button', 'btn', 'Копировать'); b.type = 'button'; b.onclick = () => copy(b, t); r.append(el('span', '', when), el('p', '', t), b); say2.append(r); }
+  ]) { const r = el('div'), b = el('button', 'btn', 'Копировать'); b.type = 'button'; b.onclick = () => copy(b, I18N.t(t)); r.append(el('span', '', when), el('p', '', t), b); say2.append(r); }
   box.replaceChildren(card, say2);
 }
 

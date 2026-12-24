@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<script src="/i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Сцена OBS · StreamQuest</title>
@@ -91,6 +92,7 @@ async function cupLoad() {
   if (pub) render(pub); else if (off) offline(off);
 }
 cupLoad(); setInterval(cupLoad, 60000);
+addEventListener('i18n', () => { if (pub) render(pub); else if (off) offline(off); });
 const nq = []; let nOn = false;
 function newsNext() { if (nOn || !nq.length) return; nOn = true; $('news').textContent = nq.shift(); $('news').classList.add('on'); setTimeout(() => { $('news').classList.remove('on'); setTimeout(() => { nOn = false; newsNext(); }, 450); }, 4200); }
 function cupBox(c) {
@@ -117,6 +119,7 @@ function brandUI(b, name, live) {
   const sig = JSON.stringify([b, name, live]);
   if (sig === bsig) return;
   bsig = sig;
+  if (b?.lang) I18N.use(b.lang);
   applyBrand(b, { bg: false });
   const obs = $('obs');
   obs.querySelector('.bgi')?.remove(); obs.querySelector('.bgd')?.remove();

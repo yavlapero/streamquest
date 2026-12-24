@@ -215,7 +215,7 @@
   // значок у ника. b = { i: рисунок, t: редкость, n: подпись }
   function badge(b) { if (!b) return ''; const m = medal(b.i, b.t, 'bdg'); m.title = b.n; m.setAttribute('role', 'img'); m.setAttribute('aria-label', 'Трофей: ' + b.n); return m; }
   const hm = m => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h && r ? `${h} ч ${r} мин` : h ? `${h} ч` : `${r} мин`; };
-  const day = d => new Date(d).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const day = d => new Date(d).toLocaleString(I18N.loc, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   function left(d) {
     const m = Math.round((new Date(d) - Date.now()) / 60000);
     if (m <= 0) return null;
@@ -235,5 +235,17 @@
     return c;
   }
 
-  window.SQ = { medal, badge, emblem, ctag, hm, day, left, ways, newsText, trophyCard, TIER, TIERC, ICONS: Object.keys(ICO), $, el, connect, names, frame, match, games, bracket, copy, blurb, plural, pts, avatar, twitchLink, topList, toast, applyBrand, chanHead, inkFor, okImg, okHex, DEF_ACC };
+  // жалоба на тексты зрителя или клана: второе нажатие подтверждает
+  function report(kind, key) {
+    const b = el('button', 'rep', 'Пожаловаться'); b.type = 'button'; let on = false;
+    b.onclick = async () => {
+      if (!on) { on = true; b.textContent = 'Точно? Название или фраза оскорбляют'; setTimeout(() => { if (on) { on = false; b.textContent = 'Пожаловаться'; } }, 5000); return; }
+      on = false; b.disabled = true;
+      try { const r = await fetch('/api/report', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, key }) }), j = await r.json(); if (r.status === 401) throw new Error('Войди через Twitch, чтобы пожаловаться'); if (!r.ok) throw new Error(j.error); b.textContent = 'Жалоба отправлена, проверим'; }
+      catch (e) { toast(e.message || 'Нет связи'); b.disabled = false; b.textContent = 'Пожаловаться'; }
+    };
+    return b;
+  }
+
+  window.SQ = { report, medal, badge, emblem, ctag, hm, day, left, ways, newsText, trophyCard, TIER, TIERC, ICONS: Object.keys(ICO), $, el, connect, names, frame, match, games, bracket, copy, blurb, plural, pts, avatar, twitchLink, topList, toast, applyBrand, chanHead, inkFor, okImg, okHex, DEF_ACC };
 })();

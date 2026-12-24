@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<script src="/i18n.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e0e10">
+<title>Модерация · StreamQuest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap">
+<link rel="stylesheet" href="/sq.css">
+<link rel="icon" href="/favicon.svg">
+<style>
+.wrap{max-width:640px;margin:auto;padding:16px 14px 56px;display:flex;flex-direction:column;gap:16px}
+.nav{display:flex;align-items:center;gap:18px;font-size:15px}.nav a{color:var(--mute);text-decoration:none;font-weight:600}.nav a.brand{color:#fff;font-weight:800;margin-right:auto}
+h1.disp{font-size:clamp(40px,12vw,56px);line-height:.95;text-transform:uppercase}.lead{color:var(--soft);margin-top:6px}
+#main{display:flex;flex-direction:column;gap:12px}
+.q{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}.q.hot{border-color:var(--bad)}
+.q .tx{font-size:22px;font-weight:800;line-height:1.25;overflow-wrap:anywhere;margin:4px 0 10px}.q small{font-size:14px;color:var(--soft)}.q small b{color:var(--bad)}
+.q .run{display:grid;grid-template-columns:1fr 1fr;gap:10px}.q .run .btn{min-height:52px}.ok2{background:color-mix(in srgb,var(--ok) 24%,var(--bg3));border-color:var(--ok)}.no2{background:color-mix(in srgb,var(--bad) 20%,var(--bg3));border-color:var(--bad)}
+.log{list-style:none;margin:8px 0 0;padding:0;font-size:14px}.log li{display:flex;gap:10px;padding:6px 0;border-top:1px solid var(--line)}.log b{flex:1;font-weight:500;overflow-wrap:anywhere}.log .y{color:var(--ok)}.log .n{color:var(--bad)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav"><a class="brand" href="/">StreamQuest</a><a href="/clans">Кланы</a><a href="/me">Профиль</a></nav>
+  <header><h1 class="disp">Модерация</h1><p class="lead">Пока текст здесь, чужие его не видят. Одобренный один раз текст больше не проверяется, отклонённый больше не пройдёт.</p></header>
+  <main id="main"><p class="muted">Загружаю…</p></main>
+</div>
+<script src="/sq.js"></script>
+<script>
+{
+const { $, el } = SQ;
+const K = { clan_name: 'Имя клана', clan_motto: 'Девиз клана', motto: 'Девиз зрителя', win: 'Фраза победы' };
+async function call(body) {
+  const r = await fetch('/api/mod', { credentials: 'same-origin', cache: 'no-store', ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) });
+  if (!r.ok) throw new Error(r.status === 404 ? 'Эта страница только для модераторов. Войди под нужным аккаунтом.' : 'Сервер не ответил. Обнови страницу.');
+  return r.json();
+}
+const fail = e => $('main').replaceChildren(el('p', 'muted', e.message));
+function render(j) {
+  const out = j.rows.map(q => {
+    const c = el('section', 'q' + (q.reports ? ' hot' : '')), h = el('small', '', K[q.kind]), a = el('a', '', q.owner), run = el('div', 'run');
+    a.href = q.link; a.target = '_blank'; h.append(' · ', a); if (q.reports) h.append(' · ', el('b', '', `жалоб: ${q.reports}`));
+    for (const [ok, t, cls] of [[true, 'Одобрить', 'btn ok2'], [false, 'Отклонить', 'btn no2']]) { const b = el('button', cls, t); b.type = 'button'; b.onclick = async () => { for (const x of run.children) x.disabled = true; try { render(await call({ kind: q.kind, ref: q.ref, text: q.text, ok })); } catch (e) { fail(e); } }; run.append(b); }
+    c.append(h, el('p', 'tx', q.text), run); return c;
+  });
+  if (!out.length) out.push(el('p', 'muted', 'Очередь пустая.'));
+  if (j.last.length) { const d = el('details'), l = el('ul', 'log'); d.append(el('summary', '', 'Последние решения')); l.append(...j.last.map(x => { const li = el('li'); li.append(el('span', x.ok ? 'y' : 'n', x.ok ? 'одобрено' : 'отклонено'), el('b', '', x.text), el('small', 'muted', x.by)); return li; })); d.append(l); out.push(d); }
+  $('main').replaceChildren(...out);
+}
+call().then(render).catch(fail);
+}
+</script>
+</body>
+</html>

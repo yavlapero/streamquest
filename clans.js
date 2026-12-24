@@ -2,6 +2,7 @@
 // Очки клана за месяц: десять лучших игроков. Баллы остаются в том клане, где заработаны, поэтому бегать между кланами бессмысленно.
 import { randomBytes } from 'node:crypto';
 import { ICONS } from './quest.js';
+import { rude, badTag, hasLink, clanName, shown } from './mod.js';
 
 export const CLAN_MAX = 30, CLAN_TOP = 10, CLAN_MIN_RIVALS = 3; // меньше трёх кланов с очками: трофеев за месяц нет
 export const COVERS = 6;
@@ -41,18 +42,6 @@ alter table users add column if not exists accent text not null default '';
 alter table users add column if not exists cover int not null default 0;
 `;
 
-// грубый фильтр: название клана и фразу увидят чужие зрители. Ловит мат, оскорбления и нацизм, в том числе «х.у.й» и «xyй»
-const LOOK = { a: 'а', b: 'в', c: 'с', e: 'е', h: 'н', k: 'к', m: 'м', o: 'о', p: 'р', t: 'т', x: 'х', y: 'у', 0: 'о', 3: 'з', 4: 'ч', 6: 'б', '@': 'а' };
-const BAD_RU = ['хуй', 'хуе', 'хуя', 'пизд', 'ебан', 'ебал', 'ебат', 'ебла', 'еблан', 'бляд', 'блят', 'пидор', 'пидар', 'гандон', 'шлюх', 'нигер', 'нигга', 'гитлер', 'зигхайл', 'холокост'];
-const BAD_EN = ['nigg', 'fag', 'hitler', 'nazi', 'fuck', 'cunt', 'whore', 'rape', 'kkk'];
-export function rude(s) {
-  const low = String(s).toLowerCase().replace(/ё/g, 'е');
-  if (/1488|14\/88/.test(low.replace(/\s/g, ''))) return true;
-  const en = low.replace(/0/g, 'o').replace(/1|!/g, 'i').replace(/3/g, 'e').replace(/4|@/g, 'a').replace(/\$|5/g, 's').replace(/[^a-z]/g, '');
-  const ru = [...low].map(c => LOOK[c] ?? c).join('').replace(/[^а-я]/g, '').replace(/(.)\1+/g, '$1');
-  return BAD_EN.some(w => en.includes(w)) || BAD_RU.some(w => ru.includes(w));
-}
-
 export const levelOf = earned => { const n = Math.floor(Math.sqrt(Math.max(0, earned) / 40)); return { n: n + 1, from: 40 * n * n, to: 40 * (n + 1) ** 2, earned }; };
 const newCode = () => randomBytes(9).toString('base64url');
 const MONTH = "date_trunc('month', now())";
@@ -61,7 +50,8 @@ const SCORES = (from, to = 'now()') => `with x as (select clan_id, user_id, sum(
   r as (select *, row_number() over (partition by clan_id order by pts desc, user_id) as rn from x),
   s as (select clan_id, sum(pts)::int as pts from r where rn <= ${CLAN_TOP} group by clan_id)`;
 
-export function clanStore(db, one, quest, minAgeDays) {
+export function clanStore(db, one, quest, mod, minAgeDays) {
+  const NO = { error: 'Такой текст модератор уже отклонял. Придумай другой' };
   const myClan = (q, user) => q('select c.* from clan_members m join clans c on c.id = m.clan_id where m.user_id = $1', [user]).then(r => r.rows[0]);
   const lock = (q, id) => q('select * from clans where id = $1 and not deleted for update', [id]).then(r => r.rows[0]);
   const lead = async (q, user) => { const c = await myClan(q, user); return c && c.leader === user ? lock(q, c.id) : null; };
@@ -72,7 +62,9 @@ export function clanStore(db, one, quest, minAgeDays) {
       if (!u?.ok) return { error: 'Аккаунту Twitch меньше недели. Клан можно будет создать чуть позже' };
       if (await myClan(q, user)) return { error: 'Ты уже в клане. Сначала выйди из него' };
       if ((await q("select count(*)::int as n from clans where leader = $1 and created_at > now() - interval '1 day'", [user])).rows[0].n >= 3) return { error: 'Не больше трёх новых кланов в сутки' };
-      const c = (await q('insert into clans (name, tag, color, icon, motto, open, code, leader) values ($1, $2, $3, $4, $5, $6, $7, $8) on conflict do nothing returning id, tag', [f.name, f.tag, f.color, f.icon, f.motto, f.open, newCode(), user])).rows[0];
+      const ns = await mod.textState(q, f.name), ms = await mod.textState(q, f.motto);
+      if (ns < 0 || ms < 0) return NO;
+      const c = (await q('insert into clans (name, tag, color, icon, motto, open, code, leader, name_st, motto_st) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) on conflict do nothing returning id, tag', [f.name, f.tag, f.color, f.icon, f.motto, f.open, newCode(), user, ns, ms])).rows[0];
       if (!c) return { error: 'Такое имя или тег уже занят' };
       await q('insert into clan_members (user_id, clan_id) values ($1, $2)', [user, c.id]);
       return { tag: c.tag };
@@ -102,7 +94,9 @@ export function clanStore(db, one, quest, minAgeDays) {
       const c = await lead(q, user);
       if (!c) return { error: 'Менять клан может только глава' };
       if ((await q('select 1 from clans where lower(name) = lower($1) and not deleted and id <> $2', [f.name, c.id])).rows.length) return { error: 'Такое имя уже занято' };
-      await q('update clans set name = $2, color = $3, icon = $4, motto = $5, open = $6, code = $7 where id = $1', [c.id, f.name, f.color, f.icon, f.motto, f.open, f.newCode ? newCode() : c.code]);
+      const ns = f.name === c.name ? c.name_st : await mod.textState(q, f.name), ms = f.motto === c.motto ? c.motto_st : await mod.textState(q, f.motto);
+      if (ns < 0 || ms < 0) return NO;
+      await q('update clans set name = $2, color = $3, icon = $4, motto = $5, open = $6, code = $7, name_st = $8, motto_st = $9 where id = $1', [c.id, f.name, f.color, f.icon, f.motto, f.open, f.newCode ? newCode() : c.code, ns, ms]);
       return { tag: c.tag };
     }),
     kickClan: (user, login) => db.tx(async q => {
@@ -121,7 +115,7 @@ export function clanStore(db, one, quest, minAgeDays) {
       await q('update clans set leader = $2 where id = $1', [c.id, r.user_id]);
       return { tag: c.tag };
     }),
-    clans: async (n = 50) => (await db.q(`${SCORES(MONTH)} select c.name, c.tag, c.color, c.icon, c.motto, c.open, coalesce(s.pts, 0) as pts, (select count(*)::int from clan_members m where m.clan_id = c.id) as members
+    clans: async (n = 50) => (await db.q(`${SCORES(MONTH)} select ${clanName()} as name, c.tag, c.color, c.icon, c.open, coalesce(s.pts, 0) as pts, (select count(*)::int from clan_members m where m.clan_id = c.id) as members
       from clans c left join s on s.clan_id = c.id where not c.deleted order by pts desc, c.id limit $1`, [n])).rows,
     clan: async (tag, viewer = null) => {
       const c = await one('select c.*, l.login as l_login from clans c join users l on l.id = c.leader where c.tag = $1 and not c.deleted', [tag]);
@@ -131,10 +125,12 @@ export function clanStore(db, one, quest, minAgeDays) {
       const members = (await db.q(`select u.login, u.name, u.avatar, u.earned, m.user_id = $2 as lead, coalesce((select sum(delta)::int from ledger where user_id = u.id and clan_id = $1 and delta > 0 and kind is distinct from 'refund' and created_at >= ${MONTH}), 0) as pts
         from clan_members m join users u on u.id = m.user_id where m.clan_id = $1 order by pts desc, m.joined_at`, [c.id, c.leader])).rows;
       const mine = viewer ? await one('select clan_id from clan_members where user_id = $1', [viewer]) : null;
-      return { name: c.name, tag: c.tag, color: c.color, icon: c.icon, motto: c.motto, open: c.open, since: c.created_at, max: CLAN_MAX, top: CLAN_TOP, ...p, toNext: p.above ? p.above - p.pts : null, members: members.map(({ earned, ...m }) => ({ ...m, level: levelOf(earned).n })),
+      // имя и девиз на проверке видят только свои
+      const own = mine?.clan_id === c.id;
+      return { name: own || c.name_st > 0 ? c.name : 'Клан ' + c.tag, tag: c.tag, color: c.color, icon: c.icon, motto: own || c.motto_st > 0 ? c.motto : '', wait: own ? { name: !c.name_st, motto: !c.motto_st && !!c.motto } : undefined, open: c.open, since: c.created_at, max: CLAN_MAX, top: CLAN_TOP, ...p, toNext: p.above ? p.above - p.pts : null, members: members.map(({ earned, ...m }) => ({ ...m, level: levelOf(earned).n })),
         me: { in: mine?.clan_id === c.id, other: !!mine && mine.clan_id !== c.id, lead: c.leader === viewer }, code: mine?.clan_id === c.id ? c.code : undefined };
     },
-    clanOf: async user => (await one('select c.name, c.tag, c.color, c.icon from clan_members m join clans c on c.id = m.clan_id where m.user_id = $1', [user])) || null,
+    clanOf: async (user, own = false) => (await one(`select ${own ? 'c.name' : clanName()} as name, c.tag, c.color, c.icon from clan_members m join clans c on c.id = m.clan_id where m.user_id = $1`, [user])) || null,
 
     // итог месяца: тройка лучших кланов, трофей каждому из десятки, что набрала очки
     closeClanMonth: async () => {
@@ -152,37 +148,48 @@ export function clanStore(db, one, quest, minAgeDays) {
     },
 
     // ---------- лицо зрителя ----------
-    saveLook: (user, f) => db.q('update users set motto = $2, win_line = $3, accent = $4, cover = $5 where id = $1', [user, f.motto, f.winLine, f.accent, f.cover]),
-    lookOf: async user => { const u = await one('select motto, win_line, accent, cover, earned from users where id = $1', [user]); return u && { motto: u.motto, winLine: u.win_line, accent: u.accent, cover: u.cover, level: levelOf(u.earned) }; },
+    saveLook: (user, f) => db.tx(async q => {
+      const u = (await q('select motto, motto_st, win_line, win_st from users where id = $1 for update', [user])).rows[0];
+      const m = f.motto === u.motto ? u.motto_st : await mod.textState(q, f.motto), w = f.winLine === u.win_line ? u.win_st : await mod.textState(q, f.winLine);
+      if (m < 0 || w < 0) return NO;
+      await q('update users set motto = $2, win_line = $3, accent = $4, cover = $5, motto_st = $6, win_st = $7 where id = $1', [user, f.motto, f.winLine, f.accent, f.cover, m, w]);
+      return { ok: true };
+    }),
+    lookOf: async (user, own = false) => { const u = await one('select motto, motto_st, win_line, win_st, accent, cover, earned from users where id = $1', [user]);
+      return u && { motto: own || u.motto_st > 0 ? u.motto : '', ...(own ? { winLine: u.win_line, wait: { motto: !u.motto_st && !!u.motto, winLine: !u.win_st && !!u.win_line } } : {}), accent: u.accent, cover: u.cover, level: levelOf(u.earned) }; },
     // ближайшая цель: кто стоит прямо над тобой в рейтинге месяца и сколько до него
     chase: async user => (await one(`with t as (select user_id, sum(delta)::int as pts from ledger where delta > 0 and kind is distinct from 'refund' and created_at > now() - interval '30 days' group by user_id),
       me as (select coalesce((select pts from t where user_id = $1), 0) as pts) select u.login, u.name, t.pts - me.pts as gap, (select count(*)::int from t x where x.pts > me.pts) as place
       from t cross join me join users u on u.id = t.user_id where t.pts > me.pts order by t.pts, t.user_id limit 1`, [user])) || null,
     // всё, что видно рядом с ником в турнире: трофей, тег клана, фраза победы
     face: async user => {
-      const [b, c, l] = [await quest.badge(user), await one('select c.tag as t, c.color as c from clan_members m join clans c on c.id = m.clan_id where m.user_id = $1', [user]), await one('select win_line from users where id = $1', [user])];
+      const [b, c, l] = [await quest.badge(user), await one('select c.tag as t, c.color as c from clan_members m join clans c on c.id = m.clan_id where m.user_id = $1', [user]), await one(`select ${shown('win_line', 'win_st')} as win_line from users where id = $1`, [user])];
       return { b, c: c || null, l: l?.win_line || '' };
     },
   };
 }
 
-// ---------- адреса /api/clans, /api/clan/ТЕГ, /api/clan/<действие>, /api/look ----------
-export function clanApi({ store, auth, json, readBody, clean, refresh }) {
+// ---------- адреса /api/mod, /api/report, /api/clans, /api/clan/ТЕГ, /api/clan/<действие>, /api/look ----------
+export function clanApi({ store, auth, json, readBody, clean, refresh, admin }) {
+  const sent = new Map(); // жалобы за сутки: аккаунт → счётчик
   const HEX = /^#[0-9a-f]{6}$/i;
   let cache = null;
   const form = b => {
     const name = clean(b.name, 20), tag = String(b.tag ?? '').toUpperCase().trim(), motto = clean(b.motto, 80);
     if (!/^[\p{L}\p{N} _.!-]{3,20}$/u.test(name)) return { error: 'Имя клана: от 3 до 20 букв и цифр' };
     if (!/^[A-Z0-9]{2,4}$/.test(tag)) return { error: 'Тег: 2–4 латинские буквы или цифры' };
-    if (rude(name) || rude(tag) || rude(motto)) return { error: 'Такое название или девиз не подойдёт: его увидят на чужих стримах' };
+    if (/^клан\s+[a-zа-я0-9]{2,4}$/iu.test(name)) return { error: 'Так сайт называет кланы, чьё имя ещё на проверке. Придумай своё' };
+    if (rude(name) || rude(motto) || badTag(tag)) return { error: 'Такое название или девиз не подойдёт: его увидят на чужих стримах' };
+    if (hasLink(name) || hasLink(motto)) return { error: 'Без ссылок, телефонов и чужих ников' };
     return { name, tag, motto, color: HEX.test(b.color) ? b.color.toLowerCase() : '#9147ff', icon: ICONS.includes(b.icon) ? b.icon : 'star', open: b.open !== false, newCode: b.newCode === true };
   };
   return async (req, res, url) => {
     const s = auth.session(req), p = url.pathname;
     if (req.method === 'GET') {
+      if (p === '/api/mod') return admin(s) ? json(res, 200, { rows: await store.modQueue(), last: await store.modLast() }) : json(res, 404, { error: 'нет' });
       if (p === '/api/clans') {
         if (!cache || Date.now() - cache.at > 15000) cache = { at: Date.now(), rows: await store.clans(50) };
-        return json(res, 200, { acc: auth.on, me: s ? { login: s.login, clan: await store.clanOf(s.id) } : null, rows: cache.rows });
+        return json(res, 200, { acc: auth.on, me: s ? { login: s.login, clan: await store.clanOf(s.id, true) } : null, rows: cache.rows });
       }
       const tag = p.slice(10).toUpperCase(), c = /^[A-Z0-9]{2,4}$/.test(tag) ? await store.clan(tag, s?.id ?? null) : null;
       return c ? json(res, 200, { acc: auth.on, user: !!s, login: s?.login, clan: c }) : json(res, 404, { error: 'Такого клана нет' });
@@ -196,9 +203,27 @@ export function clanApi({ store, auth, json, readBody, clean, refresh }) {
     if (p === '/api/look') {
       const motto = clean(b.motto, 60), winLine = clean(b.winLine, 40);
       if (rude(motto) || rude(winLine)) return json(res, 400, { error: 'Такую фразу увидят чужие зрители. Напиши помягче' });
-      await store.saveLook(s.id, { motto, winLine, accent: HEX.test(b.accent) ? b.accent.toLowerCase() : '', cover: Number.isInteger(b.cover) && b.cover >= 0 && b.cover < COVERS ? b.cover : 0 });
+      if (hasLink(motto) || hasLink(winLine)) return json(res, 400, { error: 'Без ссылок, телефонов и чужих ников' });
+      const sv = await store.saveLook(s.id, { motto, winLine, accent: HEX.test(b.accent) ? b.accent.toLowerCase() : '', cover: Number.isInteger(b.cover) && b.cover >= 0 && b.cover < COVERS ? b.cover : 0 });
+      if (sv.error) return json(res, 400, sv);
       refresh([s.id]);
-      return json(res, 200, { look: await store.lookOf(s.id) });
+      return json(res, 200, { look: await store.lookOf(s.id, true) });
+    }
+    // жалоба: не больше 20 в сутки с аккаунта
+    if (p === '/api/report') {
+      const kind = b.kind === 'clan' ? 'clan' : 'user', key = kind === 'clan' ? String(b.key ?? '').toUpperCase() : String(b.key ?? '').toLowerCase();
+      const r0 = sent.get(s.id) || { n: 0, at: Date.now() }; if (Date.now() - r0.at > 864e5) { r0.n = 0; r0.at = Date.now(); }
+      if (++r0.n > 20) return json(res, 429, { error: 'Слишком много жалоб за день' }); sent.set(s.id, r0);
+      const r = await store.report(s.id, kind, key);
+      if (r.hid) { cache = null; if (r.user) refresh([r.user]); }
+      return json(res, r.error ? 400 : 200, r.error ? r : { ok: true });
+    }
+    if (p === '/api/mod') {
+      if (!admin(s)) return json(res, 404, { error: 'нет' });
+      const r = await store.modDecide(s.id, String(b.kind), Number(b.ref) || 0, String(b.text ?? ''), b.ok === true);
+      if (!r) return json(res, 400, { error: 'Битый запрос' });
+      cache = null; if (r.user) refresh([r.user]);
+      return json(res, 200, { stale: !!r.stale, rows: await store.modQueue(), last: await store.modLast() });
     }
     const act = p.slice(10), login = String(b.login ?? '').toLowerCase(), tag = String(b.tag ?? '').toUpperCase();
     let r;

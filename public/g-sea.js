@@ -1,7 +1,7 @@
 // Морской бой: экран игрока и вид для сцены OBS.
 (() => {
   const { el, frame } = SQ;
-  const L = 'АБВГДЕЖЗ', N = 8;
+  const L = I18N.letters, N = 8;
 
   function grid(box, labels, onShot) {
     box.replaceChildren();

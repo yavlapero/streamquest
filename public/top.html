@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
+<script src="/i18n.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0e0e10">
 <title>Рейтинг зрителей · StreamQuest</title>
@@ -20,7 +21,7 @@ body{background:var(--bg);color:var(--ink)}
 .card{background:var(--card);border-radius:16px;padding:16px}
 .card h2{font-size:20px;margin-bottom:10px}
 .muted{color:var(--mute)}
-h1.disp{font-size:56px;line-height:.95}
+h1.disp{font-size:clamp(40px,13vw,56px);line-height:.95}
 </style>
 <style>
 .tabs{display:flex;gap:6px;background:var(--bg3);border-radius:12px;padding:4px}
