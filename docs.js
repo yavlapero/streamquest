@@ -39,7 +39,7 @@ export function buildDocs(dir, shell, env) {
     const html = LANGS.map(l => {
       const md = fs.readFileSync(path.join(dir, `${d}.${l}.md`), 'utf8').replaceAll('{{owner}}', own[l]);
       const h1 = md.match(/^# (.+)$/m)[1], lead = md.split('\n')[1], b = body(md.split('\n').filter((_, i) => i !== 1).join('\n'), d === 'help');
-      return `<article lang="${l}" data-title="${esc(h1)}" hidden><header><h1 class="disp">${esc(h1)}</h1><p class="lead">${inline(lead)}</p></header><nav class="toc">${b.toc.map(([id, t]) => `<a href="#${id}">${esc(t)}</a>`).join('')}</nav><div class="txt">${b.out}</div></article>`;
+      return `<article lang="${l}" data-title="${esc(h1)}"><header><h1 class="disp">${esc(h1)}</h1><p class="lead">${inline(lead)}</p></header><nav class="toc">${b.toc.map(([id, t]) => `<a href="#${id}">${esc(t)}</a>`).join('')}</nav><div class="txt">${b.out}</div></article>`;
     }).join('\n');
     pages['/' + d] = Buffer.from(shell.replace('<!--DOC-->', html).replaceAll('{{page}}', d));
   }

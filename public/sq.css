@@ -350,3 +350,4 @@ body.theater .sfoot,body.theater .sfc,body.play .sfoot,body.play .sfc{display:no
 h1.disp{margin-bottom:6px}
 @media(max-width:480px){.nav .brand{font-size:21px!important}.docp .nav,.nav{gap:12px;font-size:14px}}
 @media(max-width:365px){.docp .nav,.nav{flex-wrap:wrap;gap:6px 14px}.nav .brand{flex:1 0 55%}.nav .lng{order:0}.nav a:not(.brand){order:1}}
+html[lang=ru] .docp article:not([lang=ru]),html[lang=en] .docp article:not([lang=en]),html[lang=es] .docp article:not([lang=es]){display:none}
