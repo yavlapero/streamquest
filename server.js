@@ -13,6 +13,7 @@ import { Room, setStore, setNews } from './room.js';
 import { ICONS } from './quest.js';
 import { clanApi } from './clans.js';
 import { openStore } from './store.js';
+import { makePult } from './pult.js';
 import { makeAuth } from './auth.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -282,6 +283,9 @@ async function wear(req, res) {
 const ADMINS = new Set(String(env.ADMINS || 'vladosrichardos').toLowerCase().split(',').map(x => x.trim()).filter(Boolean));
 const isAdmin = s => !!s && ADMINS.has(s.login);
 auth.extra(async s => ({ notices: await store.notices(s.id), ...(isAdmin(s) ? { mod: await store.modCount() + await store.messageCount() } : {}) }));
+const pult = makePult({ store, on: needStore, auth, isAdmin, admins: [...ADMINS], rooms, wss: () => wss, json: jsonOut, readBody });
+// страницы пульта лежат отдельно от public: чужой человек получает обычную страницу «не найдено»
+const PULT = Object.fromEntries(['pult.html', 'pult-ui.js', 'pult.webmanifest'].map(f => ['/' + f.replace('.html', ''), [fs.readFileSync(path.join(DIR, 'admin', f)), f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/manifest+json']]));
 const clanRoutes = clanApi({ store, auth, admin: isAdmin, ipOf, gone: id => { auth.ban(id); for (const ws of wss.clients) if (ws._conn?.user?.id === id) ws.close(); for (const r of rooms.values()) { if (r.owner === id) rooms.delete(r.code); for (const p of r.players.values()) if (p.uid === id) { p.uid = null; p.avatar = null; } } }, json: jsonOut, readBody, clean, refresh: ids => { for (const r of rooms.values()) for (const p of r.players.values()) if (ids.includes(p.uid)) r.loadBadge(p.uid); } });
 
 // ---------- лавка для зрителя ----------
@@ -356,9 +360,12 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   if (p.startsWith('/api/shop/')) return shop(req, res, url).catch(e => { console.error('лавка:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (p === '/api/look' || p === '/api/mod' || p === '/api/report' || p === '/api/contact' || p === '/api/export' || p === '/api/forget' || p === '/api/clans' || p.startsWith('/api/clan/')) return needStore ? clanRoutes(req, res, url).catch(e => { console.error('кланы:', e.message); json(res, 500, { error: 'Ошибка сервера' }); }) : json(res, 404, { error: 'профили выключены' });
+  if (p === '/api/found' || p === '/api/pult' || p === '/api/pult/live') return needStore ? pult.api(req, res, url).catch(e => { console.error('пульт:', e.message); json(res, 500, { error: 'Ошибка сервера' }); }) : json(res, 404, { error: 'нет' });
   if (p === '/api/wear') return wear(req, res).catch(e => { console.error('трофей:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (p.startsWith('/api/studio')) return studio(req, res, url).catch(e => { console.error('студия:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed', 'text/plain');
+  if (p === '/world.js') return send(res, 200, pult.script(), TYPES['.js'], { 'Cache-Control': 'no-store' });
+  if (PULT[p] && isAdmin(auth.session(req))) return send(res, 200, PULT[p][0], PULT[p][1], { 'Cache-Control': 'private, no-store' });
   if (p === '/healthz') return send(res, 200, 'ok', 'text/plain');
   if (p === '/api/metrics') {
     const k = env.METRICS_KEY, got = url.searchParams.get('key') || '';

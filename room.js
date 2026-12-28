@@ -1,7 +1,7 @@
 // Турнир: лобби, сетка на выбывание (пары или тройки), матчи любой игры из каталога, финал со стримером.
 // Правила конкретной игры живут в games/*. Сервер решает всё сам: клиенту уходит только то, что ему положено видеть.
 import { randomInt } from 'node:crypto';
-import { GAMES, LIST } from './games/index.js';
+import { GAMES, LIST, OFF } from './games/index.js';
 import { CUP_WIN_MIN } from './quest.js';
 import { rude, hasLink } from './mod.js';
 
@@ -61,7 +61,7 @@ export class Room {
     this.guests = true;     // false: играть можно только с аккаунтом Twitch (защита от наплыва фейковых гостей)      // id профиля стримера, если турнир создан из студии
     this.brand = null;      // оформление канала: баннер, фон, заголовок, логотипы
     this.name = cleanNick(name) || 'стример';
-    this.game = Object.hasOwn(GAMES, game) ? game : 'sea';
+    this.game = Object.hasOwn(GAMES, game) && !OFF.has(game) ? game : LIST.find(g => !OFF.has(g.id)).id;
     this.players = new Map();
     this.tokens = new Map();
     this.conns = new Set();
@@ -155,6 +155,7 @@ export class Room {
   setGame(id) {
     if (this.phase !== 'lobby') return 'Игру можно сменить только между турнирами';
     if (typeof id !== 'string' || !Object.hasOwn(GAMES, id)) return 'Такой игры нет';
+    if (OFF.has(id)) return 'Эта игра сейчас закрыта';
     this.game = id;
     this.changed();
   }
@@ -505,7 +506,7 @@ export class Room {
     if (fm) fin = { id: fm.id, ids: fm.ids, done: fm.done, view: G.view(fm.st, null, now), score: G.score(fm.st) };
     return {
       code: this.code, name: this.name, phase: this.phase, brand: this.brand || null, guests: this.guests, cup: this.cup,
-      game: G.id, gname: G.name, group: G.group, rules: G.rules, games: LIST,
+      game: G.id, gname: G.name, group: G.group, rules: G.rules, games: LIST.filter(g => !OFF.has(g.id) || g.id === this.game),
       players: [...this.players.values()].map(p => ({ id: p.id, nick: p.nick, on: this.live(p), bot: !!p.bot, inB: p.inB, out: p.out, tw: !!p.uid, b: this.faces.get(p.uid)?.b || undefined, c: this.faces.get(p.uid)?.c || undefined, f: fans.get(p.id) })),
       acc: accounts, top: this.topNow(), points: POINTS,
       host: this.host.online,

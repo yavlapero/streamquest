@@ -4,7 +4,12 @@
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 
   // связь: переподключается сама, первое сообщение после подключения даёт hello()
+  // «мир» сайта с пульта: небо, погода, табло. На странице стримера и сцене OBS его нет
+  const stage = /^\/(h|o)\/|\/obs$/.test(location.pathname), preview = location.search === '?preview' && parent !== window;
+  function world(w, now) { if (stage || !w) return; window.WORLD = w; document.documentElement.dataset.sky = w.sky; dispatchEvent(new CustomEvent('world', { detail: { now } })); }
+  if (preview) addEventListener('message', e => { if (e.origin === location.origin && e.data?.world) world(e.data.world, e.data.now); });
   function connect(hello, on) {
+    if (preview) return () => {}; // окно предпросмотра на пульте к серверу не подключается
     let ws, tries = 0;
     const q = [];
     const open = () => {
@@ -16,7 +21,7 @@
         while (q.length) ws.send(q.shift());
         on({ t: '_open' });
       };
-      ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } on(m); };
+      ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m.t === 'world') return world(m.w, m.now); on(m); };
       ws.onclose = () => { on({ t: '_close' }); setTimeout(open, Math.min(6000, 600 * 2 ** tries++)); };
     };
     open();
@@ -159,7 +164,7 @@ const letter = () => { const i = el('img', cls + ' px'); i.alt = ''; i.src = PX.
   }
   // подвал: справка и правила с любой страницы
   function siteFoot() {
-    if (/^\/o\/|\/obs$/.test(location.pathname)) return;
+    if (/^\/o\/|\/obs$|^\/pult$/.test(location.pathname)) return;
     const f = el('footer', 'sfoot'), l = (h, t) => Object.assign(el('a', '', t), { href: h });
     f.append(l('/help', 'Справка'), l('/rules', 'Правила'), l('/privacy', 'Данные и куки'), l('/contact', 'Связь'), el('span', '', 'StreamQuest независимый проект, с Twitch не связан.'));
     // внизу каждой страницы сидит трибуна. Нажми на неё, и она вскочит
@@ -246,7 +251,7 @@ const letter = () => { const i = el('img', cls + ' px'); i.alt = ''; i.src = PX.
   function trophyCard(t, extra) {
     const c = el('div', `tro t${t.tier}`), tx = el('div', 'tx'), a = el('a', '', t.chan);
     a.href = `/c/${t.slug}`;
-    const from = el('small', '', t.kind === 'clan' ? 'рейтинг кланов за месяц' : 'канал '); if (t.kind !== 'clan') from.append(a);
+    const from = el('small', '', t.kind === 'clan' ? 'рейтинг кланов за месяц' : t.kind === 'found' ? 'найден на трибуне' : 'канал '); if (t.kind !== 'clan' && t.kind !== 'found') from.append(a);
     tx.append(el('b', '', t.title), el('span', 'no', `№${t.no} из ${t.supply}`), el('span', 'ti', TIER[t.tier] + (t.pool ? ` · играло ${t.pool}` : '')), from);
     c.append(medal(t.icon, t.tier), tx);
     if (extra) c.append(extra);

@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e0e10">
 <title>Студия канала · StreamQuest</title>
+<script src="/world.js"></script>
 <link rel="stylesheet" href="/sq.css">
 <link rel="icon" href="/favicon.svg">
 <style>
@@ -572,7 +573,7 @@ function cupLive(box) {
 
 // ---------- турнир ----------
 function gamesUI() {
-  $('games').replaceChildren(...GAMES.map(([id, n, s]) => { const b = el('button', 'gm'); b.type = 'button'; b.append(n, el('small', '', s)); b.setAttribute('aria-pressed', String(id === game)); b.onclick = () => { game = id; gamesUI(); paint(); }; return b; }));
+  $('games').replaceChildren(...GAMES.filter(g => !window.WORLD?.off?.includes(g[0])).map(([id, n, s]) => { const b = el('button', 'gm'); b.type = 'button'; b.append(n, el('small', '', s)); b.setAttribute('aria-pressed', String(id === game)); b.onclick = () => { game = id; gamesUI(); paint(); }; return b; }));
 }
 const PH = { lobby: 'лобби открыто', running: 'идёт отбор', champ: 'ждёт финал', final: 'идёт финал', done: 'турнир окончен' };
 function runUI() {

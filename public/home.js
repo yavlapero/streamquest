@@ -6,6 +6,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- арена ----------
 const tribune = PX.crowd($('crowd'), { rows: 4, scale: innerWidth < 900 ? 2 : 3, seed: 'arena' });
 const LEFT = [16, 8, 4, 2], NAMES = ['oduvan', 'mira_live', 'KotVKedah', 'pixel_ded', 'Стример'], SKILL = [0.02, 0.12, 0.24, 0.36, 0.5];
+const W = () => window.WORLD || {};
 let E = null, game = null, st = null, tm = 0, step = -1, lost = false, sentAt = 0, sig = '';
 const cap = t => { $('cap').textContent = t; };
 function lad() {
@@ -20,8 +21,8 @@ function loop() {
 const paint = () => { const m = M(step < 0 ? null : 'me'), x = m.v.over + '' + m.v.round + m.v.canLook + m.v.looks; if (x !== sig || step >= 0) { sig = x; game.update(m); } };
 function bout() {
   clearInterval(tm); game?.destroy(); $('ring').replaceChildren(); $('scr').querySelector('.res')?.remove(); sig = '';
-  const demo = step < 0, foe = demo ? NAMES[1 + Math.floor(Math.random() * 3)] : NAMES[step];
-  const ctx = { nick: id => st?.names[id] || foe, online: () => true, skill: id => (id === 'me' && !demo ? null : demo ? 0.35 : SKILL[step]) };
+  const demo = step < 0, foe = demo ? NAMES[1 + Math.floor(Math.random() * 3)] : step === 4 ? W().boss?.name || NAMES[4] : NAMES[step];
+  const ctx = { nick: id => st?.names[id] || foe, online: () => true, skill: id => (id === 'me' && !demo ? null : demo ? 0.35 : step === 4 ? [0.3, 0.5, 0.75][W().boss?.power ?? 1] : SKILL[step]) };
   st = E.create(['me', 'foe'], ctx, Date.now()); st.names = { me: demo ? 'rina' : $('nick').value.trim() || 'Гость', foe }; st.t0 = Date.now() + (demo ? 700 : step ? 2000 : 3500);
   const root = el('div'); $('ring').append(root); $('scr').classList.toggle('play', !demo); document.body.classList.toggle('fighting', !demo);
   game = SQ.games.fight(root, a => E.act(st, 'me', a), { spec: demo }); if (demo) root.className = 'fg';
@@ -45,6 +46,60 @@ import('/fight-demo.js').then(m => { E = m.default; m.F.WINS = 1; bout(); if (ca
 $('try').onclick = start;
 $('ring').addEventListener('click', () => { if (step < 0) start(); });
 lad();
+
+// ---------- мир с пульта: табло, погода, незнакомец, закрытые игры ----------
+const fall = $('fall'), fx = fall.getContext('2d'); let drops = [], kind = 'none', fw = 0, fh = 0, fseen = true;
+const COL = { snow: ['#ffffff', '#cfd8ff'], rain: ['#8fb7ff', '#5f86c9'], embers: ['#ffb800', '#ff7a1a', '#ff4655'], confetti: ['#ffd83d', '#ff4fa0', '#38c5b4', '#7a5cff', '#7cdb2f'] };
+function sow() {
+  const r = fall.getBoundingClientRect(); fw = fall.width = Math.ceil(r.width / 3) || 1; fh = fall.height = Math.ceil(r.height / 3) || 1;
+  const n = Math.min(260, Math.round(fw * fh / (kind === 'rain' ? 420 : 620))); drops = Array.from({ length: n }, (_, i) => ({ x: Math.random() * fw, y: Math.random() * fh, v: .5 + Math.random(), c: COL[kind][i % COL[kind].length], p: Math.random() * 6 }));
+}
+function rainfall() {
+  fx.clearRect(0, 0, fw, fh); const t = performance.now() / 700;
+  for (const d of drops) {
+    if (kind === 'rain') { d.y += 7 * d.v + 3; d.x -= 1; } else if (kind === 'embers') { d.y -= .8 * d.v; d.x += Math.sin(t + d.p) * .5; } else { d.y += (kind === 'snow' ? .7 : 1.1) * d.v; d.x += Math.sin(t + d.p) * .6; }
+    if (d.y > fh) { d.y = -4; d.x = Math.random() * (fw + 20); } if (d.y < -5) { d.y = fh; d.x = Math.random() * fw; } if (d.x < -2) d.x += fw + 2;
+    fx.fillStyle = d.c; fx.globalAlpha = kind === 'embers' ? .4 + .6 * Math.abs(Math.sin(t * 2 + d.p)) : 1;
+    if (kind === 'rain') fx.fillRect(d.x | 0, d.y | 0, 1, 4); else if (kind === 'confetti') fx.fillRect(d.x | 0, d.y | 0, 2, Math.sin(t * 3 + d.p) > 0 ? 2 : 1); else { const s = d.v > 1.1 ? 2 : 1; fx.fillRect(d.x | 0, d.y | 0, s, s); }
+  }
+  fx.globalAlpha = 1;
+}
+setInterval(() => { if (kind !== 'none' && !document.hidden && fseen && !calm) rainfall(); }, 60);
+new IntersectionObserver(e => { fseen = e[0].isIntersecting; }).observe($('crowd'));
+new ResizeObserver(() => { if (kind !== 'none') { sow(); rainfall(); } }).observe(document.querySelector('.arena'));
+
+let strg = null;
+function stranger(on) {
+  if (!on) { if (strg) { const s = strg; strg = null; s.classList.add('gone'); setTimeout(() => s.remove(), 1000); } return; }
+  if (strg) return;
+  const b = strg = el('button', 'strg'), c = el('canvas'), x = c.getContext('2d'); c.width = 16; c.height = 21; b.type = 'button'; b.setAttribute('aria-label', 'Кто это?');
+  for (const [k, a, y, w, h] of [['#08060e', 5, 0, 6, 1], ['#08060e', 3, 1, 10, 3], ['#08060e', 2, 4, 12, 13], ['#08060e', 1, 9, 14, 12], ['#1d1630', 3, 2, 1, 6], ['#1d1630', 2, 9, 1, 11], ['#000', 4, 4, 8, 6], ['#ffd83d', 5, 6, 2, 1], ['#ffd83d', 9, 6, 2, 1], ['#1d1630', 7, 11, 1, 9]]) { x.fillStyle = k; x.fillRect(a, y, w, h); }
+  b.append(c); b.style.left = 6 + Math.random() * 76 + '%'; b.style.bottom = 34 + Math.random() * 40 + 'px';
+  b.onclick = async () => {
+    const box = el('div', 'strgb'), say = (...n) => box.replaceChildren(...n); box.setAttribute('role', 'status'); document.querySelector('.strgb')?.remove(); b.after(box); stranger(false); tribune.cheer(1500);
+    const bye = () => setTimeout(() => box.remove(), 9000); say(SQ.medal('eye', 3), el('b', '', 'Он тебя заметил'));
+    if (location.search === '?preview') return bye();
+    try {
+      const r = await fetch('/api/found', { method: 'POST', credentials: 'same-origin' }), j = await r.json();
+      if (r.ok) say(SQ.medal('eye', 3), el('b', '', 'Ты заметил незнакомца'), el('span', '', `Трофей №${j.trophy.no} из ${j.trophy.supply} уже у тебя в профиле`));
+      else if (r.status === 401) { say(SQ.medal('eye', 3), el('b', '', 'Он тебя заметил'), el('span', '', 'Войди, вернись и найди его снова: у него для тебя трофей с номером.'), twitchLink('/')); return; }
+      else say(el('b', '', j.error));
+    } catch { say(el('b', '', 'Он уже ушёл')); }
+    bye();
+  };
+  document.querySelector('.arena').append(b);
+}
+let strT = 0;
+function applyWorld(now) {
+  const w = W(), bd = w.board || {}, text = bd[I18N.lang] || bd.ru || bd.en || bd.es || '', box = $('board');
+  if (box.dataset.x !== text) { box.dataset.x = text; box.hidden = !text; const p = el('p', '', text); box.replaceChildren(p); box.classList.remove('run'); if (text && p.scrollWidth > box.clientWidth) { box.classList.add('run'); box.style.setProperty('--t', 8 + text.length / 5 + 's'); } }
+  if ((w.fall || 'none') !== kind) { kind = COL[w.fall] ? w.fall : 'none'; fall.hidden = kind === 'none'; if (kind !== 'none') { sow(); rainfall(); } }
+  for (const t of document.querySelectorAll('.tile')) t.hidden = !!w.off?.includes(t.dataset.g);
+  let on = null; for (const i of document.querySelectorAll('#f [name=game]')) { const bad = !!w.off?.includes(i.value); i.disabled = bad; i.parentElement.hidden = bad; if (bad) i.checked = false; else on ||= i; } if (!document.querySelector('#f [name=game]:checked') && on) on.checked = true;
+  clearTimeout(strT); if (w.stranger) strT = setTimeout(() => stranger(true), now || calm ? 400 : 5000 + Math.random() * 15000); else stranger(false);
+  if (now) tribune.cheer(3000);
+}
+applyWorld(false); addEventListener('world', e => applyWorld(e.detail.now)); addEventListener('i18n', () => applyWorld(false));
 
 // ---------- свой человечек ----------
 const nick = $('nick'); try { nick.value = localStorage.getItem('sq-me') || ''; } catch {}

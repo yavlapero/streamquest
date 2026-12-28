@@ -336,14 +336,14 @@ body.theater .sfoot,body.theater .sfc,body.play .sfoot,body.play .sfc{display:no
 .pp{width:74px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}.pp>span{max-width:100%;font-size:12.5px;line-height:1.25;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pp .ctag{display:none}
 .pp.me>span{background:var(--y);color:#1b1400;padding:0 5px}
 .pp.new .guy{animation:walkin .5s steps(6),guy 1.4s steps(1) .5s infinite}@keyframes walkin{from{transform:translateY(-34px);opacity:0}}
-.stand{padding:18px 10px 14px;margin:14px 0;background:linear-gradient(#12102a 0 30%,#1a1440 0 58%,#2a1b57 0 82%,#3b3350 0)}
+.stand{padding:18px 10px 14px;margin:14px 0;background:linear-gradient(var(--s1) 0 30%,var(--s2) 0 58%,var(--s3) 0 82%,#3b3350 0)}
 /* комната зрителя */
 .room{--uc:var(--acc);background:linear-gradient(color-mix(in srgb,var(--uc) 14%,#0d0b1d) 0 44%,color-mix(in srgb,var(--uc) 22%,#0d0b1d) 0 78%,#2c2540 0);padding:18px 14px 12px}
 .room .wall{display:grid;grid-template-columns:minmax(0,1fr) 96px minmax(0,1fr);gap:12px;align-items:end;max-width:440px;margin:auto}.room .guy{grid-column:2;grid-row:1;cursor:pointer}
 .room .fl{grid-column:1;grid-row:1;justify-self:center;align-self:start;width:88px;height:100px}
 .shelf2{grid-column:3;grid-row:1;align-self:center;display:grid;grid-template-columns:repeat(2,44px);gap:6px 14px;justify-content:center}.shelf2>*{width:44px;height:52px;border-bottom:6px solid #5b3421;padding-bottom:2px}.shelf2 .medal svg{height:44px}
 /* пьедестал */
-.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;max-width:520px;margin:0 auto;padding:22px 12px 0;background:linear-gradient(#12102a 0 24%,#1a1440 0 48%,#2a1b57 0 72%,#45246b 0)}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;max-width:520px;margin:0 auto;padding:22px 12px 0;background:linear-gradient(var(--s1) 0 24%,var(--s2) 0 48%,var(--s3) 0 72%,var(--s4) 0)}
 .podium a{display:flex;flex-direction:column;align-items:center;color:#fff;text-decoration:none}.podium span{max-width:100%;padding:0 4px;font-weight:700;font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .podium b{width:100%;display:grid;place-items:start center;padding-top:8px;font-family:var(--disp);font-size:44px;line-height:1;color:#1b1400}.podium .p1{order:2}.podium .p2{order:1}.podium .p3{order:3}
 .podium .p1 b{height:92px;background:#ffb800;box-shadow:inset 0 6px 0 #ffdf6b}.podium .p2 b{height:64px;background:#bcc5d4;box-shadow:inset 0 6px 0 #f0f4fb}.podium .p3 b{height:46px;font-size:32px;background:#c48a5e;box-shadow:inset 0 6px 0 #e8b284}
@@ -351,3 +351,14 @@ h1.disp{margin-bottom:6px}
 @media(max-width:480px){.nav .brand{font-size:21px!important}.docp .nav,.nav{gap:12px;font-size:14px}}
 @media(max-width:365px){.docp .nav,.nav{flex-wrap:wrap;gap:6px 14px}.nav .brand{flex:1 0 55%}.nav .lng{order:0}.nav a:not(.brand){order:1}}
 html[lang=ru] .docp article:not([lang=ru]),html[lang=en] .docp article:not([lang=en]),html[lang=es] .docp article:not([lang=es]){display:none}
+
+/* небо над сайтом: меняется с пульта сразу везде */
+:root{--s1:#12102a;--s2:#1a1440;--s3:#2a1b57;--s4:#45246b;--s5:#6b2f74;--s6:#94406f;--s7:#c2596a}
+[data-sky=sunset]{--s1:#2b1440;--s2:#4d1c55;--s3:#7a2559;--s4:#a93453;--s5:#d1533f;--s6:#ea7f35;--s7:#f7b645}
+[data-sky=dawn]{--s1:#16264d;--s2:#224070;--s3:#345f8c;--s4:#4f7f9e;--s5:#80849f;--s6:#b97f8f;--s7:#e59a86}
+[data-sky=storm]{--s1:#0c1218;--s2:#121c25;--s3:#1a2934;--s4:#243844;--s5:#2f4a56;--s6:#3b5d66;--s7:#4d7676}
+[data-sky=void]{--s1:#050408;--s2:#08060e;--s3:#0c0816;--s4:#120a20;--s5:#1a0d2e;--s6:#26103f;--s7:#3b1361}
+/* незнакомец на трибуне */
+.strg{position:absolute;z-index:3;width:64px;height:84px;padding:0;border:0;background:none;animation:strg 5s steps(8) infinite alternate}.strg canvas{width:100%;height:100%;image-rendering:pixelated;display:block}.strg.gone{animation:strgo 1s steps(7) forwards;pointer-events:none}
+@keyframes strg{0%{opacity:0;transform:translateY(14px)}30%,100%{opacity:1;transform:none}}@keyframes strgo{to{opacity:0;transform:translateY(-26px)}}
+.strgb{position:absolute;z-index:4;left:50%;bottom:22px;width:min(420px,calc(100% - 32px));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px;text-align:center;background:#08060e;box-shadow:0 0 0 4px #ffb800}.strgb .medal{width:72px;height:72px}.strgb b{font-family:var(--disp);font-size:32px;line-height:1}

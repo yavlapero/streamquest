@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#0e0e10">
 <meta name="robots" content="noindex">
 <title>Профиль · StreamQuest</title>
+<script src="/world.js"></script>
 <link rel="stylesheet" href="/sq.css">
 <link rel="icon" href="/favicon.svg">
 <style>
@@ -137,7 +138,7 @@ function render({ acc, user, data, mod, notices }) {
   db.onclick = async () => { db.disabled = true; ds.textContent = 'Удаляю…'; try { const r = await fetch('/api/forget', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: di.value }) }), j = await r.json(); if (!r.ok) throw new Error(j.error); main.replaceChildren(card('Аккаунт удалён', el('p', 'muted', 'Мы стёрли твой профиль, баллы и тексты. Если захочешь вернуться, просто войди снова, начнёшь с нуля.'))); } catch (e) { ds.textContent = e.message || 'Нет связи'; db.disabled = false; } };
   del.append(el('summary', '', 'Удалить аккаунт'), el('p', 'muted', 'Пропадут баллы, трофеи, клан, оформление и канал стримера. Вернуть их не сможем. Чтобы подтвердить, впиши свой логин Twitch.'), di, db, ds);
   dt.append(el('p', 'muted', 'Всё, что StreamQuest о тебе знает, можно забрать одним файлом или стереть.'), dl, del);
-  const modc = mod != null ? [card('Модерация', el('p', 'muted', mod ? `Ждут решения: ${mod}` : 'Очередь пустая.'), el('br'), Object.assign(el('a', mod ? 'btn main' : 'btn', 'Открыть очередь'), { href: '/mod' }))] : [];
+  const modc = mod != null ? [card('Модерация', el('p', 'muted', mod ? `Ждут решения: ${mod}` : 'Очередь пустая.'), el('br'), Object.assign(el('a', mod ? 'btn main' : 'btn', 'Открыть очередь'), { href: '/mod' })), el('p'), Object.assign(el('a', 'btn main', 'Открыть пульт'), { href: '/pult' })] : [];
   const rm = SQ.room(u.name, { clan: C, trophies: tr, accent: L.accent });
   main.replaceChildren(rm, hero, ...(nt.length ? [card('Решения модерации', ...nt)] : []), ...modc, card('К чему ты идёшь', goals), card('Оформление', ed), card(`Коллекция${tr.length ? ` · ${tr.length}` : ''}`, tr.length ? grid : el('p', 'muted', 'Пусто. Самый простой трофей, «Первопроходец», достаётся первым 30 игрокам на каждом канале: сыграй один турнир у нового стримера.')), card('', sum, today), card('Где заработал', ...list),
     ...(hist.length ? [card('Последние начисления', hs)] : []),

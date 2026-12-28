@@ -1150,5 +1150,17 @@ I18N.add('es', {
 "Пройдено соперников: {}. В турнире пришлось бы ждать следующего, а тут можно сразу.": "Rivales vencidos: {}. En un torneo tocaría esperar al siguiente, aquí puedes volver ya.",
 "Реванш": "Revancha",
 "{} зашёл с {}. Побей карту или возьми": "{} ha salido con {}. Supérala o llévatela",
-"{} подкинул {}. Побей карту или возьми": "{} ha añadido {}. Supérala o llévatela"
+"{} подкинул {}. Побей карту или возьми": "{} ha añadido {}. Supérala o llévatela",
+"Эта игра сейчас закрыта": "Este juego está cerrado ahora mismo",
+"Кто это?": "¿Quién es?",
+"Он тебя заметил": "Te ha visto",
+"Ты заметил незнакомца": "Has visto al desconocido",
+"Заметил незнакомца": "Vio al desconocido",
+"Трофей №{} из {} уже у тебя в профиле": "El trofeo n.º {} de {} ya está en tu perfil",
+"Войди, вернись и найди его снова: у него для тебя трофей с номером.": "Entra, vuelve y búscalo otra vez: tiene un trofeo numerado para ti.",
+"Он уже ушёл": "Ya se ha ido",
+"Вы уже знакомы": "Ya os conocéis",
+"Аккаунту Twitch меньше недели, трофей пока не дадим": "Tu cuenta de Twitch tiene menos de una semana, aún no hay trofeo",
+"найден на трибуне": "encontrado en la grada",
+"Открыть пульт": "Abrir el panel de control"
 });

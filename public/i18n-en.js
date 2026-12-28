@@ -1150,5 +1150,17 @@ I18N.add('en', {
 "Пройдено соперников: {}. В турнире пришлось бы ждать следующего, а тут можно сразу.": "Opponents beaten: {}. In a tournament you would wait for the next one, here you can go again right away.",
 "Реванш": "Rematch",
 "{} зашёл с {}. Побей карту или возьми": "{} led with {}. Beat it or take it",
-"{} подкинул {}. Побей карту или возьми": "{} added {}. Beat it or take it"
+"{} подкинул {}. Побей карту или возьми": "{} added {}. Beat it or take it",
+"Эта игра сейчас закрыта": "This game is closed right now",
+"Кто это?": "Who is that?",
+"Он тебя заметил": "He has noticed you",
+"Ты заметил незнакомца": "You spotted the stranger",
+"Заметил незнакомца": "Spotted the stranger",
+"Трофей №{} из {} уже у тебя в профиле": "Trophy No. {} of {} is already in your profile",
+"Войди, вернись и найди его снова: у него для тебя трофей с номером.": "Log in, come back and find him again: he has a numbered trophy for you.",
+"Он уже ушёл": "He is already gone",
+"Вы уже знакомы": "You have already met",
+"Аккаунту Twitch меньше недели, трофей пока не дадим": "Your Twitch account is less than a week old, no trophy yet",
+"найден на трибуне": "found in the crowd",
+"Открыть пульт": "Open the control panel"
 });

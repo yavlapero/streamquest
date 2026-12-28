@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru" translate="no">
+<head>
+<meta charset="UTF-8">
+<script src="/i18n.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#050408">
+<title>Пульт</title>
+<script src="/world.js"></script>
+<link rel="stylesheet" href="/sq.css">
+<link rel="icon" href="/pult-192.png">
+<link rel="apple-touch-icon" href="/pult-192.png">
+<link rel="manifest" href="/pult.webmanifest" crossorigin="use-credentials">
+<style>
+body{background:#050408;padding-bottom:104px}
+.p{width:min(1500px,100% - 32px);margin:auto;padding-top:14px}
+.hd{display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap;min-height:56px}.hd h1{font-size:40px;line-height:1;display:flex;align-items:center;gap:12px;margin-right:auto}.hd .guy{margin:-8px 0}
+.hd a{color:#b9afd8;font-weight:600;font-size:15px}.hd a b{color:var(--y)}
+.now{display:flex;gap:8px 26px;flex-wrap:wrap;color:#b9afd8;font-size:15px;padding:4px 0 14px}.now b{font-family:var(--disp);font-size:30px;line-height:1;color:#fff;margin-right:6px;vertical-align:-2px}
+.g{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}
+/* монитор */
+.mon{background:#120e20;padding:12px;box-shadow:inset 0 0 0 4px #2a2145}
+.mon .bar{display:flex;align-items:center;gap:12px;min-height:36px;padding:0 4px 10px}.lampt{display:flex;align-items:center;gap:9px;font-weight:700;margin-right:auto}.lampt i{width:14px;height:14px;background:var(--ok)}.mon.draft .lampt i{background:var(--y)}
+.seg{display:flex}.seg button{min-height:36px;padding:0 13px;border:0;background:#231b3b;color:#b9afd8;font-weight:700;font-size:14px}.seg button[aria-pressed=true]{background:#e8e2fa;color:#120e20}
+.view{position:relative;overflow:hidden;background:#000;height:var(--h,420px)}.view iframe{position:absolute;top:0;left:50%;border:0;transform-origin:0 0;background:#0e0e10}
+.view .fl{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;background:var(--y);color:#1b1400;z-index:3}.view .fl b{font-family:var(--disp);font-size:clamp(60px,9vw,130px);line-height:.9}.view .fl span{font-weight:700;font-size:18px}
+/* панель с ручками */
+.box{background:#120e20;padding:16px;box-shadow:inset 0 0 0 4px #2a2145}.box+.box{margin-top:14px}.box h2{font-size:28px;line-height:1;margin-bottom:12px}.box h2+p{margin:-6px 0 12px}.box p{font-size:14px;color:#b9afd8}
+.sk{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.sk button{padding:0;border:0;background:none;color:#b9afd8;font-size:13px;font-weight:600;line-height:1.2}.sk i{display:block;height:54px;margin-bottom:6px;background:linear-gradient(var(--s1) 0 20%,var(--s3) 0 42%,var(--s5) 0 66%,var(--s6) 0 84%,var(--s7) 0)}.sk [aria-pressed=true]{color:#fff}.sk [aria-pressed=true] i{box-shadow:0 0 0 4px var(--y)}
+.wt{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.wt button{min-height:40px;padding:0 13px;border:0;background:#231b3b;color:#d9d3ee;font-weight:700;font-size:14px}.wt [aria-pressed=true]{background:var(--y);color:#1b1400}
+.f{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:center;font-weight:700;font-size:13px;color:#b9afd8}.f+.f{margin-top:8px}.box .field{color:#fff;font-weight:500;font-size:16px;background:#07050d;border:2px solid #33284f}
+.lv{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:0;border:0;background:none;color:#fff;font-weight:700;text-align:left}.lv+.lv{border-top:2px solid #231b3b}.lv span{flex:1}.lv small{color:#b9afd8;font-weight:600;font-size:13px}
+.lv i{position:relative;width:54px;height:26px;background:#07050d;box-shadow:inset 0 0 0 3px #33284f;flex:none}.lv i::after{content:"";position:absolute;left:4px;top:-4px;width:18px;height:34px;background:#6f668c;box-shadow:inset 0 -6px 0 rgba(0,0,0,.35),inset 0 3px 0 rgba(255,255,255,.25);transition:left .12s steps(3)}.lv[aria-checked=true] i{background:#143d2a}.lv[aria-checked=true] i::after{left:32px;background:var(--ok)}
+.lng{display:none!important}
+.low{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px;align-items:start}
+/* ручки прокручиваются сами, монитор всегда на виду */
+@media(min-width:1101px){.kn{position:sticky;top:10px;max-height:calc(100vh - 118px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#33284f transparent}}
+.fd{list-style:none;margin:0;padding:0;font-size:14px}.fd li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:4px 10px;padding:8px 0;border-top:2px solid #231b3b;overflow-wrap:anywhere;line-height:1.4}.fd li:first-child{border:0}.fd time{color:#8d83ab;font-variant-numeric:tabular-nums}.fd .hot{color:var(--y);font-weight:700}
+.fd button,.id button{border:0;background:none;color:#b9a2ff;font-weight:700;font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:4px}
+.rm{padding:12px 0;border-top:2px solid #231b3b}.rm:first-child{border:0;padding-top:0}.rm b{font-size:17px}.rm p a{color:#b9a2ff}.rm .stand{margin:10px 0 0}
+.rd{list-style:none;margin:0;padding:0;position:relative}.rd li{position:relative;padding:0 0 18px 36px;color:#8d83ab;line-height:1.35}.rd li::before{content:"";position:absolute;left:0;top:1px;width:20px;height:20px;background:#231b3b}.rd li:not(:last-child)::after{content:"";position:absolute;left:8px;top:25px;bottom:3px;width:4px;background:repeating-linear-gradient(#33284f 0 4px,transparent 0 8px)}.rd .ok{color:#d9d3ee}.rd .ok::before{background:var(--ok)}.rd .on{color:#fff;font-weight:700}.rd .on::before{background:var(--y);animation:bl 1.2s steps(1) infinite}@keyframes bl{50%{background:#6b5a14}}.rd small{display:block;font-weight:600;color:#b9afd8}
+.nw{display:flex;gap:8px;margin-bottom:8px}.nw .btn{flex:none}
+.id{list-style:none;margin:0;padding:0}.id li{display:flex;gap:4px 10px;flex-wrap:wrap;padding:9px 0;border-top:2px solid #231b3b;line-height:1.4}.id li span{flex:1 1 100%;overflow-wrap:anywhere}.id .done span{color:#8d83ab;text-decoration:line-through}.id em{font-style:normal;font-size:13px;font-weight:700;color:var(--y);padding:4px 0;margin-right:auto}.id .done em{color:var(--ok)}.id li:not(.go):not(.done) em{color:#b9afd8}
+/* запуск всегда под рукой */
+.lnch{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#120e20;border-top:4px solid #2a2145;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}.lnch>div{width:min(1500px,100%);margin:auto;display:flex;align-items:center;gap:14px}
+.lnch p{flex:1;font-size:15px;line-height:1.35;color:#d9d3ee;max-height:42px;overflow:hidden;overflow-wrap:anywhere}
+#fire{position:relative;overflow:hidden;min-width:270px;min-height:60px;border:0;background:#231b3b;color:#8d83ab;font-weight:800;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:inset 0 -5px 0 rgba(0,0,0,.3)}#fire:not(:disabled){background:var(--y);color:#1b1400}#fire i{position:absolute;inset:0;background:var(--ok);transform:scaleX(0);transform-origin:0 0}#fire.hold i{transform:scaleX(1);transition:transform 1.1s steps(14)}#fire span{position:relative}
+#undo{min-height:60px}
+/* включение пульта */
+#boot{position:fixed;inset:0;z-index:50;display:grid;place-content:center;justify-items:center;gap:26px;background:#050408;transition:opacity .4s steps(5)}#boot.bye{opacity:0;pointer-events:none}#boot p{font-family:var(--disp);font-weight:700;font-size:34px}#boot div{display:flex;gap:10px}#boot div i{width:26px;height:26px;background:#1c1530}#boot div i.on{background:var(--y)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media(max-width:1100px){.g{grid-template-columns:minmax(0,1fr)}.lft{display:contents}.mon{order:1}.kn{order:2}.low{order:3;margin:0}}
+@media(max-width:760px){.low{grid-template-columns:minmax(0,1fr);gap:14px}}
+@media(max-width:620px){.hd a:last-child{display:none}.p{width:calc(100% - 20px)}.hd h1{font-size:34px}.mon{padding:8px;margin:0 -2px}.lnch{padding-inline:10px}.lnch p{font-size:13px}#fire{min-width:190px;font-size:16px}#undo{padding:0 10px}.sk{gap:6px}.sk button{font-size:12px}.hd{gap:6px 14px}.hd a{font-size:14px}.now b{font-size:26px}}
+@media(prefers-reduced-motion:reduce){.rd .on::before{animation:none}}
+</style>
+</head>
+<body data-crowd="own">
+<div id="boot" hidden><div id="lamps"><i></i><i></i><i></i><i></i><i></i></div><p id="hey"></p></div>
+<div class="p">
+  <header class="hd"><h1><span id="me"></span>Пульт</h1><a href="/mod" id="mod">Модерация</a><a href="/studio">Мой канал</a><a href="/">На сайт</a></header>
+  <div class="now" id="now"></div>
+  <div class="g">
+    <div class="lft">
+    <section class="mon" id="mon" aria-label="Монитор">
+      <div class="bar"><span class="lampt"><i></i><span id="what">Так сейчас у всех</span></span><div class="seg" id="dev"><button type="button" data-d="pc">Компьютер</button><button type="button" data-d="ph">Телефон</button></div></div>
+      <div class="view" id="view"><iframe id="fr" src="/?preview" title="Главная страница сайта"></iframe></div>
+    </section>
+    <div class="low"><div><section class="box"><h2>Что происходит</h2><div id="rooms"></div><ul class="fd" id="feed"></ul></section>
+    <section class="box"><h2>Запуски</h2><ul class="fd" id="log"></ul></section></div><div><section class="box"><h2>Дорога</h2><p>Отмечается сама, по живым людям. Ты и боты не в счёт.</p><ol class="rd" id="road"></ol></section>
+    <section class="box"><h2>Задумки</h2><form class="nw" id="nw"><input class="field" id="nt" maxlength="300" placeholder="Что хочу увидеть" aria-label="Новая задумка"><button class="btn">Записать</button></form><ul class="id" id="ideas"></ul></section></div></div>
+    </div>
+    <div class="kn">
+      <section class="box"><h2>Небо и погода</h2><div class="sk" id="sky" role="group" aria-label="Небо"></div><div class="wt" id="fall" role="group" aria-label="Погода"></div></section>
+      <section class="box"><h2>Незнакомец</h2><p id="stt"></p><div class="wt" id="str" role="group" aria-label="Сколько трофеев"></div></section>
+      <section class="box"><h2>Табло над ареной</h2><label class="f">RU<input class="field" data-b="ru" maxlength="90" placeholder="Сегодня в 21:00 финал"></label><label class="f">EN<input class="field" data-b="en" maxlength="90" placeholder="Пусто: покажем русский"></label><label class="f">ES<input class="field" data-b="es" maxlength="90" placeholder="Пусто: покажем русский"></label></section>
+      <section class="box"><h2>Последний босс на главной</h2><input class="field" id="boss" maxlength="16" placeholder="Стример" aria-label="Имя босса"><div class="wt" id="pow" role="group" aria-label="Сила босса"></div></section>
+      <section class="box"><h2>Игры</h2><p>Закрытую игру нельзя выбрать для нового турнира. Идущие доиграют.</p><div id="gm"></div></section>
+    </div>
+  </div>
+</div>
+<div class="lnch"><div><p id="diff"></p><button class="btn" id="undo" type="button" hidden>Сбросить</button><button id="fire" type="button" disabled><i></i><span id="ft">Крути ручки</span></button></div></div>
+<script src="/px.js"></script><script src="/sq.js"></script><script src="/pult-ui.js"></script>
+</body>
+</html>
