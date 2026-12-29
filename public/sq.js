@@ -173,6 +173,17 @@ const letter = () => { const i = el('img', cls + ' px'); i.alt = ''; i.src = PX.
     if (c.isConnected) PX.crowd(c, { rows: 2, scale: 3, seed: 'foot' });
   }
   siteFoot();
+  // главное меню: круглые жетоны вместо строчки ссылок. На телефоне лежит внизу, под пальцем
+  function dock() {
+    const nav = document.querySelector('nav.nav'); if (!nav) return;
+    const p = location.pathname, box = el('div', 'dock'); let mine = ''; try { mine = localStorage.getItem('sq-me') || ''; } catch {}
+    for (const a of nav.querySelectorAll('a:not(.brand)')) a.remove();
+    for (const [href, t, art, field, re] of [['/', 'Арена', 'swords', 'red', /^\/$/], ['/top', 'Рейтинг', 'cup', 'gold', /^\/top/], ['/clans', 'Кланы', 'banner', 'blue', /^\/clan/], ['/bag', 'Инвентарь', 'bag', 'green', /^\/bag/], ['/me', 'Профиль', null, 'purple', /^\/(me|u\/)/]]) {
+      const a = el('a'), i = el('i'); a.href = href; i.innerHTML = PX.coin(art, field, art ? null : PX.face(mine || 'StreamQuest')); a.append(i, el('span', '', t)); if (re.test(p)) a.setAttribute('aria-current', 'page'); box.append(a);
+    }
+    nav.classList.add('hasdock'); nav.append(box); document.body.classList.add('docked');
+  }
+  dock();
   const ctag = c => (c && /^[A-Z0-9]{2,4}$/.test(c.t) ? Object.assign(el('span', 'ctag', c.t), { style: `--cc:${okHex(c.c) ? c.c : '#9147ff'}`, title: 'Клан ' + c.t }) : '');
   const nmb = t => { const n = el('span', 'nm'); n.append(ctag(t.clan), t.name); if (t.badge) n.append(badge(t.badge)); return n; };
   function topList(box, top, title = 'Топ зрителей канала') {

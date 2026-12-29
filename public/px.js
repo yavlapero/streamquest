@@ -17,6 +17,38 @@
     moon: ['................', '.....aaaaa......', '...aaeedca......', '..aeeddca.......', '..aeddca....a...', '.aeddca....aea..', '.aeddca.....a...', '.aeddca.........', '.addcca.......a.', '.addccca....aaa.', '.adddcccaaaabba.', '..adddccccccba..', '..aaddcccccba...', '....aacccbaa....', '......aaaa......', '................'],
     snow: ['.......aa.......', '.....a.ee.a.....', '..a...aeea...a..', '.aea...ee...aea.', '..aea..dd..aea..', '...aea.dd.aea...', '.a..aeaddaea..a.', 'aeeeddddwddeeeea', 'aeeeeddwddddeeea', '.a..aeaddaea..a.', '...aea.dd.aea...', '..aea..dd..aea..', '.aea...ee...aea.', '..a...aeea...a..', '.....a.ee.a.....', '.......aa.......'],
   };
+  // значки интерфейса: свои цвета. r красный, y жёлтый, g зелёный, u синий, s сталь, n дерево; большая буква темнее
+  const UI = {
+    swords: ['ww............ww', 'wss..........ssw', '.wss........ssw.', '..wss......ssw..', '...wss....ssw...', '....wss..ssw....', '.....wssssw.....', '......wssw......', '.....sswwss.....', '....ssw..wss....', 'y..ssw....wss..y', 'yyssw......wssyy', '.yyw........wyy.', '.nyyy......yyyn.', 'nn..y......y..nn', 'n..............n'],
+    bag: ['................', '.....NNNNNN.....', '....Nn....nN....', '....N......N....', '..NNNNNNNNNNNN..', '.NnnnnnnnnnnnnN.', '.NnnnnnnnnnnnnN.', '.NNnnnnyynnnnNN.', '.NnNNNNyyNNNNnN.', '.NnnnnnYYnnnnnN.', '.NnnnnnnnnnnnnN.', '.NnnnnnnnnnnnnN.', '.NnnnnnnnnnnnnN.', '.NNnnnnnnnnnnNN.', '..NNNNNNNNNNNN..', '................'],
+    cup: ['................', '...yyyyyyyyyy...', '.YYywwyyyyYYYYY.', '.Y.ywwyyyyYYY.Y.', '.Y.ywyyyyyYYY.Y.', '.YYywyyyyyYYYYY.', '....ywyyyyYY....', '.....yyyyYY.....', '.....yyyYY......', '......yYY.......', '......yY........', '......yY........', '.....yyYY.......', '....NNNNNN......', '....NnnnnN......', '....NNNNNN......'],
+    banner: ['.NNNNNNNNNNNNNN.', '.NnnnnnnnnnnnnN.', '..RrrrrrrrrrrR..', '..RrrrrrrrrrrR..', '..RrrrryyrrrrR..', '..RrrryyyyrrrR..', '..RrryyyyyyrrR..', '..RrrryyyyrrrR..', '..RrrryrryrrrR..', '..RrrrrrrrrrrR..', '..RrrrrrrrrrrR..', '..RrrrrRRrrrrR..', '..RrrrR..RrrrR..', '..RrrR....RrrR..', '..RrR......RrR..', '..RR........RR..'],
+    door: ['....SSSSSSSS....', '..SSssssssssSS..', '.SssNNNNNNNNssS.', '.SsNnnnNnnnNNsS.', 'SsNnnnnNnnnnNNsS', 'SsNnnnnNnnnnnNsS', 'SsNnnnnNnnnnnNsS', 'SsNNNNNNNNNNNNsS', 'SsNnnnnNnnnnnNsS', 'SsNnnnyNynnnnNsS', 'SsNnnnyNynnnnNsS', 'SsNnnnnNnnnnnNsS', 'SsNNNNNNNNNNNNsS', 'SsNnnnnNnnnnnNsS', 'SsNnnnnNnnnnnNsS', 'SSSSSSSSSSSSSSSS'],
+  };
+  const UC = { r: '#ff5a4d', R: '#a82424', y: '#ffd83d', Y: '#c98a0a', g: '#6fd94a', u: '#4aa8ff', s: '#c3cddc', S: '#6b7689', n: '#c98a4b', N: '#6d4122', w: '#ffffff', k: '#14121c' };
+  // круглая кнопка-жетон: золотой обод с бликом, цветное поле, значок в середине
+  const FIELD = { red: ['#e0524a', '#a52a35', '#6e1628'], gold: ['#4f63d8', '#3140a4', '#1d2670'], blue: ['#35a6d8', '#1f6fae', '#134474'], green: ['#4fb65a', '#2b8346', '#175433'], purple: ['#9a62f2', '#6a35c4', '#421c86'] };
+  function coin(name, field, img) {
+    const f = FIELD[field] || FIELD.purple, by = {}, N = 30, put = (c, x, y) => { (by[c] ||= Array.from({ length: N }, () => []))[y].push(x); };
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const dx = x - 14.5, dy = y - 14.5, d = Math.hypot(dx, dy), l = (-dx - dy) / 21; if (d > 15) continue;
+      put(d > 13.9 ? '#241203' : d > 11.4 ? (l > 0.55 ? '#fff0b0' : l > 0.05 ? '#ffc93a' : l > -0.5 ? '#d18a12' : '#8a5207') : d > 10.4 ? '#241203' : d > 9 && l > 0.45 ? mix(f[0], '#ffffff', 0.45) : dy < -3 ? f[0] : dy < 4 ? f[1] : f[2], x, y);
+    }
+    let s = ''; for (const [c, rows] of Object.entries(by)) { let p = ''; rows.forEach((xs, y) => { for (let i = 0; i < xs.length;) { let n = 1; while (xs[i + n] === xs[i] + n) n++; p += `M${xs[i]} ${y}h${n}v1h-${n}z`; i += n; } }); s += `<path fill="${c}" d="${p}"/>`; }
+    return svg(N, N, s + (img ? `<image href="${img}" x="8" y="8" width="14" height="14" style="image-rendering:pixelated"/>` : paths(UI[name], UC, 7, 7)));
+  }
+  // достижения: рисунки, которых нет среди эмблем кланов
+  const MORE = {
+    boot: ['................', '...aaaaaa.......', '...aeddba.......', '...aeddba.......', '...aaaaaa.......', '...aeddba.......', '...aeddba.......', '...aeddcaa......', '...aedddccaa....', '...aeddddcccaa..', '..aeddddddcccba.', '..aedddddddccba.', '..aaaaaaaaaaaaa.', '..akkkaa.akkkka.', '..aaaaa..aaaaaa.', '................'],
+    glove: ['................', '....aaaaaaa.....', '..aaedddddcaa...', '.aeddddddddcba..', '.aeddddddddcba..', '.aeddddddddccba.', '.aedddddddaacba.', '.addddddddaccba.', '.adddddddaccba..', '.accddddaccba...', '..accccccccba...', '...aaaaaaaaa....', '...awwwwwwba....', '...awwwwwwba....', '...aaaaaaaaa....', '................'],
+    brush: ['.............aa.', '............acba', '...........acba.', '..........acba..', '.........acba...', '........acba....', '.......acba.....', '......awwa......', '.....awwba......', '....aeeba.......', '...aeddba.......', '..aedddba.......', '..aeddba........', '.aeddba.........', '.aaaaa..........', '................'],
+    map: ['................', '.aaaa.....aaaaa.', '.aeedaaaaaeedca.', '.aeddccccdeddca.', '.aeddcbbcdeddca.', '.aekdccbcdewdca.', '.aedkccccdwwwca.', '.aeddkccbdewdca.', '.aeddckcbdeddca.', '.aeddcckkdeddca.', '.aeddcccckkkdca.', '.aeddcbbcdeddca.', '.aeddaaaaaeddca.', '.aaaa.....aaaaa.', '................', '................'],
+    joy: ['................', '................', '...aaaa..aaaa...', '..aeedaaaadcba..', '.aeddddddddccba.', '.aedkddddddwcba.', 'aedkkkdddwdcwcba', 'aeddkddddddwccba', 'aedddddkkdddccba', 'aeddddddddddccba', 'aedddaaaaaaccccba'.slice(0, 16), 'aeddba....accbba', 'accba......acbba', '.aaa........aaa.', '................', '................'],
+    bag: ['................', '......aaaa......', '.....aeddba.....', '......abba......', '.....aeddba.....', '....aedddcba....', '...aeddddccba...', '..aeddwwdcccba..', '..aedwddwcccba..', '.aeddwddwccccba.', '.aedddwwdccccba.', '.aeddddddccccba.', '.accddddcccccba.', '..accccccccbba..', '...aaaaaaaaaa...', '................'],
+    mask: ['................', '....aaaaaaaa....', '...abbbbbbbba...', '..abbbbbbbbbba..', '..abbkkkkkkbba..', '..abkkkkkkkkba..', '..abkeekkeekba..', '..abkeekkeekba..', '..abkkkkkkkkba..', '..abbkkkkkkbba..', '.abcbbkkkkbbcba.', '.abccbbbbbbccba.', 'abcccccbbcccccba', 'abcccccbbcccccba', 'aaaaaaaaaaaaaaaa', '................'],
+    heart: ['................', '................', '..aaaa....aaaa..', '.aeedda..addcba.', 'aeewdddaaddddcba', 'aewddddddddddcba', 'aedddddkddddccba', 'aeddddkddddcccba', '.aeddddkdddccba.', '..aeddkdddccba..', '...aedddcccba...', '....aedccccba...'.slice(0, 16), '.....adccba.....', '......acba......', '.......aa.......', '................'],
+  };
+  const ALL = { ...ART, ...MORE };
   const RAMP = [null, ['#23262e', '#5a6374', '#8b95a7', '#bcc5d4', '#f0f4fb'], ['#0b2342', '#1d63b8', '#3ea6ff', '#8fd0ff', '#e6f6ff'], ['#2c0a45', '#8427c4', '#c65bff', '#e5a6ff', '#fbeaff'], ['#3d2200', '#c47800', '#ffb800', '#ffdf6b', '#fff8d6']];
   const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
   const mix = (a, b, k) => { const x = rgb(a), y = rgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
@@ -29,7 +61,7 @@
   }
   const pal = r => ({ a: r[0], b: r[1], c: r[2], d: r[3], e: r[4], w: '#ffffff', k: '#14121c' });
   const svg = (w, h, inner) => `<svg viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">${inner}</svg>`;
-  const icon = (name, tier) => svg(16, 16, paths(ART[name] || ART.star, pal(RAMP[tier] || RAMP[1])));
+  const icon = (name, tier) => svg(16, 16, paths(ALL[name] || ART.star, pal(RAMP[tier] || RAMP[1])));
   // флаг клана: полотнище своего цвета на древке, знак вышит светлым
   const FLAG = ['.oooooooooooooooooooo.', 'oyyyyyyyyyyyyyyyyyyyyo', '.oooooooooooooooooooo.', ...Array(18).fill('.oLccccccccccccccccso.'), '.oLcccccccoocccccccso.', '.oLcccccoo..oocccccso.', '.oLcccoo......oocccso.', '.ooooo..........ooooo.'];
   function flag(name, color) {
@@ -135,5 +167,5 @@
     for (const j of [0, 1]) { for (let i = -1; i <= n; i++) x.drawImage(sheet(`s${j}.${(i + n) % n}`).c, i % 3 ? 0 : 32, 0, W, H, i * step + (j ? 0 : 6), j ? 12 : 2, W, H); if (!j) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(10,8,20,.55)'; x.fillRect(0, 0, c.width, 30); x.globalCompositeOperation = 'source-over'; } }
     return (stillUrl = c.toDataURL());
   }
-  window.PX = { still, ART, RAMP, icon, flag, guy, face, sheet, crowd, hash, mix, W, H, names: Object.keys(ART) };
+  window.PX = { coin, still, ART, RAMP, icon, flag, guy, face, sheet, crowd, hash, mix, W, H, names: Object.keys(ART) };
 })();

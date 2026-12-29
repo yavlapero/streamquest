@@ -3,6 +3,7 @@
 import { CLAN_SCHEMA, clanStore } from './clans.js';
 import { MOD_SCHEMA, modStore } from './mod.js';
 import { SITE_SCHEMA, siteStore } from './site.js';
+import { BAG_SCHEMA, bagStore } from './bag.js';
 import { PULT_SCHEMA, pultStore } from './pult.js';
 import { QUEST_SCHEMA, questStore, BADGE_COLS, BADGE_JOIN, withBadge } from './quest.js';
 const SCHEMA = `
@@ -161,6 +162,7 @@ export async function openStore(url) {
   await db.exec(MOD_SCHEMA);
   await db.exec(SITE_SCHEMA);
   await db.exec(PULT_SCHEMA);
+  await db.exec(BAG_SCHEMA);
   const one = async (s, p) => (await db.q(s, p)).rows[0];
 
   const quest = questStore(db, one, MIN_AGE_DAYS);
@@ -173,6 +175,7 @@ export async function openStore(url) {
     ...clans,
     ...mod,
     ...siteStore(db, one),
+    ...bagStore(db, one, quest, clans),
     ...pultStore(db, one, MIN_AGE_DAYS, quest.make, quest.give),
     kind: db.kind,
     raw: db.kind === 'memory' ? s => db.exec(s) : undefined, // только для тестов на временной базе
