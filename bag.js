@@ -30,6 +30,8 @@ export const ACH = [
   { key: 'gate', stat: 'gate', need: 1, tier: 4, icon: 'gate', title: 'Открывал ворота', hint: 'Помоги открыть ворота на карте. После открытия его уже не получить' },
   { key: 'stars60', stat: 'mapstars', need: 60, tier: 4, icon: 'star', title: 'Без единой царапины', hint: 'Собери все 60 звёзд первой земли' },
   { key: 'fish5', stat: 'fish', need: 5, tier: 2, icon: 'fish', title: 'Терпеливый', hint: 'Вытащи из озера пять разных находок' },
+  { key: 'deal1', stat: 'deals', need: 1, tier: 1, icon: 'swap', title: 'По рукам', hint: 'Поменяйся находкой с другим игроком' },
+  { key: 'pond', stat: 'pond', need: 7, tier: 3, icon: 'pike', title: 'Всё озеро', hint: 'Собери все семь находок озера. Чего не поймал, то выменяй' },
   { key: 'cave', stat: 'cave', need: 3, tier: 3, icon: 'moon', secret: true, title: 'Голос из темноты', hint: 'Ты приходил к пещере, пока она не ответила' },
   { key: 'found', stat: 'found', need: 1, tier: 3, icon: 'mask', secret: true, title: 'Знакомый незнакомца', hint: 'Ты заметил того, кого не должно было быть' },
   { key: 'stub', stat: 'stub', need: 1, tier: 2, icon: 'heart', secret: true, title: 'Не сдаюсь', hint: 'Десять турниров без единого финала, и ты всё ещё здесь' },
@@ -44,7 +46,7 @@ export function bagStore(db, one, quest, clans) {
     const x = await one(`select (select count(*)::int from trophy_own where user_id = $1) as trophies, (select count(*)::int from trophy_own o join trophies t on t.id = o.trophy_id where o.user_id = $1 and t.kind = 'found') as found,
         (select count(*)::int from clan_members where user_id = $1) as clan, (accent <> '' or motto <> '')::int as face,
         (select count(*)::int from trek where user_id = $1 and level % 4 = 0) as bosses, (select coalesce(sum(stars), 0)::int from trek where user_id = $1) as mapstars,
-        (select count(*)::int from gate_help h join gates g on g.n = h.gate and g.opened_at is not null where h.user_id = $1) as gate, (select count(*)::int from items where user_id = $1 and key not in ('key', 'stone')) as fish, coalesce((select cave::int from lake where user_id = $1), 0) as cave from users where id = $1`, [u]);
+        (select count(*)::int from gate_help h join gates g on g.n = h.gate and g.opened_at is not null where h.user_id = $1) as gate, (select count(*)::int from items where user_id = $1 and key not in ('key', 'stone') and coalesce(caught, n) > 0) as fish, (select count(*)::int from items where user_id = $1 and key not in ('key', 'stone', 'watcher')) as pond, (select count(*)::int from swaps where state = 'done' and (user_id = $1 or taker = $1)) as deals, coalesce((select cave::int from lake where user_id = $1), 0) as cave from users where id = $1`, [u]);
     return { ...s, ...x, stub: s.tours >= 10 && !s.champ ? 1 : 0 };
   };
   return {
@@ -55,7 +57,7 @@ export function bagStore(db, one, quest, clans) {
       const achs = ACH.map(a => { const h = had.get(a.key), base = { key: a.key, tier: a.tier, got: !!h };
         return h ? { ...base, icon: a.icon, title: a.title, hint: a.hint, secret: !!a.secret, at: h.got_at, n: rank.get(a.key), fresh: fresh.has(a.key) } : a.secret ? { key: 'secret' + ACH.indexOf(a), tier: a.tier, got: false, secret: true } : { ...base, icon: a.icon, title: a.title, hint: a.hint, have: Math.min(a.need, s[a.stat]), need: a.need }; });
       const own = new Map((await db.q('select key, n, at from items where user_id = $1', [user])).rows.map(r => [r.key, r]));
-      const items = ITEMS.map(({ w, ...i }, k) => { const h = own.get(i.key); return h ? { ...i, got: true, n: h.n, at: h.at } : i.secret ? { key: 'hid' + k, tier: i.tier, got: false, secret: true } : { ...i, got: false }; });
+      const items = ITEMS.map(({ w, ...i }, k) => { const h = own.get(i.key); return h ? { ...i, secret: false, got: h.n > 0, n: h.n, at: h.at } : i.secret ? { key: 'hid' + k, tier: i.tier, got: false, secret: true } : { ...i, got: false }; });
       return { achs, items, trophies: await quest.trophies(user), worn: await quest.worn(user), look: await clans.lookOf(user, true), clan: await clans.clanOf(user, true) };
     },
   };

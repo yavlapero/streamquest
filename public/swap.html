@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<script src="/i18n.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#120e20">
+<title>Обменный пункт · StreamQuest</title>
+<meta name="description" content="Меняй находки с другими игроками: предмет на предмет, без баллов и денег.">
+<script src="/world.js"></script>
+<link rel="stylesheet" href="/sq.css">
+<link rel="icon" href="/favicon.svg">
+<style>
+.wrap{max-width:1100px;margin:auto;padding:16px 14px 48px;display:flex;flex-direction:column;gap:18px}
+.nav{display:flex;align-items:center;gap:18px}.nav .brand{color:#fff;text-decoration:none;margin-right:auto}
+h1{font-size:clamp(40px,8vw,64px);line-height:.95}.top p{color:#d5d0e6;margin-top:6px;font-size:16px}
+.stall{position:relative;background:#2a1636;box-shadow:inset 0 -6px 0 #1a0c24;padding:0 18px 22px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:6px 22px;align-items:end}
+.awn{grid-column:1/-1;height:34px;margin:0 -18px 8px;background:repeating-linear-gradient(90deg,#c8452e 0 28px,#f6e3c0 28px 56px);clip-path:polygon(0 0,100% 0,100% 62%,98% 100%,96% 62%,94% 100%,92% 62%,90% 100%,88% 62%,86% 100%,84% 62%,82% 100%,80% 62%,78% 100%,76% 62%,74% 100%,72% 62%,70% 100%,68% 62%,66% 100%,64% 62%,62% 100%,60% 62%,58% 100%,56% 62%,54% 100%,52% 62%,50% 100%,48% 62%,46% 100%,44% 62%,42% 100%,40% 62%,38% 100%,36% 62%,34% 100%,32% 62%,30% 100%,28% 62%,26% 100%,24% 62%,22% 100%,20% 62%,18% 100%,16% 62%,14% 100%,12% 62%,10% 100%,8% 62%,6% 100%,4% 62%,2% 100%,0 62%)}
+.dl{grid-column:2}.who{grid-row:2/4;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.who canvas{width:150px;height:150px;image-rendering:pixelated;display:block}.who .bar{width:100%;height:20px;background:#8a5a34;box-shadow:inset 0 4px 0 #b57a48,inset 0 -5px 0 #5b3421}
+.say h2{font-size:32px;line-height:1}.say p{color:#e6d9ee;line-height:1.45;margin:4px 0 12px}
+.dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.dc{background:#160a1e;padding:12px;display:grid;gap:12px;justify-items:center}.dc .btn,.of .btn,.of .no{width:100%}
+.tr{display:flex;align-items:center;justify-content:center;gap:10px}.th{position:relative;width:62px;height:62px;flex:none;display:grid;place-items:center;border:0;padding:0;--t:#5a6374;background:linear-gradient(color-mix(in srgb,var(--t) 38%,#17112b) 0 34%,color-mix(in srgb,var(--t) 62%,#17112b) 0 68%,var(--t) 0);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--t) 70%,#fff)}
+.th.t2{--t:#1d63b8}.th.t3{--t:#8427c4}.th.t4{--t:#c47800}.th .medal{width:62%;height:62%}.th .medal svg{width:100%;height:100%}.th .q{font-family:var(--disp);font-weight:700;font-size:40px;color:#fff}
+.th b{position:absolute;right:4px;bottom:2px;font-family:var(--disp);font-size:23px;line-height:1;color:#fff;text-shadow:2px 2px 0 #0c0818,-1px -1px 0 #0c0818}.th.zero{filter:grayscale(1) brightness(.5)}
+.ar{width:34px;height:34px;flex:none}.ar svg{width:100%;height:100%;display:block}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;align-items:start}
+.pan{background:#1d1733;padding:16px;display:grid;gap:14px}.pan h2{font-size:30px;line-height:1}.pan>p{color:#d5d0e6;line-height:1.45}
+.pick{display:grid;gap:8px}.pick>span{font-weight:800;font-size:16px}.pks{display:flex;flex-wrap:wrap;gap:7px}.pks .th{width:58px;height:58px;cursor:pointer}.pks .th[aria-pressed=true]{outline:4px solid #fff;z-index:1}.pks .th:disabled{cursor:default}
+.nm2{display:flex;align-items:center;gap:10px;min-height:46px}.nm2 em{font-style:normal;flex:1;font-weight:700;line-height:1.2}.nm2 .btn{min-width:46px;padding:0;min-height:44px;font-size:22px}.nm2 b{font-family:var(--disp);font-size:30px;min-width:26px;text-align:center}
+.hint{font-size:15px;color:#ffdf6b!important}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.tabs button{border:0;min-height:46px;padding:0 18px;background:#1d1733;color:#a79dcb;font-weight:800;font-size:15px;box-shadow:inset 0 4px 0 #2f2650;white-space:nowrap}.tabs button[aria-pressed=true]{background:#2f2650;color:#fff;box-shadow:inset 0 4px 0 var(--y)}
+.sheet{background:#2f2650;padding:12px;min-height:180px}.ofs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.of{background:#17112b;padding:12px;display:grid;gap:10px;align-content:space-between}.of.hot{outline:4px solid var(--y)}.of .by{display:flex;align-items:center;gap:8px;font-weight:700;min-width:0}.of .by a{color:#fff;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.of .by small{margin-inline-start:auto;color:#a79dcb;white-space:nowrap;font-weight:500;font-size:13px}
+.of .tr{justify-content:space-between}.of .sd{display:grid;justify-items:center;gap:5px;font-size:13px;color:#c9c2e2;text-align:center;flex:1 1 0;min-width:0}.of .sd>b{color:#fff;font-size:14px;line-height:1.2}.of .tr{align-items:flex-start}.of .tr>.ar{margin-top:14px}.of .no{text-align:center;color:#b9afd8;font-size:14px;min-height:46px;display:grid;place-items:center;line-height:1.25}
+.run2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.run2 .btn{padding:0 6px}.emp{padding:26px 14px;text-align:center;display:grid;gap:8px;justify-items:center;color:#d5d0e6}.emp h2{font-size:28px;line-height:1;color:#fff}
+.feed{list-style:none;margin:0;padding:0;display:grid;gap:8px}.feed li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;line-height:1.3;background:#17112b;padding:8px 10px}.feed .th{width:40px;height:40px}.feed .th b{font-size:17px;right:3px}.feed .ar{width:22px;height:22px}.feed span{font-weight:700}
+.ask{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(7,4,15,.76)}.ask>div{width:min(420px,100%);background:#1d1733;box-shadow:inset 0 0 0 4px #40356a;padding:24px 20px 20px;display:grid;gap:12px;justify-items:center;text-align:center}.ask h2{font-size:32px;line-height:1}.ask .btn{width:100%}.ask .th{width:92px;height:92px}
+@media(max-width:900px){.who{grid-row:auto}.cols{grid-template-columns:minmax(0,1fr)}.cols .side{order:-1}.stall{grid-template-columns:110px minmax(0,1fr);padding:0 12px 14px}.awn{margin:0 -12px 6px}.who canvas{width:104px;height:104px}.dl{grid-column:1/-1;margin-top:10px}.say{align-self:end}.say p{margin-bottom:0}}
+@media(max-width:560px){.dl{grid-template-columns:minmax(0,1fr)}.dc{grid-template-columns:auto minmax(0,1fr);align-items:center;padding:10px}.dc .th{width:54px;height:54px}.dc .tr{gap:6px}.dc .ar{width:24px;height:24px}.ofs{grid-template-columns:minmax(0,1fr)}.tabs button{flex:1;padding:0 8px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav" aria-label="Разделы"><a class="brand" href="/">StreamQuest</a><a href="/top">Рейтинг</a></nav>
+  <div class="top"><h1>Обменный пункт</h1><p>Предмет на предмет. Без баллов и без денег.</p></div>
+  <main id="main"><p class="muted">Открываю лавку…</p></main>
+</div>
+<script src="/px.js"></script><script src="/sq.js"></script><script src="/g-fight.js"></script>
+<script>
+{
+const { $, el, twitchLink, TIER, medal, toast } = SQ, main = $('main');
+let D = null, tab = 'all', give = null, want = null, gn = 1, wn = 1, busy = false, timer = 0; const mark = Number(new URLSearchParams(location.search).get('o')) || 0;
+const btn = (t, c, f) => { const b = el('button', c, t); b.type = 'button'; b.onclick = f; return b; };
+const good = k => D.goods.find(g => g.key === k) || { key: 'secret', tier: 4, title: 'Неизвестная находка' }, have = k => D.me?.items[k] || 0;
+// сколько стоит вещь на глаз, только чтобы предупредить о неравном обмене
+const worth = (k, n) => [0, 1, 4, 12, 40][good(k).tier] * n;
+const J = async (u, body) => { const r = await fetch(u, { credentials: 'same-origin', cache: 'no-store', ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) }), j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Ошибка сервера'); return j; };
+const arrow = () => { const s = el('span', 'ar'); s.innerHTML = PX.icon('swap', 4); s.setAttribute('aria-hidden', 'true'); return s; };
+function thing(k, n, tag = 'span') { const g = good(k), t = el(tag, `th t${g.tier}`); t.append(g.icon ? medal(g.icon, g.tier) : el('span', 'q', '?')); if (n > 1) t.append(el('b', '', String(n))); t.setAttribute('role', tag === 'span' ? 'img' : 'button'); t.setAttribute('aria-label', I18N.t(g.title) + (n > 1 ? ' × ' + n : '')); t.title = I18N.t(g.title); return t; }
+const pair = (a, an, b, bn) => { const t = el('div', 'tr'); t.append(thing(a, an), arrow(), thing(b, bn)); return t; };
+const day = t => new Date(t).toLocaleDateString(I18N.loc, { day: 'numeric', month: 'short' });
+const MASK = { s: '#8a6b4a', b: '#3d2b5e', p: '#241736', a: '#ffcf3a', h: 'hood' };
+
+async function load(first) {
+  try { D = await J('/api/swap'); } catch { if (first) main.replaceChildren(el('p', 'muted', 'Не получилось открыть лавку. Обнови страницу.')); return; }
+  if (D.me) { try { localStorage.setItem('sq-me', D.me.name); } catch {} const f = D.me.fresh[0]; if (f) ask(f.late ? [thing(f.give, f.giveN), el('h2', '', 'Срок вышел'), el('p', '', 'Неделю никто не взял. Вещь вернулась в твой инвентарь.')] : [thing(f.want, f.wantN), el('h2', '', 'По рукам!'), (() => { const p = el('p'), n = el('b', '', f.name); n.translate = false; p.append(n, el('span', '', ' взял твой обмен. Вещь уже в инвентаре.')); return p; })(), ...(D.me.fresh.length > 1 ? [el('p', '', `Ещё новостей: ${D.me.fresh.length - 1}`)] : [])], [btn('Отлично', 'btn main', shut)]); }
+  if (give && !have(give)) give = null; draw();
+}
+let back = null;
+function ask(kids, acts) { shut(); back = document.activeElement; const p = el('div', 'ask'), b = el('div'); b.append(...kids, ...acts); p.append(b); b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); p.onclick = e => { if (e.target === p) shut(); }; document.body.append(p); acts[0].focus(); }
+function shut() { const p = document.querySelector('.ask'); if (!p) return; p.remove(); back?.focus?.({ preventScroll: true }); }
+addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
+async function act(url, body, done) { if (busy) return; busy = true; try { const r = await J(url, body); shut(); done(r); await load(); } catch (e) { shut(); toast(e.message === 'Failed to fetch' ? 'Нет связи' : e.message); await load(); } busy = false; }
+const got = (r, t) => { const g = good(r.got); ask([thing(r.got, r.n), el('h2', '', g.title), el('p', '', t)], [btn('Забрать', 'btn main', shut)]); navigator.vibrate?.(40); };
+
+function stall() {
+  const s = el('section', 'stall'), who = el('div', 'who'), say = el('div', 'say'), dl = el('div', 'dl'), h = Math.ceil(D.next / 3600000);
+  const m = SQ.mug(MASK), x = m.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#0d0714'; x.fillRect(13, 13, 7, 7); x.fillStyle = '#ffd83d'; x.fillRect(15, 15, 1, 2); x.fillRect(18, 15, 1, 2); who.append(m, el('div', 'bar')); say.append(el('h2', '', 'Меняла'), el('p', '', D.me?.dealt.length === 3 ? 'На сегодня всё. Завтра принесу другое.' : 'Лица он не показывает, зато меняет честно. Каждый день приносит новое.'), el('p', 'hint', `Уйдёт через ${h} ч`));
+  D.dealer.forEach((d, i) => { const c = el('div', 'dc'), was = D.me?.dealt.includes(i), miss = d.giveN - have(d.give), b = btn(was ? 'Уже поменялись' : !D.me ? 'Поменяться' : miss > 0 ? `Не хватает: ${miss}` : 'Поменяться', 'btn' + (!was && D.me && miss <= 0 ? ' main' : ''), () => { if (!D.me) return main.querySelector('.log')?.scrollIntoView({ block: 'center' }); act('/api/swap/dealer', { slot: i }, r => got(r, 'Меняла кивнул и убрал твоё под прилавок.')); }); b.disabled = !!was || (D.me && miss > 0); c.append(pair(d.give, d.giveN, d.get, d.getN), b); dl.append(c); });
+  s.append(el('div', 'awn'), who, say, dl); return s;
+}
+function step(label, k, n, max, set) { const r = el('div', 'nm2'), a = btn('−', 'btn', () => set(n - 1)), b = btn('+', 'btn', () => set(n + 1)); a.disabled = !k || n <= 1; b.disabled = !k || n >= max; a.setAttribute('aria-label', 'Меньше'); b.setAttribute('aria-label', 'Больше'); r.append(el('em', '', k ? good(k).title : label), a, el('b', '', String(n)), b); return r; }
+function form() {
+  const p = el('section', 'pan'); p.append(el('h2', '', 'Предложить своё'));
+  if (!D.me) { p.classList.add('log'); p.append(el('p', '', 'Войди через Twitch: находки с карты лягут в инвентарь, и ими можно будет меняться.'), ...(D.acc ? [twitchLink('/swap')] : [])); return p; }
+  if (D.me.why) { const a = el('a', 'btn main', 'На карту'); a.href = '/map'; p.append(el('p', '', D.me.why === 'boss' ? 'Меняться с людьми можно после победы над Боцманом, это четвёртый на карте. С менялой можно уже сейчас.' : 'Аккаунту Twitch нужно быть старше недели. С менялой можно уже сейчас.'), ...(D.me.why === 'boss' ? [a] : [])); return p; }
+  if (!D.goods.some(g => have(g.key))) { const a = el('a', 'btn main', 'На озеро'); a.href = '/map'; p.append(el('p', '', 'Пока меняться нечем. Находки ловятся в озере на карте, раз в час.'), a); return p; }
+  const pick = (t, list, cur, set, off) => { const w = el('div', 'pick'), r = el('div', 'pks'); w.append(el('span', '', t)); for (const g of list) { const b = thing(g.key, t === 'Отдаю' ? have(g.key) : 1, 'button'); b.type = 'button'; b.disabled = off(g); if (b.disabled) b.classList.add('zero'); b.setAttribute('aria-pressed', String(cur === g.key)); b.dataset.p = t + g.key; b.onclick = () => { set(g.key); draw(); main.querySelector(`[data-p="${t + g.key}"]`)?.focus({ preventScroll: true }); }; r.append(b); } w.append(r); return w; };
+  p.append(pick('Отдаю', D.goods, give, k => { give = k; gn = 1; if (want === k) want = null; }, g => !have(g.key)), step('Выбери, что отдать', give, gn, Math.min(D.rules.max, have(give)), n => { gn = n; draw(); }));
+  p.append(pick('Хочу получить', D.goods, want, k => { want = k; wn = 1; if (give === k) give = null; }, () => false), step('Выбери, что получить', want, wn, D.rules.max, n => { wn = n; draw(); }));
+  if (give && want) { const k = worth(give, gn) / worth(want, wn); p.append(el('p', 'hint', k > 2.4 ? 'Щедро. Ты отдаёшь заметно больше, чем получаешь.' : k < 0.42 ? 'Просишь много. Такое могут долго не брать.' : 'Похоже на честный обмен.')); }
+  const go = btn('Выставить', 'btn main', () => act('/api/swap/post', { give, giveN: gn, want, wantN: wn }, () => { tab = 'mine'; give = want = null; gn = wn = 1; toast('Лежит на прилавке. Скажем, когда возьмут'); })); go.disabled = !give || !want; p.append(go, el('p', '', 'Вещь сразу уходит под прилавок и вернётся, если снимешь её или за неделю никто не возьмёт.')); return p;
+}
+function offers() {
+  const box = el('div'), can = o => D.me && !D.me.why && !o.mine && have(o.want) >= o.wantN, lists = { all: D.open.filter(o => !o.mine), can: D.open.filter(can), mine: D.open.filter(o => o.mine) }, tabs = el('div', 'tabs'), sheet = el('div', 'sheet');
+  for (const [k, t] of [['all', 'Все'], ['can', 'Могу взять'], ['mine', 'Мои']]) { if (k !== 'all' && !D.me) continue; const b = btn(`${I18N.t(t)} ${lists[k].length}`, '', () => { tab = k; draw(); }); b.setAttribute('aria-pressed', String(tab === k)); tabs.append(b); }
+  const list = lists[tab].sort((a, b) => (b.id === mark) - (a.id === mark) || can(b) - can(a) || b.id - a.id);
+  if (!list.length) { const e = el('div', 'emp'); e.append(medal('swap', 1), el('h2', '', tab === 'mine' ? 'Твоих предложений нет' : tab === 'can' ? 'Пока брать нечего' : 'Прилавок пуст'), el('p', '', tab === 'mine' ? 'Выставь лишнее, и кто-нибудь заберёт.' : tab === 'can' ? 'Здесь появится то, на что тебе хватает находок.' : 'Выстави первое предложение. Меняла торгует в любом случае.')); sheet.append(e); }
+  else { const g = el('div', 'ofs'); for (const o of list) {
+    const c = el('article', 'of' + (o.id === mark ? ' hot' : '')), by = el('div', 'by'), a = el('a', '', o.name); a.href = '/u/' + o.login; a.translate = false; by.append(PX.guy(o.name, { size: 2 }), a, el('small', '', day(o.at)));
+    // чужими глазами: что ты получишь слева, что отдашь справа
+    const l = el('div', 'sd'), r = el('div', 'sd'), t = el('div', 'tr'); l.append(thing(o.give, o.giveN), el('span', '', o.mine ? 'отдаёшь' : 'получишь'), el('b', '', good(o.give).title)); r.append(thing(o.want, o.wantN), el('span', '', o.mine ? 'хочешь' : 'отдашь'), el('b', '', good(o.want).title)); t.append(l, arrow(), r); c.append(by, t);
+    if (o.mine) { const w = el('div', 'run2'); w.append(btn('Скинуть другу', 'btn', async () => { const u = `${location.origin}/swap?o=${o.id}`; try { await navigator.clipboard.writeText(u); toast('Ссылка скопирована'); } catch { ask([el('h2', '', 'Ссылка на обмен'), Object.assign(el('p', '', u), { translate: false })], [btn('Закрыть', 'btn', shut)]); } }), btn('Снять', 'btn', () => act('/api/swap/cancel', { id: o.id }, () => toast('Вещь вернулась в инвентарь')))); c.append(w); }
+    else if (can(o)) c.append(btn('Поменяться', 'btn main', () => { const bad = worth(o.want, o.wantN) / worth(o.give, o.giveN) > 2.4; ask([pair(o.want, o.wantN, o.give, o.giveN), el('h2', '', 'Меняемся?'), el('p', '', bad ? 'Ты отдаёшь заметно больше, чем получаешь. Отменить обмен потом нельзя.' : 'Отменить обмен потом нельзя.')], [btn('По рукам', 'btn main', () => act('/api/swap/take', { id: o.id }, r => got(r, 'Обмен состоялся. Вещь в инвентаре.'))), btn('Не сейчас', 'btn', shut)]); }));
+    else c.append(el('p', 'no', !D.me ? 'Войди, чтобы поменяться' : D.me.why ? (D.me.why === 'boss' ? 'Сначала победи Боцмана' : 'Нужен аккаунт старше недели') : `Не хватает: ${o.wantN - have(o.want)}`));
+    g.append(c); } sheet.append(g); }
+  box.append(tabs, sheet); return box;
+}
+function feed() {
+  if (!D.done.length) return ''; const p = el('section', 'pan'), u = el('ul', 'feed'); p.append(el('h2', '', 'Недавно поменялись'));
+  for (const d of D.done.slice(0, 5)) { const li = el('li'), a = el('span', '', d.name), b = el('span', '', d.tName); a.translate = b.translate = false; li.append(a, thing(d.give, d.giveN), arrow(), thing(d.want, d.wantN), b); u.append(li); } p.append(u); return p;
+}
+function draw() {
+  const y = scrollY, cols = el('div', 'cols'), l = el('div'), r = el('div', 'side'); l.style.cssText = r.style.cssText = 'display:grid;gap:18px;min-width:0'; l.append(offers(), feed()); r.append(form());
+  if (D.me && !D.me.why && D.me.left < 4) r.append(el('p', 'muted', `Обменов на сегодня осталось: ${D.me.left}`));
+  cols.append(l, r); const w = el('div'); w.style.cssText = 'display:grid;gap:18px;min-width:0'; w.append(stall(), cols, el('p', 'muted', 'Меняются только находки из озера. Ключи, камешек, трофеи и достижения можно лишь заслужить.')); main.replaceChildren(w); scrollTo(0, y);
+}
+load(true); setInterval(() => { if (!document.hidden && !busy && !document.querySelector('.ask') && !main.contains(document.activeElement)) load(); }, 20000);
+}
+</script>
+</body>
+</html>

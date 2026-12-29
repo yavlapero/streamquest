@@ -34,6 +34,12 @@ Entre todos. Cada victoria de quien ha entrado suma, hasta cinco al día por per
 El servidor repasa cada combate a partir de tus pulsaciones. Si se cortó la conexión antes de enviarlo, puede que no llegara. Las cuentas de Twitch de menos de una semana pueden jugar en el mapa, pero aún no suman.
 ### ¿Qué probabilidades hay en el lago?
 Captura común 66%, rara 26%, épica 5%, legendaria 3%. Pescar es gratis, una vez por hora, y no se pueden comprar intentos.
+### ¿Cómo funciona el puesto de cambio?
+Los hallazgos del lago se cambian por otros hallazgos: eliges qué das y qué quieres. El objeto pasa al mostrador al instante y vuelve si lo retiras o si nadie lo acepta en una semana. Allí no se usan puntos ni dinero. Tampoco se permite comprar o vender hallazgos por dinero en ningún otro sitio.
+### ¿Por qué no puedo cambiar?
+El cambio con gente se abre al vencer al Contramaestre, si tu cuenta de Twitch tiene más de una semana. Puedes aceptar hasta 10 ofertas al día y hacer hasta 3 cambios con el mismo jugador. Así es más difícil reunirlo todo con segundas cuentas. Un cambio hecho no se deshace.
+### ¿Quién es el mercader?
+Atiende por su cuenta, sin otros jugadores. Cada día trae tres ofertas y cada una se puede aceptar una vez. Son iguales para todos.
 
 ## Puntos, trofeos y temporadas
 ### ¿Qué da puntos?

@@ -11,7 +11,7 @@ const J = async (u, body) => { const r = await fetch(u, { credentials: 'same-ori
 const btn = (t, cls, f) => { const b = el('button', cls, t); b.type = 'button'; b.onclick = f; return b; };
 
 // ---------- карта ----------
-const map = $('map'), scrl = $('scrl'), world = $('world'), nodes = [], SPOT = [['lake', 'Озеро', 88, 44], ['fire', 'Костёр', 60, 44], ['cave', 'Пещера', 40, 44], ['gate', 'Ворота', 40, 60], ['sign', 'Берег', 26, 22]], spots = {};
+const map = $('map'), scrl = $('scrl'), world = $('world'), nodes = [], SPOT = [['lake', 'Озеро', 88, 44], ['fire', 'Костёр', 60, 44], ['cave', 'Пещера', 40, 44], ['gate', 'Ворота', 40, 60], ['swap', 'Меняла', 40, 40], ['sign', 'Берег', 26, 22]], spots = {};
 const at = (e, p) => { e.classList.add('at'); e.style.setProperty('--x', p.x); e.style.setProperty('--y', p.y); return e; };
 function size() { const k = Math.max(innerHeight < 700 ? 1.5 : 2, Math.min(4, Math.max(Math.floor((innerHeight - (innerWidth < 760 ? 330 : 400)) / 230 * 2) / 2, Math.ceil(innerWidth / 820 * 4) / 4))); map.style.setProperty('--k', k); }
 const guy = at(el('div', 'mg'), { x: 0, y: 170 }); world.append(guy);
@@ -32,7 +32,7 @@ function draw() {
   });
   const p = SQMAP.NODES[Math.min(19, nx - 1)]; at(guy, fin ? { x: SQMAP.GATE.x - 4, y: SQMAP.GATE.y + 8 } : p); guy.replaceChildren(PX.guy(who(), { size: innerWidth < 760 ? 2 : 3 }), el('b', '', D?.me ? D.me.name : 'Ты')); guy.querySelector('b').translate = false; if (!D?.me) guy.querySelector('b').textContent = I18N.t('Ты');
   $('zone').textContent = `${ZN[Math.floor((cur - 1) / 4)]}, соперник ${cur} из 20`;
-  const lk = D?.me?.lake, ready = lk && lk.at <= Date.now(); spots.lake.classList.toggle('hot', !!ready); spots.lake.firstChild.textContent = ready ? 'Клюёт!' : 'Озеро'; spots.gate.classList.toggle('hot', !!D?.gate.opened); spots.gate.firstChild.textContent = D?.gate.opened ? 'Ворота открыты' : 'Ворота';
+  const lk = D?.me?.lake, ready = lk && lk.at <= Date.now(); spots.lake.classList.toggle('hot', !!ready); spots.lake.firstChild.textContent = ready ? 'Клюёт!' : 'Озеро'; spots.swap.classList.toggle('hot', !!D?.me?.swaps); spots.swap.firstChild.textContent = D?.me?.swaps ? 'По рукам!' : 'Меняла'; spots.gate.classList.toggle('hot', !!D?.gate.opened); spots.gate.firstChild.textContent = D?.gate.opened ? 'Ворота открыты' : 'Ворота';
 }
 function show(n, jump) { const x = SQMAP.NODES[n - 1].x * parseFloat(getComputedStyle(map).getPropertyValue('--k')); scrl.scrollTo({ left: x - scrl.clientWidth / 2, behavior: jump || calm ? 'auto' : 'smooth' }); }
 // мышью карту можно таскать
@@ -135,6 +135,7 @@ function pop(...kids) { document.querySelector('.dlg')?.remove(); const p = el('
 const FISH = { plotva: ['Плотва', 1, 'fish', 'Мелочь, а приятно.'], okun: ['Окунь', 1, 'perch', 'Колючий и всем недоволен.'], boot: ['Старый ботинок', 1, 'boot', 'Левый. Правый кто-то уже выловил.'], pike: ['Щука', 2, 'pike', 'Смотрит так, будто желание загадывать ей.'], lamp: ['Рыба-фонарь', 2, 'lamp', 'Светится, когда рядом эфир.'], cast: ['Рыба-стример', 3, 'caster', 'Говорит без остановки, но под водой не слышно.'], gold: ['Золотая рыбка', 4, 'fish', 'Желаний не исполняет. Зато такая почти ни у кого не живёт.'], watcher: ['Та, что смотрит', 4, 'watcher', 'Она не клюнула. Она сама решила выйти.'] };
 const login = () => (D.acc ? [twitchLink('/map')] : []);
 const open = {
+  swap() { location.href = '/swap'; },
   lake() {
     if (!D.me) return pop(medal('fish', 2), el('h2', '', 'Озеро'), el('p', '', 'Закинь удочку и занимайся своими делами. Через час вернёшься и посмотришь, кто клюнул. Для этого нужен профиль, иначе улов некуда складывать.'), ...login());
     const l = D.me.lake, act = async b => { b.disabled = true; try { const r = await J('/api/trek/fish', {}); D.me.lake = null; take(r); draw(); if (r.got) { const [t, tier, ic, h] = FISH[r.got]; pop(medal(ic, tier), el('span', 'ti', SQ.TIER[tier]), el('h2', '', t), el('p', '', h), el('p', '', r.n > 1 ? `Уже ${r.n}-й раз` : 'Такого у тебя ещё не было'), btn('Закинуть снова', 'go', e => act(e.currentTarget))); } else pop(medal('fish', 1), el('h2', '', 'Удочка закинута'), el('p', '', 'Клюнет через час. Можно закрыть страницу, рыба подождёт.')); } catch (e) { toast(e.message); b.disabled = false; } };

@@ -29,6 +29,8 @@ Si ves algo ilegal, avísanos con el [formulario de contacto](/contact), tema «
 ## 5. Puntos, tickets y trofeos
 Son parte del juego, no dinero ni bienes. No se compran, ni se venden, ni se retiran, ni se ceden, y no tienen valor económico. Podemos cambiar cómo se ganan, pero no quitamos lo ganado limpiamente. Sí podemos corregir errores y puntos inflados.
 
+Los hallazgos del mapa se pueden cambiar con otros jugadores en el [puesto de cambio](/swap), solo objeto por objeto. Está prohibido venderlos o comprarlos con dinero. Un cambio hecho no se deshace. No se permiten segundas cuentas para cambiar, y podemos cerrarles el puesto.
+
 ## 6. Premios y recompensas de streamers {#prizes}
 El premio de un gran torneo y los artículos de la tienda los promete y los entrega el streamer, que es el organizador. StreamQuest y Twitch no dan ni guardan premios ni participan en el concurso. Podemos ayudar a aclarar las cosas, pero no podemos obligar a un streamer a entregar un premio.
 Si eres streamer y prometes un premio:

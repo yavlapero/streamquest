@@ -15,6 +15,7 @@ import { clanApi } from './clans.js';
 import { openStore } from './store.js';
 import { makePult } from './pult.js';
 import { makeMap } from './map.js';
+import { swapApi } from './swap.js';
 import { makeAuth } from './auth.js';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -287,6 +288,7 @@ auth.extra(async s => ({ notices: await store.notices(s.id), ...(isAdmin(s) ? { 
 const pult = makePult({ store, on: needStore, auth, isAdmin, admins: [...ADMINS], rooms, wss: () => wss, json: jsonOut, readBody });
 const map = makeMap({ store, on: needStore, auth, isAdmin, wss: () => wss, json: jsonOut, readBody, ipOf, goal: () => pult.gate(), say: pult.say });
 pult.onLaunch(() => map.recheck());
+const swap = swapApi({ store, on: needStore, auth, json: jsonOut, readBody, ipOf });
 // страницы пульта лежат отдельно от public: чужой человек получает обычную страницу «не найдено»
 const PULT = Object.fromEntries(['pult.html', 'pult-ui.js', 'pult.webmanifest'].map(f => ['/' + f.replace('.html', ''), [fs.readFileSync(path.join(DIR, 'admin', f)), f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/manifest+json']]));
 const clanRoutes = clanApi({ store, auth, admin: isAdmin, ipOf, gone: id => { auth.ban(id); for (const ws of wss.clients) if (ws._conn?.user?.id === id) ws.close(); for (const r of rooms.values()) { if (r.owner === id) rooms.delete(r.code); for (const p of r.players.values()) if (p.uid === id) { p.uid = null; p.avatar = null; } } }, json: jsonOut, readBody, clean, refresh: ids => { for (const r of rooms.values()) for (const p of r.players.values()) if (ids.includes(p.uid)) r.loadBadge(p.uid); } });
@@ -344,7 +346,7 @@ function sendFile(req, res, f, type) {
   const gz = x.gz && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
   send(res, 200, gz ? x.gz : x.body, type, { 'Cache-Control': f.endsWith('.woff2') ? 'public, max-age=31536000, immutable' : 'no-cache', ETag: x.tag, Vary: 'Accept-Encoding', ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
 }
-const ROUTES = [[/^\/$/, 'index.html'], [/^\/me$/, 'me.html'], [/^\/bag$/, 'bag.html'], [/^\/map$/, 'map.html'],  [/^\/top$/, 'top.html'], [/^\/studio$/, 'studio.html'], [/^\/mod$/, 'mod.html'], [/^\/help$/, 'help.html'], [/^\/rules$/, 'rules.html'], [/^\/privacy$/, 'privacy.html'], [/^\/contact$/, 'contact.html'], [/^\/clans$/, 'clan.html'], [/^\/clan\/[A-Za-z0-9]{2,4}$/, 'clan.html'], [/^\/u\/[a-z0-9_]{1,25}$/, 'u.html'],
+const ROUTES = [[/^\/$/, 'index.html'], [/^\/me$/, 'me.html'], [/^\/bag$/, 'bag.html'], [/^\/map$/, 'map.html'], [/^\/swap$/, 'swap.html'], [/^\/top$/, 'top.html'], [/^\/studio$/, 'studio.html'], [/^\/mod$/, 'mod.html'], [/^\/help$/, 'help.html'], [/^\/rules$/, 'rules.html'], [/^\/privacy$/, 'privacy.html'], [/^\/contact$/, 'contact.html'], [/^\/clans$/, 'clan.html'], [/^\/clan\/[A-Za-z0-9]{2,4}$/, 'clan.html'], [/^\/u\/[a-z0-9_]{1,25}$/, 'u.html'],
   [/^\/h\/[A-Z0-9]{5}$/, 'host.html'], [/^\/p\/[A-Z0-9]{5}$/, 'play.html'], [/^\/o\/[A-Z0-9]{5}$/, 'overlay.html'],
   [/^\/c\/[a-z0-9_]{1,25}$/, 'play.html'], [/^\/c\/[a-z0-9_]{1,25}\/obs$/, 'overlay.html']];
 
@@ -367,6 +369,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/look' || p === '/api/mod' || p === '/api/report' || p === '/api/contact' || p === '/api/export' || p === '/api/forget' || p === '/api/clans' || p.startsWith('/api/clan/')) return needStore ? clanRoutes(req, res, url).catch(e => { console.error('кланы:', e.message); json(res, 500, { error: 'Ошибка сервера' }); }) : json(res, 404, { error: 'профили выключены' });
   if (p === '/api/found' || p === '/api/pult' || p === '/api/pult/live') return needStore ? pult.api(req, res, url).catch(e => { console.error('пульт:', e.message); json(res, 500, { error: 'Ошибка сервера' }); }) : json(res, 404, { error: 'нет' });
   if (p === '/api/bag') { const s = needStore && auth.session(req); if (!s) return json(res, 401, { error: 'Войди через Twitch' }); return store.bag(s.id).then(d => json(res, 200, d)).catch(e => { console.error('инвентарь:', e.message); json(res, 500, { error: 'Ошибка сервера' }); }); }
+  if (p === '/api/swap' || p.startsWith('/api/swap/')) return swap(req, res, url).catch(e => { console.error('обмен:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (p === '/api/trek' || p.startsWith('/api/trek/')) return map.api(req, res, url).catch(e => { console.error('карта:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (p === '/api/wear') return wear(req, res).catch(e => { console.error('трофей:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });
   if (p.startsWith('/api/studio')) return studio(req, res, url).catch(e => { console.error('студия:', e.message); json(res, 500, { error: 'Ошибка сервера' }); });

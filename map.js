@@ -43,7 +43,7 @@ const today = "(now() at time zone 'UTC')::date";
 
 export function mapStore(db, one, minAgeDays) {
   const rows = async (s, p) => (await db.q(s, p)).rows;
-  const add = (q, user, key) => q('insert into items (user_id, key, n) values ($1, $2, 1) on conflict (user_id, key) do update set n = items.n + 1', [user, key]);
+  const add = (q, user, key) => q('insert into items (user_id, key, n, caught) values ($1, $2, 1, 1) on conflict (user_id, key) do update set caught = coalesce(items.caught, items.n) + 1, n = items.n + 1', [user, key]);
   // ворота открываются один раз и навсегда
   const tryOpen = async (q, goal, user) => {
     const g = (await q(`update gates set opened_at = now(), goal = $2 where n = $1 and opened_at is null and total >= $2 and total > 0 returning total`, [GATE, goal])).rows[0];
@@ -87,6 +87,7 @@ export function mapStore(db, one, minAgeDays) {
       return { stars: Object.fromEntries((await rows('select level, stars from trek where user_id = $1', [user])).map(r => [r.level, r.stars])),
         items: Object.fromEntries((await rows('select key, n from items where user_id = $1', [user])).map(r => [r.key, r.n])),
         today: (await one(`select count(*)::int as n from trek_runs where user_id = $1 and gate is not null and (at at time zone 'UTC')::date = ${today}`, [user])).n,
+        swaps: (await one("select count(*)::int as n from swaps where user_id = $1 and state in ('done', 'late') and not seen", [user])).n,
         help: (await one('select wins from gate_help where gate = $1 and user_id = $2', [GATE, user]))?.wins || 0,
         lake: l.until ? { left: l.ready ? 0 : Math.max(1, new Date(l.until) - Date.now()) } : null, cave: l.cave || 0, caveToday: !!l.cave_today };
     },

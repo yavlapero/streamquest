@@ -29,6 +29,8 @@ If you see something illegal, report it through the [contact form](/contact), to
 ## 5. Points, tickets and trophies
 They are part of the game, not money or property. They cannot be bought, sold, withdrawn or transferred and have no cash value. We may change how they are earned, but we do not take back what was earned fairly. We may correct mistakes and farmed points.
 
+Finds from the map can be traded with other players at the [trading post](/swap), item for item only. Selling or buying them for money is not allowed. A completed trade cannot be undone. Second accounts made for trading are not allowed, and we may close trading for them.
+
 ## 6. Streamers' prizes and rewards {#prizes}
 The streamer promises and hands over big tournament prizes and shop rewards, and is the organiser. StreamQuest and Twitch do not provide or hold prizes and take no part in the contest. We can help sort things out, but we cannot force a streamer to deliver a prize.
 If you are a streamer promising a prize:

@@ -12,7 +12,7 @@ Qué sabemos de ti, para qué y cómo borrarlo. En vigor desde el 25 de diciembr
 ## Qué guardamos
 **Si juegas como invitado:** el nick mientras dura el torneo. Vive en la memoria del servidor y no llega a la base de datos. Si lanzas un torneo como invitado, el nombre de canal que escribiste queda en el historial de puntos de quienes jugaron.
 **Si entras con Twitch:** número de cuenta de Twitch, usuario, nombre, enlace al avatar, fecha de creación de la cuenta de Twitch y fecha de la última entrada.
-**Cuando juegas:** los puntos y por qué se dieron, en qué canal, trofeos, logros, puestos, pases y clan. En el mapa: rivales vencidos, estrellas, hallazgos y tu aporte a la puerta. Las pulsaciones del combate solo sirven para repasarlo, no las guardamos.
+**Cuando juegas:** los puntos y por qué se dieron, en qué canal, trofeos, logros, puestos, pases y clan. En el mapa: rivales vencidos, estrellas, hallazgos y tu aporte a la puerta. En el puesto de cambio: tus ofertas y cambios, las ofertas abiertas y los últimos cambios con tu nombre los ve todo el mundo. Las pulsaciones del combate solo sirven para repasarlo, no las guardamos.
 **Lo que escribes:** lema, frase de victoria, nombre y lema del clan, respuestas al streamer al comprar en la tienda y mensajes para nosotros.
 **Si un streamer activó los tickets o el pase por horas:** cuántos minutos estuviste en el chat de su directo. Una vez por minuto Twitch nos da la lista de personas de ese chat y contamos el tiempo solo a quienes tienen cuenta de StreamQuest. A los demás no los registramos.
 **Si eres streamer:** diseño del canal, imágenes, artículos, torneos y, si diste acceso al chat, las claves de Twitch. Se guardan cifradas.

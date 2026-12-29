@@ -12,7 +12,7 @@ What we know about you, why, and how to delete it. In force from 25 December 202
 ## What we store
 **If you play as a guest:** your nickname while the tournament runs. It lives in the server's memory and never reaches the database. If you launch a tournament as a guest, the channel name you typed stays in the points history of those who played.
 **If you log in with Twitch:** your Twitch account number, login, name, avatar link, Twitch account creation date and last login date.
-**When you play:** points and what they were for, on which channel, trophies, achievements, places, passes, clan. On the map: opponents beaten, stars, finds, your share in the gate. Button presses in a fight are used only to replay it, we do not store them.
+**When you play:** points and what they were for, on which channel, trophies, achievements, places, passes, clan. On the map: opponents beaten, stars, finds, your share in the gate. At the trading post: your offers and trades, open offers and the latest trades with your name are visible to everyone. Button presses in a fight are used only to replay it, we do not store them.
 **What you write:** motto, victory line, clan name and motto, answers to a streamer when buying in the shop, messages to us.
 **If a streamer turned on tickets or passes for hours:** how many minutes you were in the chat of their live stream. Once a minute Twitch gives us the list of people in that chat, and we count time only for those with a StreamQuest account. We do not record anyone else.
 **If you are a streamer:** channel design, images, items, tournaments and, if you gave chat access, Twitch keys. They are stored encrypted.

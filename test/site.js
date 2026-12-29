@@ -12,7 +12,7 @@ for (const d of ['help', 'rules', 'privacy']) {
   const [ru, en, es] = ['ru', 'en', 'es'].map(l => fs.readFileSync(`docs/${d}.${l}.md`, 'utf8')), shape = t => t.split('\n').filter(l => l.trim()).map(l => (l.match(/^(#+|-)/) || ['p'])[0]).join(' ');
   ok(shape(ru) === shape(en) && shape(en) === shape(es), 'структура разная: ' + d);
   ok(!/[а-яё]/i.test(en + es), 'русский текст в переводе: ' + d);
-  for (const m of (ru + en + es).matchAll(/\]\((\/[^)#]*)/g)) ok(['/help', '/rules', '/privacy', '/contact', '/me', '/studio', '/licenses.txt'].includes(m[1]), 'битая ссылка ' + m[1]);
+  for (const m of (ru + en + es).matchAll(/\]\((\/[^)#]*)/g)) ok(['/help', '/rules', '/privacy', '/contact', '/me', '/studio', '/swap', '/licenses.txt'].includes(m[1]), 'битая ссылка ' + m[1]);
 }
 
 // 3) база: удаление и сроки

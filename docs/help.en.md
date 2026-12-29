@@ -34,6 +34,12 @@ Together. Every win of a signed-in player adds to the shared count, up to five a
 The server replays every fight from your button presses. If the connection dropped before sending, the win may not have arrived. Twitch accounts under a week old can play the map, but do not add to the shared count yet.
 ### What are the odds at the lake?
 Common catch 66%, rare 26%, epic 5%, legendary 3%. Fishing is free, once an hour, and you cannot buy a try.
+### How does the trading post work?
+Finds from the lake are traded for other finds: pick what you give and what you want back. The item goes under the counter at once and returns if you withdraw it or nobody takes it in a week. Points and money are not used there. Buying or selling finds for money anywhere else is not allowed either.
+### Why can't I trade?
+Trading with people opens after you beat the Boatswain, if your Twitch account is over a week old. You can take up to 10 offers a day, and make up to 3 trades with the same player. That makes it harder to collect everything with second accounts. A completed trade cannot be undone.
+### Who is the trader?
+He trades on his own, no other players needed. Every day he brings three offers, and you can take each one once. They are the same for everyone.
 
 ## Points, trophies, seasons
 ### What gives points?

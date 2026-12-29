@@ -40,6 +40,7 @@
   }
   // достижения: рисунки, которых нет среди эмблем кланов
   const MORE = {
+    swap: ['................', '..........aa....', '..........aea...', '.aaaaaaaaaaeda..', '.aeeeeeeeeeedda.', '.addddddddddcca.', '.aaaaaaaaaaeca..', '..........aca...', '....aa....aa....', '...aea..........', '..aedaaaaaaaaaa.', '.aeddeeeeeeeeea.', '.accdddddddddda.', '..acdaaaaaaaaaa.', '...aca..........', '....aa..........'],
     boot: ['................', '...aaaaaa.......', '...aeddba.......', '...aeddba.......', '...aaaaaa.......', '...aeddba.......', '...aeddba.......', '...aeddcaa......', '...aedddccaa....', '...aeddddcccaa..', '..aeddddddcccba.', '..aedddddddccba.', '..aaaaaaaaaaaaa.', '..akkkaa.akkkka.', '..aaaaa..aaaaaa.', '................'],
     glove: ['................', '....aaaaaaa.....', '..aaedddddcaa...', '.aeddddddddcba..', '.aeddddddddcba..', '.aeddddddddccba.', '.aedddddddaacba.', '.addddddddaccba.', '.adddddddaccba..', '.accddddaccba...', '..accccccccba...', '...aaaaaaaaa....', '...awwwwwwba....', '...awwwwwwba....', '...aaaaaaaaa....', '................'],
     brush: ['.............aa.', '............acba', '...........acba.', '..........acba..', '.........acba...', '........acba....', '.......acba.....', '......awwa......', '.....awwba......', '....aeeba.......', '...aeddba.......', '..aedddba.......', '..aeddba........', '.aeddba.........', '.aaaaa..........', '................'],
