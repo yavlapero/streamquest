@@ -27,7 +27,7 @@ En un torneo puede haber bots de prueba. Están marcados en el panel del streame
 
 ## Mapa
 ### ¿Qué hago en el mapa?
-Sigue el camino y vence a los rivales por orden, son veinte. Cada cuarto es un jefe y suelta una llave. Cuanta más vida te quede, más estrellas. La ficha de cada rival cuenta cómo pelea.
+Sigue el camino y vence a los rivales por orden, son veinte. Cada cuarto es un jefe y suelta una llave. Cada uno es un juego distinto: pesca, corrida, memoria, persecución, combate a oscuras. La ficha explica cómo se juega. Cuantos menos fallos, más estrellas.
 ### ¿Cómo se abre la puerta?
 Entre todos. Cada victoria de quien ha entrado suma, hasta cinco al día por persona. Al llegar al número, la puerta se abre para todos y para siempre, y los nombres de quienes ayudaron quedan en la crónica.
 ### Mi victoria no ha contado. ¿Por qué?

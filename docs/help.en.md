@@ -27,7 +27,7 @@ A tournament can include test bots. They are marked in the streamer's panel, and
 
 ## Map
 ### What do I do on the map?
-Follow the road and beat the opponents in order, there are twenty. Every fourth is a boss and drops a key. The more health you have left, the more stars you get. Each opponent card tells you how they fight.
+Follow the road and beat the opponents in order, there are twenty. Every fourth is a boss and drops a key. Each one is a different game: fishing, a corrida, memory, a chase, a fight in the dark. The card tells you how to play. The fewer mistakes, the more stars.
 ### How does the gate open?
 Together. Every win of a signed-in player adds to the shared count, up to five a day per person. When the count is reached, the gate opens for everyone, forever, and the names of those who helped stay in the chronicle.
 ### My win did not count. Why?

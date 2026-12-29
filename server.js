@@ -335,7 +335,8 @@ for (const f of fs.readdirSync(path.join(DIR, 'public'))) {
 }
 // бой на главной: те же правила, что в турнире, но считает их браузер посетителя
 addFile('fight-demo.js', fs.readFileSync(path.join(DIR, 'games', 'fight.js'), 'utf8').replace(/^import \{ randomInt \}.*$/m, 'const randomInt = (a, b) => (b == null ? Math.floor(Math.random() * a) : a + Math.floor(Math.random() * (b - a)));').replace('!!process.env.SQ_FAST', 'false'));
-addFile('trek.js', fs.readFileSync(path.join(DIR, 'games', 'trek.js'), 'utf8').replace("'./fight.js'", "'/fight-demo.js'"));
+addFile('trek.js', fs.readFileSync(path.join(DIR, 'games', 'trek.js'), 'utf8').replace("'./fight.js'", "'/fight-demo.js'").replace("'./mini.js'", "'/mini.js'"));
+addFile('mini.js', fs.readFileSync(path.join(DIR, 'games', 'mini.js'), 'utf8'));
 for (const [p, b] of Object.entries(buildDocs(path.join(DIR, 'docs'), files.get('doc.html').body.toString(), env))) addFile(p.slice(1) + '.html', b);
 function sendFile(req, res, f, type) {
   const x = files.get(f);

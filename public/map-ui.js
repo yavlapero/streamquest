@@ -16,7 +16,7 @@ const at = (e, p) => { e.classList.add('at'); e.style.setProperty('--x', p.x); e
 function size() { const k = Math.max(innerHeight < 700 ? 1.5 : 2, Math.min(4, Math.max(Math.floor((innerHeight - (innerWidth < 760 ? 330 : 400)) / 230 * 2) / 2, Math.ceil(innerWidth / 820 * 4) / 4))); map.style.setProperty('--k', k); }
 const guy = at(el('div', 'mg'), { x: 0, y: 170 }); world.append(guy);
 function build() {
-  T.LEVELS.forEach((L, i) => { const b = btn('', 'nd' + (L.boss ? ' boss' : ''), () => { cur = i + 1; draw(); show(cur); if (innerWidth < 760) $('foe').scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); }), ic = el('i'); b.append(ic); at(b, SQMAP.NODES[i]); world.append(b); nodes.push(b); });
+  T.LEVELS.forEach((L, i) => { const b = btn('', 'nd' + (L.boss ? ' boss' : ''), () => { cur = i + 1; all(); show(cur); if (innerWidth < 760) $('foe').scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); }), ic = el('i'); b.append(ic); at(b, SQMAP.NODES[i]); world.append(b); nodes.push(b); });
   for (const [k, t, w, h] of SPOT) { const b = spots[k] = at(btn('', 'sp', () => open[k]()), SQMAP.SPOTS[k]); b.style.setProperty('--w', w); b.style.setProperty('--h', h); b.append(el('span', '', t)); world.append(b); }
   spots.sign.hidden = true;
   art = SQMAP.run($('land'), () => ({ open: !!D?.gate.opened, camp: D?.camp || [], fishing: D?.me?.lake ? (D.me.lake.at <= Date.now() ? 'ready' : true) : false }));
@@ -44,10 +44,10 @@ function foe() {
   const im = SQ.mug(L.skin, L.boss); im.setAttribute('aria-hidden', 'true'); pic.append(im);
   const sm = el('small', '', `${ZN[T.zoneOf(cur)]}, ${cur} из 20`); if (L.boss) sm.append(el('em', '', 'босс'));
   const ss = el('div', 'st'); ss.append(el('b', '', '★'.repeat(st)), '★'.repeat(3 - st)); ss.setAttribute('role', 'img'); ss.setAttribute('aria-label', `Звёзды: ${st}`);
-  const acts = el('div', 'acts'), go = btn(lock ? 'Сначала пройди тех, кто раньше' : st ? 'Ещё раз' : 'В бой', 'go', () => fight(cur)); go.disabled = lock; acts.append(go);
+  const acts = el('div', 'acts'), go = btn(lock ? 'Сначала пройди тех, кто раньше' : st ? 'Ещё раз' : L.game ? 'Играть' : 'В бой', 'go', () => fight(cur)); go.disabled = lock; acts.append(go);
   if (lock) acts.append(btn('К своему сопернику', 'btn', () => { cur = nextN(); all(); show(cur); }));
-  box.replaceChildren(pic, sm, el('h2', '', lock ? '???' : L.name), ss, el('p', '', lock ? 'Кто это, узнаешь, когда дойдёшь.' : L.tip), acts);
-  pic.style.gridRow = '1/5';
+  box.replaceChildren(pic, sm, el('h2', '', lock ? '???' : L.name), ss, ...(lock ? [] : [el('b', 'kd', L.kind)]), el('p', '', lock ? 'Кто это, узнаешь, когда дойдёшь.' : L.tip), acts);
+  pic.style.gridRow = lock ? '1/5' : '1/6';
 }
 
 // ---------- ворота ----------
@@ -81,9 +81,11 @@ async function fight(n) {
   let tk; try { tk = await J('/api/trek/ticket?n=' + n); } catch { tk = { n, seed: Math.floor(Math.random() * 2 ** 31), at: 0, sig: '' }; } // без связи подраться можно, но в счёт не пойдёт
   stop(); const L = T.LEVELS[n - 1], st = T.begin(n, tk.seed, who()), log = []; let at0 = 0, acc = 0, prev = performance.now(), sent = 0, sig = '', ended = false;
   const box = el('div', 'arena'), w = el('div'), root = el('div'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', I18N.t(L.name)); w.append(root, btn('Уйти', 'quit', () => { stop(); all(); })); box.append(w); document.body.append(box); document.documentElement.style.overflow = 'hidden';
-  const game = SQ.games.fight(root, a => { const c = T.code(a); if (c < 0 || st.over) return; log.push(st.n - at0, c); at0 = st.n; T.press(st, c); if (c >= 10) paint(); }, {});
+  const go = c => { if (c < 0 || st.over) return; log.push(st.n - at0, c); at0 = st.n; T.press(st, c); if (c >= 10) paint(); };
+  if (L.game) return mini();
+  const game = SQ.games.fight(root, a => go(T.code(a)), { tilt: L.deck ? () => (st.on && !st.over ? T.tilt(st.n + acc / T.TICK) : 0) : null, dark: L.dark });
   const names = { me: who(), foe: I18N.t(L.name) }, tip = root.querySelector('[data-k=tip]'); if (tip) tip.textContent = L.tip;
-  const paint = () => game.update({ t: 'm', id: 'trek', game: 'fight', v: { ...T.view(st), skins: [null, L.skin], big: [0, L.boss ? 1 : 0], land: T.zoneOf(n) }, round: L.name, final: false, opp: [L.name], names });
+  const paint = () => game.update({ t: 'm', id: 'trek', game: 'fight', v: { ...T.view(st), skins: [null, L.skin], big: [0, L.boss ? 1 : 0], land: T.zoneOf(n) }, round: L.kind, final: false, opp: [L.name], names });
   const tm = setInterval(() => {
     const now = performance.now(); acc = Math.min(120, acc + now - prev); prev = now; if (document.hidden) return; let ch = false;
     while (acc >= T.TICK && !st.over) { acc -= T.TICK; ch = T.tick(st) || ch; }
@@ -92,6 +94,11 @@ async function fight(n) {
     if (st.over && !ended) { ended = true; setTimeout(() => { if (F?.box === box) result(box, n, tk, log, T.outcome(st)); }, 1500); }
   }, 16);
   F = { box, tm, game }; paint(); busy = false; root.querySelector('.fg-pad button')?.focus?.({ preventScroll: true });
+  function mini() {
+    const g = SQ.games.mini(root, go, { s: st, L, land: T.zoneOf(n), frac: () => acc / T.TICK });
+    const iv = setInterval(() => { const now = performance.now(); acc = Math.min(120, acc + now - prev); prev = now; if (document.hidden) return; while (acc >= T.TICK && !st.over) { acc -= T.TICK; T.tick(st); } if (st.over && !ended) { ended = true; setTimeout(() => { if (F?.box === box) result(box, n, tk, log, T.outcome(st)); }, 1300); } }, 12);
+    F = { box, tm: iv, game: g }; busy = false;
+  }
 }
 function stop() { if (!F) return; clearInterval(F.tm); F.game.destroy(); F.box.remove(); F = null; document.documentElement.style.overflow = ''; }
 
@@ -101,7 +108,7 @@ async function result(box, n, tk, log, o) {
   const mount = first => { run.replaceChildren(first, home); e.append(run); box.firstChild.append(e); first.focus({ preventScroll: true }); };
   if (!o.win) { e.append(el('h2', '', `${I18N.t(L.name)}: 1, ${I18N.t('ты')}: 0`), el('p', '', L.tip)); return mount(btn('Реванш', 'go', () => fight(n))); }
   const s = T.starsFor(o.hp), row = el('div', 'strs'); for (let i = 1; i <= 3; i++) { const m = medal('star', 4, i <= s ? 'on' : 'off'); m.style.animationDelay = i * 160 + 'ms'; row.append(m); }
-  e.append(row, el('h2', '', 'Победа'), ...(s < 3 ? [el('p', '', s === 2 ? 'Сохрани больше здоровья, и будет третья звезда.' : 'Ты еле устоял. Звёзд больше, когда целее.')] : [])); const info = el('p', 'k', ''); e.append(info);
+  e.append(row, el('h2', '', 'Победа'), ...(s < 3 ? [el('p', '', s === 2 ? 'Ошибайся реже, и будет третья звезда.' : 'Еле справился. Меньше ошибок, больше звёзд.')] : [])); const info = el('p', 'k', ''); e.append(info);
   const fresh = !stars()[n], next = n < 20 ? btn('Дальше', 'go', () => { cur = n + 1; fight(cur); }) : btn('К воротам', 'go', () => { stop(); all(); scrl.scrollTo({ left: 1e5, behavior: calm ? 'auto' : 'smooth' }); });
   if (D.me && tk.sig) {
     mount(next);

@@ -5,15 +5,19 @@ import { LEVELS, BOSSES, replay } from '../games/trek.js';
 import { openStore } from '../store.js';
 import { ITEMS, catchFish } from '../map.js';
 import { human } from './lib/fighter.js';
+import { player } from './lib/mini.js';
+const play = (n, seed, e, lag) => (LEVELS[n - 1].game ? player : human)(n, seed, e, lag);
 let srv; const fail = m => { console.error('ПРОВАЛ:', m); srv?.kill('SIGKILL'); process.exit(1); }, ok = (c, m) => { if (!c) fail(m); }, wait = ms => new Promise(r => setTimeout(r, ms));
 setTimeout(() => fail('таймаут'), 240000);
 
 // 1. бой у игрока и пересчёт на сервере сходятся, а сложность растёт
 ok(LEVELS.length === 20 && BOSSES.join() === '4,8,12,16,20', 'состав земли'); let easy = 0, hard = 0;
-for (let n = 1; n <= 20; n++) for (let i = 0; i < 12; i++) { const o = human(n, i * 77 + n), r = replay(n, i * 77 + n, o.log); ok(r.win === o.win && r.hp === o.hp && r.ticks === o.ticks, `бой ${n}/${i} не сошёлся`); if (n < 4) easy += o.win; if (n === 20) hard += o.win; }
-ok(easy >= 28 && hard <= 9, `сложность: ${easy}/36 и ${hard}/12`);
-for (const log of [null, [1], [1, 'x'], [-1, 5], [1e9, 5], Array(5000).fill(1)]) ok(!replay(1, 5, log).win, 'мусор вместо записи победил');
-let w = 0; for (let i = 0; i < 30; i++) w += replay(8, i, []).win; ok(!w, 'победа без единого нажатия');
+ok(new Set(LEVELS.map(l => l.kind)).size === 20 && new Set(LEVELS.map(l => l.game || l.name)).size === 20, 'уровни повторяются');
+const wins = Array(21).fill(0); for (let n = 1; n <= 20; n++) for (let i = 0; i < 30; i++) for (const weak of [0, 1]) { const o = weak ? play(n, i * 77 + n, 0.4, 9) : play(n, i * 77 + n, 0.15, 6), r = replay(n, i * 77 + n, o.log); ok(r.win === o.win && r.hp === o.hp && r.ticks === o.ticks, `уровень ${n}/${i} не сошёлся`); if (!weak) wins[n] += o.win; if (weak && n < 4) easy += o.win; if (weak && n === 20) hard += o.win; }
+for (let n = 1; n <= 20; n++) ok(wins[n] >= 12, `уровень ${n} почти непроходим: ${wins[n]}/30`);
+ok(easy >= 72 && hard <= 9, `сложность: ${easy}/90 и ${hard}/30`);
+for (const log of [null, [1], [1, 'x'], [-1, 5], [1e9, 5], Array(5000).fill(1)]) ok(!replay(1, 5, log).win && !replay(2, 5, log).win, 'мусор вместо записи победил');
+let w = 0; for (let n = 1; n <= 20; n++) for (let i = 0; i < 30; i++) w += replay(n, i, []).win; ok(!w, 'победа без единого нажатия');
 
 // 2. база: порядок, лимит в день, ворота, хроника, находки
 const s = await openStore(null), mk = (n, created = '2019-01-01') => s.user({ id: 'x' + n, login: n, name: n, created }).then(u => u.id);
@@ -42,7 +46,7 @@ const vi = await login('viktor'), an = await login('anna'), bs = await login('bo
 for (const f of ['/map', '/trek.js', '/fight-demo.js']) ok((await fetch(B + f)).status === 200, 'нет ' + f);
 ok(!/node:|process\./.test(await (await fetch(B + '/trek.js')).text() + await (await fetch(B + '/fight-demo.js')).text()), 'в браузер ушёл серверный код');
 const inbox = [], ws = new WebSocket(`ws://localhost:${PORT}/ws`); ws.on('message', d => inbox.push(JSON.parse(d))); await new Promise(z => ws.on('open', z)); ws.send('{"t":"map"}');
-const fight = async (n, ck, forge = {}) => { const t = (await J('/api/trek/ticket?n=' + n, ck)).j; let o = human(n, t.seed); for (let i = 0; !o.win && i < 40; i++) { Object.assign(t, (await J('/api/trek/ticket?n=' + n, ck)).j); o = human(n, t.seed); } return { ...t, log: o.log, ticks: o.ticks, ...forge }; };
+const fight = async (n, ck, forge = {}) => { const t = (await J('/api/trek/ticket?n=' + n, ck)).j; let o = play(n, t.seed, 0.1, 5); for (let i = 0; !o.win && i < 40; i++) { Object.assign(t, (await J('/api/trek/ticket?n=' + n, ck)).j); o = play(n, t.seed, 0.1, 5); } return { ...t, log: o.log, ticks: o.ticks, ...forge }; };
 await J('/api/pult', bs, { do: 'launch', world: { gate: 2 } });
 const f1 = await fight(1, vi); ok((await J('/api/trek/win', vi, f1)).j.error.includes('Слишком быстро'), 'победа быстрее самого боя'); await wait(f1.ticks * 30);
 ok((await J('/api/trek/win', null, f1)).st === 401 && (await J('/api/trek/win', vi, f1, 'http://evil.test')).st === 403, 'чужой вход');

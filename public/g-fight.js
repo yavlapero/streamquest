@@ -29,7 +29,7 @@
     if (s === 'hurt') { lean = -5; head = -2; fA = [2, -14]; fB = [-4, -16]; legA = 2; legB = -4; }
     if (s === 'dizzy') { lean = Math.sin(now / 90) * 2; dy = 3; head = Math.cos(now / 90) * 2; fA = [5, -9]; fB = [-3, -9]; }
     if (s === 'win') { const j = Math.abs(Math.sin(now / 150)) * 4; dy = -j; fA = [6, -34]; fB = [-6, -34]; }
-    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(Math.round(x - 9 * z), GY - 1, Math.round(18 * z), 2);
+    if (!o.air) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(Math.round(x - 9 * z), GY - 1, Math.round(18 * z), 2); }
     if (s === 'ko') { // лежит на спине
       const u = Math.min(1, t / 0.35), y = -4 - Math.sin(u * 3.14) * 10;
       R(L.p, 2, y, 11, 4); R(L.a, 12, y, 3, 4); R(L.b, -9, y - 2, 12, 6); R(L.s, -16, y - 2, 7, 6); R('#222', -14, y - 1, 1, 2); return;
@@ -106,7 +106,7 @@
 
   const HOLD = { ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R', ArrowDown: 'B', KeyS: 'B', KeyL: 'B' }, TAP = { KeyJ: 0, KeyZ: 0, KeyK: 1, KeyX: 1 };
 
-  function make(root, g, spec) {
+  function make(root, g, spec, o = {}) {
     const hud = '<div class="fg-hud"><div class="fg-p"><span></span><div class="fg-hp"><i></i></div><div class="fg-ra"><i></i></div><em></em></div><b class="fg-t disp"></b><div class="fg-p r"><span></span><div class="fg-hp"><i></i></div><div class="fg-ra"><i></i></div><em></em></div></div>';
     const stage = `<div class="fg-st">${hud}<canvas width="${W}" height="${VH}" aria-label="Поле боя"></canvas><div class="fg-big disp" aria-live="polite"></div></div>`;
     let F = null, pads = {};
@@ -193,7 +193,9 @@
       });
       shake *= 0.86; const sx = shake > 0.4 ? Math.round((Math.random() - 0.5) * shake) : 0, sy = shake > 0.4 ? Math.round((Math.random() - 0.5) * shake) : 0;
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.setTransform(1, 0, 0, 1, sx, sy + OY);
+      if (o.tilt) { ctx.translate(W / 2, GY); ctx.rotate(o.tilt() * 0.07); ctx.scale(1.08, 1.08); ctx.translate(-W / 2, -GY); }
       ctx.drawImage(V.land == null ? back() : field(V.land), 0, 0);
+      if (o.tilt) { ctx.fillStyle = '#8a5a34'; ctx.fillRect(-20, 78, W + 40, 50); ctx.fillStyle = '#6b4226'; for (let k = 0; k < 6; k++) ctx.fillRect(-20, 80 + k * 6, W + 40, 1); ctx.fillStyle = '#5b3421'; ctx.fillRect(-20, 70, W + 40, 3); for (let k = 0; k < 11; k++) ctx.fillRect(k * 18 - 10, 70, 3, 9); ctx.fillRect(78, -10, 5, 90); ctx.fillStyle = '#fff1e0'; ctx.fillRect(52, 18, 26, 34); ctx.fillRect(83, 24, 22, 26); }
       if (V.land == null) {
       // болельщики за ограждением подпрыгивают после удачных ударов
       for (let k = 0; k < 24; k++) { const j = now < crowd + 500 ? Math.abs(Math.sin(now / 70 + k)) * 4 : Math.sin(now / 500 + k * 1.7) > 0.7 ? 1 : 0; ctx.fillStyle = k % 5 === 0 ? '#4a3a72' : '#221b3d'; ctx.fillRect(k * 8 + 1, 69 - j, 5, 5); ctx.fillRect(k * 8, 73 - j, 7, 7 + j); }
@@ -206,6 +208,11 @@
         const px = X[i] / 100 * W, big = V.big?.[i];
         fighter(ctx, px, d, V.skins?.[i] || f.look, s, t, now, { flash: now - hitAt[i] < 90, big, z: big ? 1.5 : 1, rage: f.rage >= 100 && !['ko', 'dizzy'].includes(s) });
         if (i === me()) { ctx.fillStyle = '#fbf236'; const ax = Math.round(X[i] / 100 * W), ay = GY - 48 + Math.round(Math.sin(now / 200)); ctx.fillRect(ax - 2, ay, 5, 1); ctx.fillRect(ax - 1, ay + 1, 3, 1); ctx.fillRect(ax, ay + 2, 1, 1); }
+      }
+      if (o.dark) { // темно: видно себя, чужие глаза и всё целиком, когда сверкает
+        const w = now % 2900, on = !V.over && !(w < 240 || (w > 330 && w < 450)), mx = X[me()] / 100 * W, ox = X[1 - me()] / 100 * W, od = X[1 - me()] < X[me()] ? 1 : -1;
+        if (on) { const gr = ctx.createRadialGradient(mx, GY - 18, 6, mx, GY - 18, 30); gr.addColorStop(0, 'rgba(4,3,14,0)'); gr.addColorStop(1, 'rgba(4,3,14,.97)'); ctx.fillStyle = gr; ctx.fillRect(-10, 0, W + 20, H); if (snap.f[1 - me()].s !== 'ko') { ctx.fillStyle = ['heavy', 'rage'].includes(snap.f[1 - me()].s) ? '#ff4d3d' : '#ff9ad0'; ctx.fillRect(Math.round(ox + od * 2), GY - 29, 2, 2); ctx.fillRect(Math.round(ox + od * 6), GY - 29, 2, 2); } }
+        else if (w < 90) { ctx.fillStyle = 'rgba(230,240,255,.45)'; ctx.fillRect(-10, 0, W + 20, H); }
       }
       fx = fx.filter(p => now - p.t0 < p.life);
       for (const p of fx) { const u = (now - p.t0) / 1000, x = Math.round(p.x + p.vx * u), y = Math.round(p.y + p.vy * u + (p.n ? 0 : 160 * u * u)); ctx.fillStyle = p.c; if (p.n) { ctx.font = 'bold 9px monospace'; ctx.textAlign = 'center'; ctx.fillText(p.n, x, y); } else ctx.fillRect(x, y, 2, 2); }
@@ -232,5 +239,6 @@
   }
   // портрет бойца для карты: по пояс, шапка целиком
   SQ.mug = (skin, big) => { const c = el('canvas'); c.width = 30; c.height = 30; const x = c.getContext('2d'); x.translate(14, -GY + 43); fighter(x, 0, 1, skin, 'idle', 0, 400, { big }); return c; };
-  SQ.games.fight = (root, g, opts) => make(root, g, !!opts.spec);
+  SQ.games.fight = (root, g, opts) => make(root, g, !!opts.spec, opts);
+  Object.assign(SQ, { fighter, field, looks: LOOKS });
 })();
