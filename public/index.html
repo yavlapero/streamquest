@@ -43,6 +43,10 @@
 .res{position:absolute;inset:12px 12px 54px;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:14px;background:rgba(11,10,22,.88);z-index:3}
 .res h2{font-size:clamp(36px,5vw,58px);line-height:.88}.res p{max-width:30em;color:#d9d3ee;font-size:15px}.res .run{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.res .go{min-height:56px;font-size:17px}
 #crowd{position:absolute;left:0;right:0;bottom:0;height:170px;z-index:1}
+/* карта на главной: широкая полоса, на телефоне видно середину */
+.land .in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 48px;align-items:end}.land .lgo{min-width:230px}.land .go{width:100%}.land .lgo p{margin-top:8px;color:#d9d3ee;font-weight:700;font-size:15px;min-height:24px}
+.strip{display:block;height:460px;margin-top:28px;overflow:hidden;position:relative;box-shadow:0 -4px 0 #2a2145,0 4px 0 #2a2145;background:#120e20}.strip canvas{position:absolute;left:50%;top:0;width:max(1640px,100%);transform:translateX(-50%);image-rendering:pixelated}
+@media(max-width:900px){.land .in{grid-template-columns:minmax(0,1fr)}.strip{height:345px}.strip canvas{width:1230px;transform:translateX(-24%);left:0}}
 /* дальше: темнота и свет только на том, что важно */
 .sec{padding:76px 0 8px}
 .sec h2{font-size:clamp(42px,5.4vw,70px);line-height:.96;text-wrap:balance}.sec .sub{color:var(--soft);font-size:18px;max-width:38em;margin-top:14px}
@@ -103,6 +107,11 @@ body .sfoot{max-width:1192px}
   </div>
   <canvas class="crowd" id="crowd" aria-hidden="true"></canvas>
   <canvas id="fall" aria-hidden="true" hidden></canvas>
+</section>
+
+<section class="sec land">
+  <div class="in"><div><h2>Не жди стрима, иди на карту</h2><p class="sub">Двадцать соперников, пять боссов и ворота в конце дороги. Открыть их можно только всем вместе. Что за ними, не видел никто.</p></div><div class="lgo"><a class="go" href="/map">На карту</a><p id="gt"></p></div></div>
+  <a class="strip" href="/map" tabindex="-1" aria-hidden="true"><canvas id="mapc"></canvas></a>
 </section>
 
 <section class="sec in">
@@ -171,7 +180,7 @@ body .sfoot{max-width:1192px}
   </div>
 </div></section>
 
-<script src="/px.js"></script><script src="/sq.js"></script><script src="/g-fight.js"></script>
+<script src="/px.js"></script><script src="/sq.js"></script><script src="/g-fight.js"></script><script src="/map-art.js"></script>
 <script src="/home.js"></script>
 </body>
 </html>

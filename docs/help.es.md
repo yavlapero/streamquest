@@ -25,6 +25,16 @@ Los torneos en marcha viven en la memoria del servidor. Si se actualiza o se rei
 ### ¿Mi rival era un bot?
 En un torneo puede haber bots de prueba. Están marcados en el panel del streamer y ganarles no da puntos.
 
+## Mapa
+### ¿Qué hago en el mapa?
+Sigue el camino y vence a los rivales por orden, son veinte. Cada cuarto es un jefe y suelta una llave. Cuanta más vida te quede, más estrellas. La ficha de cada rival cuenta cómo pelea.
+### ¿Cómo se abre la puerta?
+Entre todos. Cada victoria de quien ha entrado suma, hasta cinco al día por persona. Al llegar al número, la puerta se abre para todos y para siempre, y los nombres de quienes ayudaron quedan en la crónica.
+### Mi victoria no ha contado. ¿Por qué?
+El servidor repasa cada combate a partir de tus pulsaciones. Si se cortó la conexión antes de enviarlo, puede que no llegara. Las cuentas de Twitch de menos de una semana pueden jugar en el mapa, pero aún no suman.
+### ¿Qué probabilidades hay en el lago?
+Captura común 66%, rara 26%, épica 5%, legendaria 3%. Pescar es gratis, una vez por hora, y no se pueden comprar intentos.
+
 ## Puntos, trofeos y temporadas
 ### ¿Qué da puntos?
 Participar 10, ganar una partida 15, ganar la eliminatoria 50, final contra el streamer 25, vencer al streamer 100, acertar quién gana la eliminatoria 10. Cuentan si han jugado al menos dos personas.

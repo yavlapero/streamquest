@@ -1,4 +1,5 @@
 // Инвентарь зрителя: трофеи и достижения. Достижения считаются из настоящих игр, выдать их вручную нельзя.
+import { ITEMS } from './map.js';
 export const BAG_SCHEMA = `
 create table if not exists achievements (
   id serial primary key,
@@ -24,6 +25,12 @@ export const ACH = [
   { key: 'beat', stat: 'beat', need: 1, tier: 3, icon: 'skull', title: 'Выше стримера', hint: 'Обыграй стримера в финале' },
   { key: 'five', stat: 'trophies', need: 5, tier: 3, icon: 'bag', title: 'Коллекционер', hint: 'Собери пять трофеев' },
   { key: 'win50', stat: 'wins', need: 50, tier: 4, icon: 'crown', title: 'Полсотни побед', hint: 'Выиграй пятьдесят матчей' },
+  { key: 'boss1', stat: 'bosses', need: 1, tier: 1, icon: 'helm', title: 'Первый босс', hint: 'Победи Боцмана на карте' },
+  { key: 'land1', stat: 'bosses', need: 5, tier: 3, icon: 'tower', title: 'У самых ворот', hint: 'Победи всех пятерых боссов на карте' },
+  { key: 'gate', stat: 'gate', need: 1, tier: 4, icon: 'gate', title: 'Открывал ворота', hint: 'Помоги открыть ворота на карте. После открытия его уже не получить' },
+  { key: 'stars60', stat: 'mapstars', need: 60, tier: 4, icon: 'star', title: 'Без единой царапины', hint: 'Собери все 60 звёзд первой земли' },
+  { key: 'fish5', stat: 'fish', need: 5, tier: 2, icon: 'fish', title: 'Терпеливый', hint: 'Вытащи из озера пять разных находок' },
+  { key: 'cave', stat: 'cave', need: 3, tier: 3, icon: 'moon', secret: true, title: 'Голос из темноты', hint: 'Ты приходил к пещере, пока она не ответила' },
   { key: 'found', stat: 'found', need: 1, tier: 3, icon: 'mask', secret: true, title: 'Знакомый незнакомца', hint: 'Ты заметил того, кого не должно было быть' },
   { key: 'stub', stat: 'stub', need: 1, tier: 2, icon: 'heart', secret: true, title: 'Не сдаюсь', hint: 'Десять турниров без единого финала, и ты всё ещё здесь' },
   { key: 'double', stat: 'beatch', need: 2, tier: 4, icon: 'star', secret: true, title: 'Гроза эфира', hint: 'Ты обыграл двух разных стримеров' },
@@ -35,7 +42,9 @@ export function bagStore(db, one, quest, clans) {
         count(distinct coalesce(l.chan_uid::text, l.channel)) filter (where l.kind = 'beat')::int as beatch
       from ledger l left join tournaments t on t.id = l.tournament_id where l.user_id = $1 and l.kind in ('play', 'win', 'champ', 'final', 'beat', 'fan')`, [u]);
     const x = await one(`select (select count(*)::int from trophy_own where user_id = $1) as trophies, (select count(*)::int from trophy_own o join trophies t on t.id = o.trophy_id where o.user_id = $1 and t.kind = 'found') as found,
-        (select count(*)::int from clan_members where user_id = $1) as clan, (accent <> '' or motto <> '')::int as face from users where id = $1`, [u]);
+        (select count(*)::int from clan_members where user_id = $1) as clan, (accent <> '' or motto <> '')::int as face,
+        (select count(*)::int from trek where user_id = $1 and level % 4 = 0) as bosses, (select coalesce(sum(stars), 0)::int from trek where user_id = $1) as mapstars,
+        (select count(*)::int from gate_help h join gates g on g.n = h.gate and g.opened_at is not null where h.user_id = $1) as gate, (select count(*)::int from items where user_id = $1 and key not in ('key', 'stone')) as fish, coalesce((select cave::int from lake where user_id = $1), 0) as cave from users where id = $1`, [u]);
     return { ...s, ...x, stub: s.tours >= 10 && !s.champ ? 1 : 0 };
   };
   return {
@@ -45,7 +54,9 @@ export function bagStore(db, one, quest, clans) {
       const rank = new Map((await db.q('select a.key, (select count(*)::int from achievements b where b.key = a.key and b.id <= a.id) as n from achievements a where a.user_id = $1', [user])).rows.map(r => [r.key, r.n]));
       const achs = ACH.map(a => { const h = had.get(a.key), base = { key: a.key, tier: a.tier, got: !!h };
         return h ? { ...base, icon: a.icon, title: a.title, hint: a.hint, secret: !!a.secret, at: h.got_at, n: rank.get(a.key), fresh: fresh.has(a.key) } : a.secret ? { key: 'secret' + ACH.indexOf(a), tier: a.tier, got: false, secret: true } : { ...base, icon: a.icon, title: a.title, hint: a.hint, have: Math.min(a.need, s[a.stat]), need: a.need }; });
-      return { achs, trophies: await quest.trophies(user), worn: await quest.worn(user), look: await clans.lookOf(user, true), clan: await clans.clanOf(user, true) };
+      const own = new Map((await db.q('select key, n, at from items where user_id = $1', [user])).rows.map(r => [r.key, r]));
+      const items = ITEMS.map(({ w, ...i }, k) => { const h = own.get(i.key); return h ? { ...i, got: true, n: h.n, at: h.at } : i.secret ? { key: 'hid' + k, tier: i.tier, got: false, secret: true } : { ...i, got: false }; });
+      return { achs, items, trophies: await quest.trophies(user), worn: await quest.worn(user), look: await clans.lookOf(user, true), clan: await clans.clanOf(user, true) };
     },
   };
 }

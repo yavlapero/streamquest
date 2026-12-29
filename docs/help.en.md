@@ -25,6 +25,16 @@ Running tournaments live in the server's memory. If the server updates or restar
 ### Was my opponent a bot?
 A tournament can include test bots. They are marked in the streamer's panel, and beating them gives no points.
 
+## Map
+### What do I do on the map?
+Follow the road and beat the opponents in order, there are twenty. Every fourth is a boss and drops a key. The more health you have left, the more stars you get. Each opponent card tells you how they fight.
+### How does the gate open?
+Together. Every win of a signed-in player adds to the shared count, up to five a day per person. When the count is reached, the gate opens for everyone, forever, and the names of those who helped stay in the chronicle.
+### My win did not count. Why?
+The server replays every fight from your button presses. If the connection dropped before sending, the win may not have arrived. Twitch accounts under a week old can play the map, but do not add to the shared count yet.
+### What are the odds at the lake?
+Common catch 66%, rare 26%, epic 5%, legendary 3%. Fishing is free, once an hour, and you cannot buy a try.
+
 ## Points, trophies, seasons
 ### What gives points?
 Taking part 10, match win 15, qualifier win 50, final against the streamer 25, beating the streamer 100, guessing the qualifier winner 10. Points count if at least two people played.

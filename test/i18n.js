@@ -17,7 +17,7 @@ for (const f of fs.readdirSync(D + 'public')) {
     const h = s.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<!--[\s\S]*?-->/g, ''); for (const p of h.split(/<[^>]*>/)) add(p.replace(/&nbsp;/g, ' '), f);
     for (const m of h.matchAll(/(?:placeholder|aria-label|title|alt)="([^"]*)"/g)) add(m[1], f); }
 }
-for (const f of ['server.js', 'room.js', 'store.js', 'auth.js', 'clans.js', 'quest.js', 'bag.js', ...fs.readdirSync(D + 'games').map(x => 'games/' + x)]) js(fs.readFileSync(D + f, 'utf8'), f);
+for (const f of ['server.js', 'room.js', 'store.js', 'auth.js', 'clans.js', 'quest.js', 'bag.js', 'map.js', ...fs.readdirSync(D + 'games').map(x => 'games/' + x)]) js(fs.readFileSync(D + f, 'utf8'), f);
 
 // служебные записи сервера: людям не показываются
 const SKIP = new Set([
@@ -38,6 +38,9 @@ const SKIP = new Set([
  "лавка:",
  "пульт:",
  "инвентарь:",
+ "карта:",
+ "Ворота открыты! Помогали: {}",
+ "{} победил на карте: {}",
  "кланы:",
  "трофей:",
  "студия:",

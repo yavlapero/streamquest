@@ -27,6 +27,8 @@ function knobs() {
   const live = D.world.stranger;
   $('stt').textContent = live && W.stranger === live ? D.wild ? `Он на трибуне. Осталось трофеев: ${D.wild} из ${live}.` : `Все ${live} трофеев нашли. Убери его и выпусти снова, будет новая серия.` : 'Фигура в капюшоне появится в толпе на главной. Кто заметит и нажмёт, получит трофей с номером. Больше таких не будет.';
   $('str').replaceChildren(...[[0, 'Его нет'], [10, '10 трофеев'], [30, '30'], [100, '100']].map(([n, t]) => btn(t, W.stranger === n, () => set('stranger', n))));
+  { const g = D.gate; $('gtt').textContent = g.opened_at ? `Открыты ${new Date(g.opened_at).toLocaleDateString('ru', { day: 'numeric', month: 'long' })}. Помогали: ${g.people}. Дальше нужна вторая земля.` : `Общий счёт: ${g.total} из ${D.world.gate}, помогают: ${g.people}. Как наберётся, ворота откроются сами и навсегда. Поставишь меньше, чем уже набрано, откроются сразу.`;
+    $('gate').hidden = !!g.opened_at; $('gate').replaceChildren(...[30, 100, 300, 1000, 5000].map(n => btn(`${n} побед`, W.gate === n, () => set('gate', n)))); }
   for (const i of document.querySelectorAll('[data-b]')) if (document.activeElement !== i) i.value = W.board[i.dataset.b];
   if (document.activeElement !== $('boss')) $('boss').value = W.boss.name;
   $('pow').replaceChildren(...['Лёгкий', 'Обычный', 'Злой'].map((t, i) => btn(t, W.boss.power === i, () => set('boss', { ...W.boss, power: i }))));
@@ -35,9 +37,9 @@ function knobs() {
 for (const i of document.querySelectorAll('[data-b]')) i.oninput = () => set('board', { ...W.board, [i.dataset.b]: i.value });
 $('boss').oninput = () => set('boss', { ...W.boss, name: $('boss').value });
 
-const NAME = { sky: 'небо', fall: 'погода', board: 'табло', boss: 'босс', off: 'игры', stranger: 'незнакомец' };
+const NAME = { sky: 'небо', fall: 'погода', board: 'табло', boss: 'босс', off: 'игры', stranger: 'незнакомец', gate: 'ворота' };
 function draft() {
-  const act = document.activeElement, key = act?.closest?.('#sky,#fall,#str,#pow,#gm'), at = key ? [...key.querySelectorAll('button')].indexOf(act) : -1;
+  const act = document.activeElement, key = act?.closest?.('#sky,#fall,#str,#pow,#gm,#gate'), at = key ? [...key.querySelectorAll('button')].indexOf(act) : -1;
   knobs(); if (key && at >= 0) key.querySelectorAll('button')[at]?.focus({ preventScroll: true });
   const live = copy(D.world), ch = Object.keys(NAME).filter(k => JSON.stringify(W[k]) !== JSON.stringify(live[k]));
   $('mon').classList.toggle('draft', ch.length > 0); $('what').textContent = ch.length ? 'Черновик, видишь только ты' : 'Так сейчас у всех';
@@ -70,7 +72,7 @@ function live(l) {
     const p = c.children[1], a = el('a', '', 'Смотреть'); a.href = r.slug ? `/c/${r.slug}` : `/p/${r.code}`; a.target = '_blank'; p.replaceChildren(`${r.game}, ${PH[r.phase] || 'идёт'}. Смотрят: ${r.watch}. `, a);
     c.children[2].hidden = !r.players.length; SQ.troupe(c.children[2], r.players, { size: 2 }); return c;
   }));
-  $('feed').replaceChildren(...(l.feed.length ? l.feed.map(f => { const i = el('li'); i.append(el('time', '', hm(f.at)), el('span', ['launch', 'found', 'win'].includes(f.k) ? 'hot' : '', (f.k === 'launch' ? 'Ты запустил: ' : '') + f.text)); return i; }) : [el('li', '')]));
+  $('feed').replaceChildren(...(l.feed.length ? l.feed.map(f => { const i = el('li'); i.append(el('time', '', hm(f.at)), el('span', ['launch', 'found', 'win', 'gate'].includes(f.k) ? 'hot' : '', (f.k === 'launch' ? 'Ты запустил: ' : '') + f.text)); return i; }) : [el('li', '')]));
   if (!l.feed.length) $('feed').replaceChildren(el('p', '', 'Пока тихо. Открой свой канал, запусти турнир, и он появится здесь.'));
 }
 function all() {

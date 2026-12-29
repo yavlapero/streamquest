@@ -12,14 +12,14 @@ Qué sabemos de ti, para qué y cómo borrarlo. En vigor desde el 25 de diciembr
 ## Qué guardamos
 **Si juegas como invitado:** el nick mientras dura el torneo. Vive en la memoria del servidor y no llega a la base de datos. Si lanzas un torneo como invitado, el nombre de canal que escribiste queda en el historial de puntos de quienes jugaron.
 **Si entras con Twitch:** número de cuenta de Twitch, usuario, nombre, enlace al avatar, fecha de creación de la cuenta de Twitch y fecha de la última entrada.
-**Cuando juegas:** los puntos y por qué se dieron, en qué canal, trofeos, logros, puestos, pases y clan.
+**Cuando juegas:** los puntos y por qué se dieron, en qué canal, trofeos, logros, puestos, pases y clan. En el mapa: rivales vencidos, estrellas, hallazgos y tu aporte a la puerta. Las pulsaciones del combate solo sirven para repasarlo, no las guardamos.
 **Lo que escribes:** lema, frase de victoria, nombre y lema del clan, respuestas al streamer al comprar en la tienda y mensajes para nosotros.
 **Si un streamer activó los tickets o el pase por horas:** cuántos minutos estuviste en el chat de su directo. Una vez por minuto Twitch nos da la lista de personas de ese chat y contamos el tiempo solo a quienes tienen cuenta de StreamQuest. A los demás no los registramos.
 **Si eres streamer:** diseño del canal, imágenes, artículos, torneos y, si diste acceso al chat, las claves de Twitch. Se guardan cifradas.
 **Datos técnicos:** la dirección IP la tenemos solo en la memoria del servidor, para frenar el spam. El alojamiento lleva sus propios registros de peticiones.
 
 ## Qué ve todo el mundo
-Nick, avatar, puntos, trofeos, nivel, clan y tu puesto en la clasificación. El lema y la frase de victoria aparecen tras la revisión. Tus respuestas en la tienda las ve solo ese streamer. Los minutos vistos los ves tú; los demás solo ven que has conseguido el pase.
+Nick, avatar, puntos, trofeos, nivel, clan y tu puesto en la clasificación. En el mapa: tu nombre junto a la hoguera si has peleado hace poco, y tu nombre en la crónica si fuiste el primero o ayudaste a abrir la puerta. El lema y la frase de victoria aparecen tras la revisión. Tus respuestas en la tienda las ve solo ese streamer. Los minutos vistos los ves tú; los demás solo ven que has conseguido el pase.
 
 ## Para qué y con qué base
 - Para que la web funcione: entrada, torneos, puntos, clanes y tienda. Base: el contrato contigo, es decir, las [normas](/rules).
@@ -53,6 +53,6 @@ Se puede tener cuenta desde los 14 años, o desde más si tu país lo exige. Los
 No hay cookies de publicidad ni de analítica, por eso no ves un cartel enorme. Solo hay lo necesario para funcionar:
 - **sq_s**: recuerda que has entrado. 30 días.
 - **sq_st**: protege la entrada con Twitch. 10 minutos.
-- **En la memoria del navegador**: idioma elegido, tu sitio en el torneo, tu luchador, el nick que escribiste en la portada, si se muestra el reproductor de Twitch y el último panel de streamer. Se queda en tu dispositivo.
+- **En la memoria del navegador**: idioma elegido, tu sitio en el torneo, tu luchador, el nick que escribiste en la portada, tus victorias del mapa antes de entrar, si se muestra el reproductor de Twitch y el último panel de streamer. Se queda en tu dispositivo.
 Los avatares vienen de los servidores de Twitch, así que Twitch ve la IP de tu dispositivo al cargar la imagen.
 El reproductor y el chat de Twitch se cargan solo si pulsas «Mostrar stream y chat». Entonces Twitch puede poner sus propias cookies y conocerá tu IP. Si cambias de idea, pulsa «Ocultar stream y chat».

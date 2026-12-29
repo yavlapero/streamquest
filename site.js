@@ -38,7 +38,7 @@ export function siteStore(db, one) {
     await q('update tournaments set channel = $2 where channel = $1 or owner = $3', [u.login, dead, user]);
     await q('update shop_orders set note = null where buyer = $1 or owner = $1', [user]);
     await q('update shop_items set active = false, deleted = true, title = \'\', descr = \'\', ask = null, image_id = null where owner = $1', [user]);
-    for (const t of ['achievements', 'twitch_tokens', 'channels', 'images', 'notices']) await q(`delete from ${t} where user_id = $1`, [user]);
+    for (const t of ['achievements', 'trek', 'trek_runs', 'gate_help', 'lake', 'items', 'twitch_tokens', 'channels', 'images', 'notices']) await q(`delete from ${t} where user_id = $1`, [user]);
     await q('delete from watch where user_id = $1 or chan_uid = $1', [user]);
     await q("update cups set status = case when status = 'open' then 'cancelled' else status end, title = '', prize = '' where owner = $1", [user]);
     await q('delete from cup_progress where user_id = $1 and pass_no is null', [user]);
@@ -64,6 +64,10 @@ export function siteStore(db, one) {
       cups: await all('select c.title, p.minutes, p.pass_no, p.pass_via, p.pass_at from cup_progress p join cups c on c.id = p.cup_id where p.user_id = $1', [user]),
       trophies: await all('select t.title, o.no, t.supply, o.got_at from trophy_own o join trophies t on t.id = o.trophy_id where o.user_id = $1', [user]),
       achievements: await all('select key, got_at from achievements where user_id = $1', [user]),
+      map: await all('select level, stars, at from trek where user_id = $1 order by level', [user]),
+      gate: await all('select gate, wins from gate_help where user_id = $1', [user]),
+      items: await all('select key, n, at from items where user_id = $1', [user]),
+      chronicle: await all('select key, at from chronicle where user_id = $1', [user]),
       clan: await one('select c.name, c.tag, m.joined_at, c.leader = m.user_id as leader from clan_members m join clans c on c.id = m.clan_id where m.user_id = $1', [user]) || null,
       orders: await all('select title, price, note, status, created_at from shop_orders where buyer = $1', [user]),
       channel: await one('select title, sub, accent, lang, tickets, updated_at from channels where user_id = $1', [user]) || null,
@@ -82,6 +86,7 @@ export function siteStore(db, one) {
       await db.q(`update shop_orders set note = null where note is not null and done_at < now() - interval '${KEEP.note} days'`);
       await db.q(`delete from messages where created_at < now() - interval '${KEEP.message} days'`);
       await db.q(`delete from notices where created_at < now() - interval '${KEEP.notice} days'`);
+      await db.q(`delete from trek_runs where at < now() - interval '60 days'`);
       const idle = await all(`select id from users u where not deleted and seen_at < now() - interval '${KEEP.idle} days' and not exists (select 1 from ledger where user_id = u.id and created_at > now() - interval '${KEEP.idle} days') limit 200`);
       for (const r of idle) await erase(r.id);
       return idle.map(r => r.id);

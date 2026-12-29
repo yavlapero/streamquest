@@ -15,7 +15,7 @@
 
   // один боец. x — середина ног, d — куда смотрит, s — поза, t — сколько секунд в позе
   function fighter(c, x, d, look, s, t, now, o = {}) {
-    const L = LOOKS[look] || LOOKS[0], R = (col, px, py, w, h) => { c.fillStyle = o.flash ? '#fff' : col; c.fillRect(Math.round(x + (d > 0 ? px : -px - w)), Math.round(GY + py), Math.round(w), Math.round(h)); };
+    const L = typeof look === 'object' && look ? look : LOOKS[look] || LOOKS[0], z = o.z || 1, R = (col, px, py, w, h) => { c.fillStyle = o.flash ? '#fff' : col; const a = Math.round(x + (d > 0 ? px : -px - w) * z), b = Math.round(GY + py * z); c.fillRect(a, b, z === 1 ? Math.round(w) : Math.round(x + (d > 0 ? px + w : -px) * z) - a, z === 1 ? Math.round(h) : Math.round(GY + (py + h) * z) - b); };
     let lean = 0, dy = 0, legA = 0, legB = 0, fA = [7, -19], fB = [3, -17], head = 0, kick = 0;
     const br = Math.sin(now / 260 + (d > 0 ? 0 : 2));
     if (s === 'idle') { dy = br > 0 ? 0 : 1; fA = [8, -20 + dy]; fB = [4, -18 + dy]; }
@@ -29,7 +29,7 @@
     if (s === 'hurt') { lean = -5; head = -2; fA = [2, -14]; fB = [-4, -16]; legA = 2; legB = -4; }
     if (s === 'dizzy') { lean = Math.sin(now / 90) * 2; dy = 3; head = Math.cos(now / 90) * 2; fA = [5, -9]; fB = [-3, -9]; }
     if (s === 'win') { const j = Math.abs(Math.sin(now / 150)) * 4; dy = -j; fA = [6, -34]; fB = [-6, -34]; }
-    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(Math.round(x - 9), GY - 1, 18, 2);
+    c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(Math.round(x - 9 * z), GY - 1, Math.round(18 * z), 2);
     if (s === 'ko') { // лежит на спине
       const u = Math.min(1, t / 0.35), y = -4 - Math.sin(u * 3.14) * 10;
       R(L.p, 2, y, 11, 4); R(L.a, 12, y, 3, 4); R(L.b, -9, y - 2, 12, 6); R(L.s, -16, y - 2, 7, 6); R('#222', -14, y - 1, 1, 2); return;
@@ -53,10 +53,41 @@
     if (L.h === 'astro') { R('#fff', hx - 2, hy - 2, 13, 12); R('#1d2b53', hx + 2, hy + 1, 9, 6); R(L.a, hx + 8, hy + 2, 2, 2); }
     if (L.h === 'chef') { R('#fff', hx - 1, hy - 6, 11, 5); R('#fff', hx, hy - 2, 9, 2); R('#663931', hx + 5, hy + 6, 5, 2); }
     if (L.h === 'robo') { R('#6b7280', hx - 1, hy - 1, 11, 10); R(L.a, hx + 5, hy + 2, 3, 3); R('#6b7280', hx + 4, hy - 4, 1, 3); R('#ff4d3d', hx + 3, hy - 6, 3, 2); }
-    if (L.h !== 'weld' && L.h !== 'astro' && L.h !== 'robo') R('#222', hx + 6, hy + 3, 1, 2);
+    // соперники с карты
+    const h = L.h;
+    if (h === 'cap') { R('#f4f4f8', hx - 1, hy - 3, 11, 3); R(L.b, hx - 1, hy - 1, 11, 2); R(L.a, hx + 6, hy - 1, 3, 1); if (o.big) R('#3b2a1c', hx + 3, hy + 6, 7, 3); }
+    if (h === 'straw') { R('#e0b050', hx - 4, hy, 17, 2); R('#f7d982', hx - 1, hy - 4, 11, 4); R(L.a, hx - 1, hy - 1, 11, 1); }
+    if (h === 'hood') { R(L.b, hx - 2, hy - 2, 12, 4); R(L.b, hx - 2, hy - 2, 3, 13); R('rgba(0,0,0,.35)', hx + 1, hy + 2, 8, 2); }
+    if (h === 'horn') { R('#2a1d1a', hx - 1, hy - 1, 11, 3); R(L.a, hx - 4, hy - 4, 3, 4); R(L.a, hx - 3, hy - 1, 4, 2); R(L.a, hx + 10, hy - 4, 3, 4); R(L.a, hx + 8, hy - 1, 4, 2); R('#e8b284', hx + 7, hy + 5, 5, 4); R('#ffd83d', hx + 11, hy + 8, 2, 2); }
+    if (h === 'shroom') { R(L.a, hx - 4, hy - 4, 17, 5); R(L.a, hx - 2, hy - 6, 13, 2); R('#fff', hx, hy - 4, 2, 2); R('#fff', hx + 6, hy - 5, 2, 2); R('#fff', hx + 10, hy - 2, 2, 1); }
+    if (h === 'beard') { R(L.a, hx - 1, hy - 2, 11, 3); R(L.a, hx, hy + 5, 10, 5); R(L.a, hx + 2, hy + 10, 6, 2); }
+    if (h === 'leaf') { R('#3b2a1c', hx - 3, hy - 8, 2, 7); R('#3b2a1c', hx - 6, hy - 7, 3, 2); R('#3b2a1c', hx + 9, hy - 8, 2, 7); R('#3b2a1c', hx + 11, hy - 6, 3, 2); R(L.a, hx - 2, hy - 2, 13, 4); R(L.a, hx - 3, hy + 1, 2, 7); R(L.a, hx + 1, hy + 7, 9, 4); }
+    if (h === 'scarf') { R(L.a, hx - 1, hy - 2, 11, 4); R(L.b, hx + 1, hy - 1, 2, 1); R(L.b, hx + 5, hy, 2, 1); R(L.a, hx - 4, hy + 2, 4, 3); }
+    if (h === 'weed') { for (let k = 0; k < 5; k++) R(k % 2 ? L.a : L.b, hx - 2 + k * 2, hy - 3, 2, 4 + (k * 5) % 7); R(L.b, hx - 3, hy, 2, 12); }
+    if (h === 'frog') { R(L.s, hx - 2, hy + 1, 14, 9); R(L.s, hx, hy - 4, 4, 5); R(L.s, hx + 7, hy - 4, 4, 5); R(L.a, hx + 1, hy - 3, 3, 3); R(L.a, hx + 8, hy - 3, 3, 3); R('#222', hx + 2, hy - 2, 1, 2); R('#222', hx + 9, hy - 2, 1, 2); R('#24382c', hx + 2, hy + 6, 10, 1); }
+    if (h === 'helm') { R('#c3cddc', hx - 1, hy - 2, 11, 7); R('#6b7689', hx + 3, hy + 2, 7, 2); R(L.a, hx + 1, hy - 7, 3, 5); R(L.a, hx - 3, hy - 6, 4, 3); }
+    if (h === 'gate') { R('#ffb800', hx - 2, hy - 2, 13, 5); R('#ffb800', hx - 2, hy + 3, 3, 7); R('#ffdf6b', hx - 2, hy - 2, 13, 1); R('#ffb800', hx + 3, hy - 6, 3, 4); R(L.a, hx + 3, hy + 4, 2, 2); R(L.a, hx + 7, hy + 4, 2, 2); }
+    if (!['weld', 'astro', 'robo', 'frog', 'gate'].includes(h)) R('#222', hx + 6, hy + 3, 1, 2);
     arm(fA, L.b);
     if (s === 'dizzy') for (let k = 0; k < 3; k++) R('#fbf236', hx + 3 + Math.cos(now / 130 + k * 2.1) * 9, hy - 5 + Math.sin(now / 130 + k * 2.1) * 2, 2, 2);
-    if (s === 'block') { c.fillStyle = 'rgba(95,205,228,.5)'; c.fillRect(Math.round(x + (d > 0 ? 11 : -13)), GY - 32, 2, 28); }
+    if (s === 'block') { c.fillStyle = 'rgba(95,205,228,.5)'; c.fillRect(Math.round(x + (d > 0 ? 11 : -13) * z), Math.round(GY - 32 * z), 2, Math.round(28 * z)); }
+  }
+
+  // места на карте: берег, луг, лес, болото, скалы
+  const LAND = [
+    { sky: ['#6fc3f0', '#93d6f5', '#b8e6f7', '#ffe9c4'], far: '#4aa0d8', mid: '#2f7fc0', g: '#e8c98a', g2: '#d3b06e' }, { sky: ['#7ec8f2', '#a5dcf5', '#cdeef5', '#f3f6d8'], far: '#7fbf8a', mid: '#5fae45', g: '#6fbf4f', g2: '#559a3c' },
+    { sky: ['#2f6f6a', '#3f8a78', '#5fa882', '#8fc58a'], far: '#2a5f4f', mid: '#1f4a3a', g: '#3f8f4a', g2: '#2f7239' }, { sky: ['#3a3f58', '#4f5f6a', '#6b8074', '#93a07c'], far: '#3f5a50', mid: '#2f463e', g: '#4f7f5a', g2: '#3c6348' }, { sky: ['#5a4a8a', '#8a5f9a', '#c97f92', '#f3b58a'], far: '#6e5f92', mid: '#4f4670', g: '#8f8aa0', g2: '#726d88' }];
+  const lands = {};
+  function field(n) {
+    if (lands[n]) return lands[n]; const L = LAND[n] || LAND[0], cv = lands[n] = el('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d'), r = (col, x, y, w, h) => { c.fillStyle = col; c.fillRect(x, y, w, h); }; let seed = 11 + n * 97; const rnd = k => (seed = (seed * 16807) % 2147483647) % k;
+    L.sky.forEach((k, i) => r(k, 0, i * 16, W, 17)); if (n < 2) for (let i = 0; i < 4; i++) { const x = rnd(W), y = 20 + rnd(18); r('#fff', x, y, 18, 3); r('#fff', x + 4, y - 2, 9, 2); }
+    if (n === 0) { r(L.far, 0, 56, W, 24); for (let i = 0; i < 40; i++) r(i % 3 ? L.mid : '#cfeefa', rnd(W), 58 + rnd(20), 6, 1); r('#5b3421', 118, 62, 26, 5); r('#fff1e0', 130, 40, 2, 22); r('#fff', 132, 42, 10, 16); }
+    if (n === 1) { for (let x = 0; x < W; x++) { const y = 62 + Math.round(Math.sin(x / 23) * 5); r(L.far, x, y, 1, 30); } r('#e9e0cc', 116, 44, 12, 26); r('#a8434a', 114, 40, 16, 5); for (const [a, b] of [[-12, -12], [12, 12], [-12, 12], [12, -12]]) for (let k = 2; k < 12; k++) r('#6b4a2b', 121 + Math.round(a * k / 12), 44 + Math.round(b * k / 12), 2, 2); }
+    if (n === 2) for (const [col, y0, step] of [[L.far, 34, 13], [L.mid, 44, 17]]) for (let x = -6; x < W; x += step) { const h = y0 - rnd(12); for (let k = 0; k < 5; k++) r(col, x + 6 - k * 2, h + k * 7, 4 + k * 4, 8); r('#2a1d14', x + 6, h + 34, 4, 20); }
+    if (n === 3) { r(L.far, 0, 58, W, 24); for (let i = 0; i < 16; i++) { const x = rnd(W), h = 10 + rnd(16); r(L.mid, x, 78 - h, 2, h); r('#7a5a34', x - 1, 76 - h, 4, 5); } r('#f3f0c0', 24, 26, 9, 9); r('rgba(200,220,190,.22)', 0, 66, W, 5); r('rgba(200,220,190,.16)', 0, 54, W, 4); }
+    if (n === 4) for (const [col, y0, step] of [[L.far, 24, 34], [L.mid, 42, 27]]) for (let x = -20; x < W; x += step) { const h = y0 + rnd(12); for (let k = 0; k < 60; k++) r(col, x + 18 - (k >> 1), h + k, 2 + k, 1); if (y0 < 30) { r('#efeaff', x + 16, h, 5, 5); r('#efeaff', x + 14, h + 4, 9, 2); } }
+    r(L.g2, 0, 78, W, 2); r(L.g, 0, 80, W, 28); for (let i = 0; i < 90; i++) r(i % 4 ? L.g2 : PX.mix(L.g, '#ffffff', 0.25), rnd(W), 82 + rnd(26), n === 1 || n === 2 ? 1 : 3, n === 1 || n === 2 ? 3 : 1);
+    return cv;
   }
 
   // крыша ночью: город, вывеска, толпа. Рисуем один раз
@@ -84,7 +115,7 @@
     else F = frame(root, `${stage}<div class="fg-looks" data-k="looks" hidden></div>
       <div class="fg-pad" data-k="pad"><button type="button" data-b="L" aria-label="Влево">◀</button><button type="button" data-b="R" aria-label="Вправо">▶</button>
       <button type="button" class="bl" data-b="B">Блок</button><button type="button" class="ja" data-h="0">Быстрый</button><button type="button" class="he" data-h="1">Сильный</button></div>
-      <p class="fg-tip">Быстрый сбивает замах. Сильный пробивает блок. Блок ловит быстрый.</p>`);
+      <p class="fg-tip" data-k="tip">Быстрый сбивает замах. Сильный пробивает блок. Блок ловит быстрый.</p>`);
     const q = s => root.querySelector(s), cv = q('canvas'), ctx = cv.getContext('2d'), big = q('.fg-big'), ps = [...root.querySelectorAll('.fg-p')], tm = q('.fg-t');
     ctx.imageSmoothingEnabled = false;
     let V = null, M0 = null, snap = null, at = 0, X = [32, 68], fx = [], shake = 0, freeze = 0, hitAt = [0, 0], held = {}, sent = -1, pred = null, raf = 0, prev = performance.now(), lookSig = '', bigT = 0, crowd = 0, end = 0;
@@ -120,7 +151,7 @@
       const d = { T: s.T, on: !!s.on, f: s.f.map(a => ({ x: a[0] / 10, hp: a[1], rage: a[2], s: ST[a[3]], t: a[4] / 100, look: a[5], lock: !!a[6] })) };
       const fresh = snap && d.on && !snap.on;
       snap = d; at = performance.now();
-      if (fresh) say(`Раунд ${V.round}`, 900);
+      if (fresh) say(V.c.WINS > 1 ? `Раунд ${V.round}` : 'Бой!', 900);
       for (const e of s.e || []) {
         const f = d.f[e[1]], x = f.x / 100 * W;
         if (e[0] === 'h' || e[0] === 'x') {
@@ -139,8 +170,8 @@
       if (!V || !snap) return;
       ps.forEach((p, i) => {
         const f = snap.f[i]; p.children[0].textContent = (M0.names[V.ids[i]] || '—') + (i === me() ? ' (ты)' : '');
-        p.querySelector('.fg-hp i').style.width = f.hp + '%'; p.classList.toggle('low', f.hp <= 25); p.querySelector('.fg-ra i').style.width = f.rage + '%'; p.classList.toggle('full', f.rage >= 100);
-        p.querySelector('em').textContent = '●'.repeat(V.wins[i]) + '○'.repeat(Math.max(0, V.c.WINS - V.wins[i])); p.querySelector('em').setAttribute('aria-label', `Раунды: ${V.wins[i]}`);
+        const mx = V.max?.[i] || 100, pc = Math.min(100, 100 * f.hp / mx); p.querySelector('.fg-hp i').style.width = pc + '%'; p.classList.toggle('low', pc <= 25); p.querySelector('.fg-ra i').style.width = f.rage + '%'; p.classList.toggle('full', f.rage >= 100);
+        p.querySelector('em').hidden = V.c.WINS < 2; p.querySelector('em').textContent = '●'.repeat(V.wins[i]) + '○'.repeat(Math.max(0, V.c.WINS - V.wins[i])); p.querySelector('em').setAttribute('aria-label', `Раунды: ${V.wins[i]}`);
       });
       if (!spec && me() >= 0) root.querySelector('.he').classList.toggle('fire', snap.f[me()].rage >= 100);
     }
@@ -162,16 +193,18 @@
       });
       shake *= 0.86; const sx = shake > 0.4 ? Math.round((Math.random() - 0.5) * shake) : 0, sy = shake > 0.4 ? Math.round((Math.random() - 0.5) * shake) : 0;
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.setTransform(1, 0, 0, 1, sx, sy + OY);
-      ctx.drawImage(back(), 0, 0);
+      ctx.drawImage(V.land == null ? back() : field(V.land), 0, 0);
+      if (V.land == null) {
       // болельщики за ограждением подпрыгивают после удачных ударов
       for (let k = 0; k < 24; k++) { const j = now < crowd + 500 ? Math.abs(Math.sin(now / 70 + k)) * 4 : Math.sin(now / 500 + k * 1.7) > 0.7 ? 1 : 0; ctx.fillStyle = k % 5 === 0 ? '#4a3a72' : '#221b3d'; ctx.fillRect(k * 8 + 1, 69 - j, 5, 5); ctx.fillRect(k * 8, 73 - j, 7, 7 + j); }
-      ctx.fillStyle = '#5a4d78'; ctx.fillRect(0, 78, W, 2);
+      ctx.fillStyle = '#5a4d78'; ctx.fillRect(0, 78, W, 2); }
       if (pred && now - pred.t0 > 340) pred = null;
       const order = ['jab', 'heavy', 'rage'].includes(snap.f[0].s) ? [1, 0] : [0, 1];
       for (const i of order) {
         const f = snap.f[i], d = X[i] < X[1 - i] ? 1 : -1; let s = f.s, t = f.t + age;
         if (i === me() && pred) { if (s === pred.s || !['idle', 'fwd', 'back', 'block'].includes(s)) pred = null; else { s = pred.s; t = (now - pred.t0) / 1000; } }
-        fighter(ctx, X[i] / 100 * W, d, f.look, s, t, now, { flash: now - hitAt[i] < 90, rage: f.rage >= 100 && !['ko', 'dizzy'].includes(s) });
+        const px = X[i] / 100 * W, big = V.big?.[i];
+        fighter(ctx, px, d, V.skins?.[i] || f.look, s, t, now, { flash: now - hitAt[i] < 90, big, z: big ? 1.5 : 1, rage: f.rage >= 100 && !['ko', 'dizzy'].includes(s) });
         if (i === me()) { ctx.fillStyle = '#fbf236'; const ax = Math.round(X[i] / 100 * W), ay = GY - 48 + Math.round(Math.sin(now / 200)); ctx.fillRect(ax - 2, ay, 5, 1); ctx.fillRect(ax - 1, ay + 1, 3, 1); ctx.fillRect(ax, ay + 2, 1, 1); }
       }
       fx = fx.filter(p => now - p.t0 < p.life);
@@ -182,7 +215,7 @@
     function looks() {
       const box = F.k('looks'), show = V.canLook && me() >= 0; box.hidden = !show; F.k('pad').classList.toggle('dim', show);
       const sig = show + ':' + V.looks[me()]; if (!show || sig === lookSig) return; lookSig = sig;
-      box.replaceChildren(...LOOKS.map((L, i) => { const b = el('button'), c = el('canvas'); b.type = 'button'; c.width = 34; c.height = 44; const x = c.getContext('2d'); x.translate(16, 44 - GY - 2); fighter(x, 0, 1, i, 'idle', 0, 0); b.append(c); b.setAttribute('aria-label', L.n); b.title = L.n; b.setAttribute('aria-pressed', String(i === V.looks[me()])); b.onclick = () => { try { localStorage.setItem('sq-fighter', i); } catch {} g({ k: 'look', c: i }); }; return b; }));
+      box.replaceChildren(...LOOKS.slice(0, V.c.LOOKS).map((L, i) => { const b = el('button'), c = el('canvas'); b.type = 'button'; c.width = 34; c.height = 44; const x = c.getContext('2d'); x.translate(16, 44 - GY - 2); fighter(x, 0, 1, i, 'idle', 0, 0); b.append(c); b.setAttribute('aria-label', L.n); b.title = L.n; b.setAttribute('aria-pressed', String(i === V.looks[me()])); b.onclick = () => { try { localStorage.setItem('sq-fighter', i); } catch {} g({ k: 'look', c: i }); }; return b; }));
     }
     let asked = false;
     return {
@@ -197,5 +230,7 @@
       destroy() { cancelAnimationFrame(raf); clearTimeout(bigT); F?.destroy(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', blur); },
     };
   }
+  // портрет бойца для карты: по пояс, шапка целиком
+  SQ.mug = (skin, big) => { const c = el('canvas'); c.width = 30; c.height = 30; const x = c.getContext('2d'); x.translate(14, -GY + 43); fighter(x, 0, 1, skin, 'idle', 0, 400, { big }); return c; };
   SQ.games.fight = (root, g, opts) => make(root, g, !!opts.spec);
 })();

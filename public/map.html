@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<script src="/i18n.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120e20">
+<title>Карта · StreamQuest</title>
+<meta name="description" content="Двадцать соперников, пять боссов и ворота, которые открывают все вместе.">
+<meta property="og:title" content="Карта StreamQuest">
+<meta property="og:description" content="Ворота открывают все вместе. Что за ними, не видел никто.">
+<meta property="og:image" content="/og.png">
+<link rel="preload" href="/f-handjet-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/world.js"></script>
+<link rel="stylesheet" href="/sq.css">
+<link rel="icon" href="/favicon.svg">
+<style>
+body{background:#120e20}
+.in{width:min(1160px,100% - 28px);margin:auto}
+.nav{display:flex;align-items:center;gap:18px;padding:12px 0}.nav .brand{color:#fff;text-decoration:none;margin-right:auto}
+/* карта: рисунок 820×230, --k это сколько точек экрана в одной точке рисунка */
+.map{position:relative;--k:2;background:#07040f;box-shadow:0 -4px 0 #2a2145,0 4px 0 #2a2145}
+.scrl{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;cursor:grab;overscroll-behavior-x:contain}.scrl::-webkit-scrollbar{display:none}.scrl.drag{cursor:grabbing;user-select:none}.scrl.drag button{pointer-events:none}
+.world{position:relative;width:calc(820px*var(--k));height:calc(230px*var(--k));margin:auto}.world canvas.land{display:block;width:100%;height:100%;image-rendering:pixelated}
+.at{position:absolute;left:calc(var(--x)*var(--k)*1px);top:calc(var(--y)*var(--k)*1px)}
+.nd{width:44px;height:44px;margin:-26px 0 0 -22px;padding:0;border:0;background:none;z-index:2}.nd.boss{width:62px;height:62px;margin:-38px 0 0 -31px}
+.nd i{display:block;width:100%;height:100%;transition:transform .12s steps(3)}.nd svg{display:block;width:100%;height:100%}.nd:hover i{transform:translateY(-3px)}
+.nd::after{content:attr(data-s);position:absolute;left:50%;top:100%;transform:translate(-50%,-6px);font-family:var(--disp);font-weight:700;font-size:17px;line-height:1;letter-spacing:-1px;color:var(--y);text-shadow:1px 1px 0 #241203,-1px 1px 0 #241203,1px -1px 0 #241203,-1px -1px 0 #241203,0 2px 0 #241203;white-space:nowrap}
+.nd[aria-pressed=true]::before{content:"";position:absolute;inset:-5px;border-radius:50%;box-shadow:0 0 0 3px #fff}
+.nd.next i{animation:nx 1s steps(4) infinite alternate}@keyframes nx{to{transform:translateY(-5px)}}
+.nd.lock{filter:saturate(.3) brightness(.78)}
+.mg{--s:3px;z-index:3;pointer-events:none;transition:left .9s steps(18),top .9s steps(18)}.mg .guy{position:absolute;left:calc(-8*var(--s));bottom:12px}.mg b{position:absolute;left:0;bottom:calc(16px + 24*var(--s,3px));transform:translateX(-50%);padding:0 6px;background:var(--y);color:#1b1400;font-size:12px;line-height:18px;white-space:nowrap}
+.sp{z-index:1;width:calc(var(--w,40)*var(--k)*1px);height:calc(var(--h,30)*var(--k)*1px);transform:translate(-50%,-50%);border:0;padding:0;background:none}
+.sp span{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);padding:1px 8px 2px;background:#120e20;color:#fff;font-weight:700;font-size:13px;white-space:nowrap;box-shadow:0 0 0 2px #40356a}.sp.hot span{background:var(--ok);color:#04261a;box-shadow:0 0 0 2px #04261a}.sp:hover span,.sp:focus-visible span{background:#fff;color:#120e20}
+.hud{position:absolute;left:14px;top:12px;z-index:4;pointer-events:none}.hud h1{font-size:clamp(34px,5vw,54px);line-height:.95;text-shadow:0 3px 0 #120e20}.hud p{font-weight:700;color:#ece8f8;text-shadow:0 1px 0 #120e20}
+/* под картой: слева кого бить, справа ворота */
+.duo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;margin-top:22px;align-items:stretch}
+.card{background:#1d1733;box-shadow:inset 0 0 0 4px #2f2650;padding:20px}
+.foe{display:grid;grid-template-columns:132px minmax(0,1fr);gap:4px 20px;align-content:start}.foe .pic{grid-row:1/4;background:linear-gradient(#2a1b57 0 55%,#45246b 0);display:grid;place-items:end center;height:132px;overflow:hidden}.foe .pic canvas{width:120px;height:120px;image-rendering:pixelated}.foe.lk .pic canvas{filter:brightness(0) opacity(.6)}
+.foe small{color:#b9afd8;font-size:14px;font-weight:600}.foe small em{font-style:normal;color:#1b1400;background:var(--y);padding:0 7px;margin-left:8px;font-weight:800}.foe h2{font-size:clamp(34px,4.4vw,46px);line-height:.95}.foe p{color:#d5d0e6;line-height:1.45}.foe .st{font-size:26px;letter-spacing:2px;color:#4c4078;font-family:var(--disp);line-height:1}.foe .st b{color:var(--y)}.foe .acts{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.foe .go{flex:1;min-width:180px;min-height:60px;font-size:19px}
+.gate h2{font-size:clamp(30px,3.6vw,40px);line-height:1}.gate p{color:#d5d0e6;margin-top:8px}.gate .big{display:flex;align-items:baseline;gap:8px;margin:14px 0 8px;color:#b9afd8;font-weight:700}.gate .big b{font-family:var(--disp);font-size:56px;line-height:.8;color:#fff}
+.gbar{height:22px;background:#0c0818;box-shadow:inset 0 0 0 3px #40356a;padding:5px}.gbar i{display:block;height:100%;background:var(--y);transition:width .5s steps(10)}
+.gate .day{font-size:14px;color:#b9afd8}.gate .who{min-height:22px;color:var(--ok);font-weight:700;font-size:15px}.gate .twb{margin-top:14px}
+.hist{margin-top:46px}.hist h2{font-size:clamp(38px,5vw,60px);line-height:1}.hist>p{color:var(--soft);max-width:38em;margin-top:6px}
+.tab{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:22px;padding:0;list-style:none}
+.tab li{position:relative;background:#2f2a4a;box-shadow:inset 0 4px 0 #4a4470,inset 0 -6px 0 #1f1b33;padding:18px 16px 20px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.tab li.no{background:#1a1629;box-shadow:inset 0 0 0 3px #2a2442;color:#8d83ab}.tab .medal{width:52px;height:52px}.tab .no .medal{filter:grayscale(1) brightness(.4)}
+.tab h3{font-family:var(--disp);font-weight:700;font-size:25px;line-height:1}.tab p{font-size:14.5px;line-height:1.4;color:#d5d0e6;overflow-wrap:anywhere}.tab .no p{color:#8d83ab}.tab .no h3{color:#b9afd8}.tab a{color:var(--y);font-weight:700}.tab time{font-size:13px;color:#a79dcb}.tab li.gt{grid-column:1/-1}.tab .hl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;font-weight:600}
+/* окно у озера, пещеры, костра */
+.dlg{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(7,4,15,.74)}.dlg>div{width:min(440px,100%);max-height:90vh;overflow:auto;background:#1d1733;box-shadow:inset 0 0 0 4px #40356a;padding:24px 22px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}.dlg .medal{width:104px;height:104px}.dlg h2{font-size:40px;line-height:.95}.dlg p{color:#d5d0e6;line-height:1.5}.dlg .btn,.dlg .go{width:100%;min-height:52px;margin-top:4px}.dlg .ti{font-weight:700;color:var(--y)}.dlg .ppl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;font-size:13px;font-weight:600}.dlg .ppl span{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:90px;overflow:hidden}
+/* бой на весь экран */
+.arena{position:fixed;inset:0;z-index:50;background:#07040f;overflow:auto;display:grid;align-items:center;justify-items:center;padding:max(10px,env(safe-area-inset-top)) 10px calc(14px + env(safe-area-inset-bottom))}.arena>div{width:min(860px,100%,calc((100dvh - 270px)*1.78));min-width:min(100%,340px);position:relative}.arena .quit{position:absolute;right:0;top:0;border:0;background:none;color:#b9afd8;font-weight:700;text-decoration:underline;text-underline-offset:4px;padding:4px 0;font-size:15px;z-index:2}.arena .g-head span{display:none}
+.arena .fg-looks{position:absolute;left:0;right:0;bottom:178px;padding:8px;background:rgba(11,10,22,.86);z-index:2}
+.end{position:fixed;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:12px;padding:20px;text-align:center;background:rgba(7,4,15,.88)}.end .strs{display:flex;gap:8px}.end .strs i{width:74px;height:74px}.end .strs i:nth-child(2){margin-top:-14px}.end .strs .off{filter:grayscale(1) brightness(.3)}.end .strs .on{animation:drop .4s cubic-bezier(.2,1.4,.4,1) backwards}.end .strs svg{width:100%;height:100%}
+.end h2{font-size:clamp(46px,9vw,84px);line-height:.88}.end p{max-width:30em;color:#ece8f8;font-size:17px;line-height:1.45}.end p.k{color:var(--y);font-weight:700}.end .run{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}.end .run>*{min-height:58px;font-size:18px;padding-inline:24px}.end .twb{text-align:center}
+@media(max-width:820px){.duo{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:14px}.card{padding:14px}.foe{grid-template-columns:96px minmax(0,1fr);gap:2px 14px}.foe .pic{height:104px}.foe .pic canvas{width:96px;height:96px}.tab{grid-template-columns:1fr 1fr;gap:8px}.tab li{padding:14px 12px 16px}.tab h3{font-size:22px}.hist{margin-top:34px}}
+@media(max-width:760px){.nd{width:40px;height:40px}.mg{--s:2px}.foe .acts .go{min-height:56px}}
+@media(max-width:360px){.tab{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.nd.next i{animation:none}.end .strs .on{animation:none}.mg{transition:none}}
+</style>
+</head>
+<body>
+<nav class="nav in" aria-label="Разделы"><a class="brand" href="/">StreamQuest</a><a href="/top">Рейтинг</a><a href="/me">Профиль</a></nav>
+<main>
+  <section class="map" id="map" aria-label="Карта первой земли">
+    <div class="hud"><h1>Карта</h1><p id="zone"></p></div>
+    <div class="scrl" id="scrl"><div class="world" id="world"><canvas class="land" id="land" aria-hidden="true"></canvas></div></div>
+  </section>
+  <div class="in">
+    <div class="duo"><section class="card foe" id="foe" aria-live="polite"></section><section class="card gate" id="gate"></section></div>
+    <section class="hist"><h2>Хроника</h2><p>То, что случилось здесь впервые, записывается навсегда. Второй раз первым стать нельзя.</p><ol class="tab" id="hist"></ol></section>
+  </div>
+</main>
+<script src="/px.js"></script><script src="/sq.js"></script><script src="/g-fight.js"></script><script src="/map-art.js"></script><script src="/map-ui.js"></script>
+</body>
+</html>

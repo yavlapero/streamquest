@@ -21,7 +21,7 @@ create table if not exists ideas (
 `;
 export const SKY = { night: 'Ночь', sunset: 'Закат', dawn: 'Рассвет', storm: 'Гроза', void: 'Пустота' }, FALL = { none: 'Ясно', snow: 'Снег', rain: 'Дождь', embers: 'Искры', confetti: 'Конфетти' };
 const IDS = Object.keys(GAMES);
-export const DEFAULT = { sky: 'night', fall: 'none', board: { ru: '', en: '', es: '' }, boss: { name: '', power: 1 }, off: [], stranger: 0, ref: 0 };
+export const DEFAULT = { sky: 'night', fall: 'none', board: { ru: '', en: '', es: '' }, boss: { name: '', power: 1 }, off: [], stranger: 0, gate: 30, ref: 0 };
 const pick = (v, list, d) => (list.includes(v) ? v : d);
 const line = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -30,7 +30,7 @@ export function cleanWorld(b, old = DEFAULT) {
   const off = [...new Set(Array.isArray(w.off) ? w.off : [])].filter(x => IDS.includes(x));
   return { sky: pick(w.sky, Object.keys(SKY), 'night'), fall: pick(w.fall, Object.keys(FALL), 'none'), board: { ru: line(bd.ru, 90), en: line(bd.en, 90), es: line(bd.es, 90) },
     boss: { name: line(bs.name, 16), power: pick(bs.power, [0, 1, 2], 1) }, off: off.length < IDS.length ? off : off.slice(1), // хотя бы одна игра остаётся всегда
-    stranger: Math.max(0, Math.min(500, Math.round(Number(w.stranger) || 0))), ref: old.ref || 0 };
+    stranger: Math.max(0, Math.min(500, Math.round(Number(w.stranger) || 0))), gate: Math.max(1, Math.min(100000, Math.round(Number(w.gate) || 30))), ref: old.ref || 0 };
 }
 // что поменялось, словами: это подпись запуска в журнале
 export function diffWorld(a, b) {
@@ -41,6 +41,7 @@ export function diffWorld(a, b) {
   if (JSON.stringify(a.boss) !== JSON.stringify(b.boss)) out.push(`босс ${b.boss.name || 'Стример'}, ${['лёгкий', 'обычный', 'злой'][b.boss.power]}`);
   for (const g of IDS) if (a.off.includes(g) !== b.off.includes(g)) out.push(`${GAMES[g].name}: ${b.off.includes(g) ? 'закрыта' : 'открыта'}`);
   if (a.stranger !== b.stranger) out.push(b.stranger ? `незнакомец на трибуне, трофеев ${b.stranger}` : 'незнакомец ушёл');
+  if ((a.gate || 30) !== b.gate) out.push(`ворота на карте: ${b.gate} побед`);
   return out.join(', ');
 }
 
@@ -74,7 +75,7 @@ export function pultStore(db, one, minAgeDays, make, give) {
 const ROAD = [['people', 1, 'Чужой человек вошёл через Twitch'], ['crowd', 5, 'Пятеро живых людей в одном турнире'], ['streamers', 1, 'Чужой стример провёл турнир'], ['back', 2, 'Он вернулся в другой день и провёл ещё один'], ['streamers', 3, 'Три стримера'], ['people', 100, 'Сто зрителей с профилем'], ['streamers', 10, 'Десять стримеров']];
 
 export function makePult({ store, on, auth, isAdmin, admins, rooms, wss, json, readBody }) {
-  let world = structuredClone(DEFAULT), owner = null, wild = 0; // owner: от чьего имени выпущены трофеи незнакомца, wild: сколько их осталось
+  let world = structuredClone(DEFAULT), owner = null, wild = 0, after = () => {}; // owner: от чьего имени выпущены трофеи незнакомца, wild: сколько их осталось
   const feed = [], seen = new Map();
   const say = (k, text) => { feed.unshift({ k, text, at: Date.now() }); feed.length = Math.min(feed.length, 60); };
   const open = () => ({ sky: world.sky, fall: world.fall, board: world.board, boss: world.boss, off: world.off, stranger: world.stranger > 0 && wild > 0 });
@@ -104,8 +105,8 @@ export function makePult({ store, on, auth, isAdmin, admins, rooms, wss, json, r
       players: [...r.players.values()].slice(0, 24).map(p => ({ id: p.id, nick: p.nick, out: !!p.out, bot: !!p.bot, win: p.id === r.champion })), more: Math.max(0, r.players.size - 24) })), feed: feed.slice(0, 25) };
   };
   const full = async () => {
-    const [log, ideas, n, road, mod, mail] = await Promise.all([store.worldLog(), store.ideas(), store.launches(), store.road(admins), store.modCount(), store.messageCount()]);
-    return { world, wild, log: log.map(l => ({ ...l, state: cleanWorld(l.state, l.state) })), n, ideas, mod, mail, road: ROAD.map(([k, need, text]) => ({ text, need, have: Math.min(need, road[k]), ok: road[k] >= need })), games: IDS.map(id => ({ id, name: GAMES[id].name })), sky: SKY, fall: FALL, live: live() };
+    const [gate, log, ideas, n, road, mod, mail] = await Promise.all([store.gate(), store.worldLog(), store.ideas(), store.launches(), store.road(admins), store.modCount(), store.messageCount()]);
+    return { world, wild, gate, log: log.map(l => ({ ...l, state: cleanWorld(l.state, l.state) })), n, ideas, mod, mail, road: ROAD.map(([k, need, text]) => ({ text, need, have: Math.min(need, road[k]), ok: road[k] >= need })), games: IDS.map(id => ({ id, name: GAMES[id].name })), sky: SKY, fall: FALL, live: live() };
   };
 
   async function api(req, res, url) {
@@ -133,6 +134,7 @@ export function makePult({ store, on, auth, isAdmin, admins, rooms, wss, json, r
       if (w.stranger && w.stranger !== world.stranger) w.ref = (world.ref || 0) + 1; // новый выход незнакомца: новая серия трофеев
       const own = w.stranger ? (w.ref !== world.ref ? s.id : owner) : owner;
       await store.saveWorld(s.id, { ...w, owner: own }, title, 0).then(async r => { world = w; owner = own; shut(); await count(); const n = tell(true); say('launch', title); if (n) await store.launchSeen(r.id, n); b.n = n; });
+      await after();
       return json(res, 200, { seen: b.n, ...(await full()) });
     }
     if (b.do === 'idea') { const t = line(b.text, 300); if (t) await store.addIdea(t); }
@@ -141,5 +143,5 @@ export function makePult({ store, on, auth, isAdmin, admins, rooms, wss, json, r
     else return json(res, 400, { error: 'Битый запрос' });
     return json(res, 200, await full());
   }
-  return { api, script: () => `window.WORLD=${JSON.stringify(open()).replace(/</g, '\\u003c')};document.documentElement.dataset.sky=WORLD.sky;` };
+  return { api, say, gate: () => world.gate, onLaunch: f => { after = f; }, script: () => `window.WORLD=${JSON.stringify(open()).replace(/</g, '\\u003c')};document.documentElement.dataset.sky=WORLD.sky;` };
 }

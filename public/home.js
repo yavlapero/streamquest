@@ -101,6 +101,10 @@ function applyWorld(now) {
 }
 applyWorld(false); addEventListener('world', e => applyWorld(e.detail.now)); addEventListener('i18n', () => applyWorld(false));
 
+// ---------- карта: полоса и общий счёт ворот ----------
+{ let g = null, camp = []; const m = SQMAP.run($('mapc'), () => ({ open: !!g?.opened, camp }));
+  fetch('/api/trek', { cache: 'no-store' }).then(r => r.json()).then(j => { g = j.gate; camp = j.camp; m.redraw(); $('gt').textContent = g.opened ? 'Ворота уже открыты' : `Побед набрано: ${g.total} из ${g.goal}`; }).catch(() => {}); }
+
 // ---------- свой человечек ----------
 const nick = $('nick'); try { nick.value = localStorage.getItem('sq-me') || ''; } catch {}
 function me() {

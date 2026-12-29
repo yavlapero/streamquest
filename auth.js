@@ -148,5 +148,5 @@ export function makeAuth(store, env = process.env) {
     return ids;
   }
 
-  return { extra: f => { meExtra = f; }, ban: id => banned.add(id), bye: req => setCookie(req, 'sq_s', '', 0), on: twitch || dev, twitch, session, wsUser, handle, chatters };
+  return { sign: mac, extra: f => { meExtra = f; }, ban: id => banned.add(id), bye: req => setCookie(req, 'sq_s', '', 0), on: twitch || dev, twitch, session, wsUser, handle, chatters };
 }

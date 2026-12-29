@@ -178,7 +178,7 @@ const letter = () => { const i = el('img', cls + ' px'); i.alt = ''; i.src = PX.
     const nav = document.querySelector('nav.nav'); if (!nav) return;
     const p = location.pathname, box = el('div', 'dock'); let mine = ''; try { mine = localStorage.getItem('sq-me') || ''; } catch {}
     for (const a of nav.querySelectorAll('a:not(.brand)')) a.remove();
-    for (const [href, t, art, field, re] of [['/', 'Арена', 'swords', 'red', /^\/$/], ['/top', 'Рейтинг', 'cup', 'gold', /^\/top/], ['/clans', 'Кланы', 'banner', 'blue', /^\/clan/], ['/bag', 'Инвентарь', 'bag', 'green', /^\/bag/], ['/me', 'Профиль', null, 'purple', /^\/(me|u\/)/]]) {
+    for (const [href, t, art, field, re] of [['/', 'Арена', 'swords', 'red', /^\/$/], ['/map', 'Карта', 'map', 'teal', /^\/map/], ['/top', 'Рейтинг', 'cup', 'gold', /^\/top/], ['/clans', 'Кланы', 'banner', 'blue', /^\/clan/], ['/bag', 'Инвентарь', 'bag', 'green', /^\/bag/], ['/me', 'Профиль', null, 'purple', /^\/(me|u\/)/]]) {
       const a = el('a'), i = el('i'); a.href = href; i.innerHTML = PX.coin(art, field, art ? null : PX.face(mine || 'StreamQuest')); a.append(i, el('span', '', t)); if (re.test(p)) a.setAttribute('aria-current', 'page'); box.append(a);
     }
     nav.classList.add('hasdock'); nav.append(box); document.body.classList.add('docked');

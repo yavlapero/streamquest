@@ -12,14 +12,14 @@ What we know about you, why, and how to delete it. In force from 25 December 202
 ## What we store
 **If you play as a guest:** your nickname while the tournament runs. It lives in the server's memory and never reaches the database. If you launch a tournament as a guest, the channel name you typed stays in the points history of those who played.
 **If you log in with Twitch:** your Twitch account number, login, name, avatar link, Twitch account creation date and last login date.
-**When you play:** points and what they were for, on which channel, trophies, achievements, places, passes, clan.
+**When you play:** points and what they were for, on which channel, trophies, achievements, places, passes, clan. On the map: opponents beaten, stars, finds, your share in the gate. Button presses in a fight are used only to replay it, we do not store them.
 **What you write:** motto, victory line, clan name and motto, answers to a streamer when buying in the shop, messages to us.
 **If a streamer turned on tickets or passes for hours:** how many minutes you were in the chat of their live stream. Once a minute Twitch gives us the list of people in that chat, and we count time only for those with a StreamQuest account. We do not record anyone else.
 **If you are a streamer:** channel design, images, items, tournaments and, if you gave chat access, Twitch keys. They are stored encrypted.
 **Technical:** we keep your IP address only in server memory to stop spam. The hosting provider keeps its own request logs.
 
 ## What everyone can see
-Nickname, avatar, points, trophies, level, clan and your ranking place. Your motto and victory line appear after review. Only the streamer sees your shop answers. You see how long you watched, others only see that you got a pass.
+Nickname, avatar, points, trophies, level, clan and your ranking place. On the map: your name by the campfire if you fought recently, and your name in the chronicle if you were first or helped open the gate. Your motto and victory line appear after review. Only the streamer sees your shop answers. You see how long you watched, others only see that you got a pass.
 
 ## Why and on what basis
 - To run the site: login, tournaments, points, clans, shop. Basis: the contract with you, that is, the [rules](/rules).
@@ -53,6 +53,6 @@ You can have an account from 14, or from an older age if your country requires i
 There are no advertising or analytics cookies, so there is no giant banner. Only what is needed to work:
 - **sq_s**: remembers that you are logged in. 30 days.
 - **sq_st**: protects the Twitch login. 10 minutes.
-- **In browser storage**: chosen language, your place in a tournament, your fighter, the nickname you typed on the home page, whether to show the Twitch player, the last streamer panel. This stays on your device.
+- **In browser storage**: chosen language, your place in a tournament, your fighter, the nickname you typed on the home page, your map wins before signing in, whether to show the Twitch player, the last streamer panel. This stays on your device.
 Avatars come from Twitch servers, so Twitch sees your device's IP when a picture loads.
 The Twitch player and chat load only if you press “Show stream and chat”. Twitch may then set its own cookies and will learn your IP. If you change your mind, press “Hide stream and chat”.

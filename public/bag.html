@@ -16,7 +16,7 @@
 h1{font-size:clamp(44px,8vw,64px);line-height:1}
 .top{display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px 24px}.top p{color:var(--soft);padding-bottom:8px}.top p b{color:var(--y);font-family:var(--disp);font-size:28px;line-height:1;margin-right:5px}
 .bagw{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
-.tabs{display:flex;gap:4px}.tabs button{border:0;min-height:46px;padding:0 18px;background:#1d1733;color:#a79dcb;font-weight:800;font-size:15px;box-shadow:inset 0 4px 0 #2f2650}.tabs button[aria-pressed=true]{background:#2f2650;color:#fff;box-shadow:inset 0 4px 0 var(--y)}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.tabs button{border:0;min-height:46px;padding:0 18px;background:#1d1733;color:#a79dcb;font-weight:800;font-size:15px;box-shadow:inset 0 4px 0 #2f2650}.tabs button[aria-pressed=true]{background:#2f2650;color:#fff;box-shadow:inset 0 4px 0 var(--y)}
 .sack{background:#2f2650;padding:12px}
 .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
 .slt{position:relative;aspect-ratio:1;border:0;padding:0;background:#17112b;box-shadow:inset 0 4px 0 #0c0818,inset 4px 0 0 #0c0818,inset 0 -3px 0 #40356a,inset -3px 0 0 #40356a;display:grid;place-items:center}
@@ -25,6 +25,7 @@ h1{font-size:clamp(44px,8vw,64px);line-height:1}
 .slt.has{background:linear-gradient(color-mix(in srgb,var(--t) 38%,#17112b) 0 34%,color-mix(in srgb,var(--t) 62%,#17112b) 0 68%,var(--t) 0);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--t) 70%,#fff)}
 .slt.not .medal{filter:grayscale(1) brightness(.42)}.slt .q{font-family:var(--disp);font-weight:700;font-size:44px;color:#4c4078}
 button.slt:hover{filter:brightness(1.2)}.slt[aria-pressed=true]{outline:4px solid #fff;outline-offset:0;z-index:1}
+.slt .x{position:absolute;right:5px;bottom:3px;font-family:var(--disp);font-weight:700;font-size:22px;line-height:1;color:#fff;text-shadow:2px 2px 0 #0c0818,-1px -1px 0 #0c0818}
 .slt .w{position:absolute;right:3px;top:3px;padding:1px 6px;background:var(--y);color:#1b1400;font-size:11px;font-weight:800}.slt .new{position:absolute;left:3px;top:3px;width:14px;height:14px;background:var(--ok)}
 .slt .pr{position:absolute;left:8px;right:8px;bottom:8px;height:6px;background:#0c0818}.slt .pr i{display:block;height:100%;background:#8c7cc4}
 .info{position:sticky;top:12px;background:#1d1733;box-shadow:inset 0 0 0 4px #2f2650;padding:4px}.info .room{padding-top:16px}.info .shelf2{display:none}.info .room .wall{grid-template-columns:minmax(0,1fr) 96px minmax(0,1fr)}
@@ -54,15 +55,15 @@ fetch('/api/bag', { credentials: 'same-origin', cache: 'no-store' }).then(async 
   draw();
 }).catch(() => main.replaceChildren(el('p', 'muted', 'Не получилось открыть сумку. Обнови страницу.')));
 
-const all = () => [...D.trophies.map(t => ({ ...t, id: 't' + t.id, tid: t.id, k: 'tro', got: true })), ...D.achs.map(a => ({ ...a, id: a.key, k: 'ach' })).sort((a, b) => b.fresh - a.fresh || b.got - a.got)];
+const all = () => [...D.trophies.map(t => ({ ...t, id: 't' + t.id, tid: t.id, k: 'tro', got: true })), ...D.items.map(i => ({ ...i, id: i.key, k: 'it' })), ...D.achs.map(a => ({ ...a, id: a.key, k: 'ach' })).sort((a, b) => b.fresh - a.fresh || b.got - a.got)];
 function draw() {
-  const items = all(), list = items.filter(i => tab === 'all' || i.k === tab), got = items.filter(i => i.got).length, ach = D.achs.filter(a => a.got).length;
+  const items = all(), list = items.filter(i => tab === 'all' || i.k === tab), ach = D.achs.filter(a => a.got).length;
   $('cnt').replaceChildren(el('b', '', String(D.trophies.length)), 'трофеев ', el('b', '', `${ach} / ${D.achs.length}`), 'достижений');
-  cur = items.find(i => i.id === cur?.id) || items.find(i => i.fresh) || items.find(i => i.got) || items[0];
-  const tabs = el('div', 'tabs'); for (const [k, t] of [['all', 'Всё'], ['tro', 'Трофеи'], ['ach', 'Достижения']]) { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', String(tab === k)); b.onclick = () => { tab = k; draw(); }; tabs.append(b); }
+  cur = list.find(i => i.id === cur?.id) || list.find(i => i.fresh) || list.find(i => i.got) || list[0] || items.find(i => i.fresh) || items.find(i => i.got) || items[0];
+  const tabs = el('div', 'tabs'); for (const [k, t] of [['all', 'Всё'], ['tro', 'Трофеи'], ['it', 'Находки'], ['ach', 'Достижения']]) { const b = el('button', '', t); b.type = 'button'; b.setAttribute('aria-pressed', String(tab === k)); b.onclick = () => { tab = k; draw(); }; tabs.append(b); }
   const grid = el('div', 'slots'), cells = list.map(i => {
-    const b = el('button', `slt t${i.tier} ${i.got ? 'has' : 'not'}`); b.type = 'button'; b.setAttribute('aria-label', i.title || 'Секретное достижение'); b.setAttribute('aria-pressed', String(cur.id === i.id)); b.dataset.id = i.id;
-    b.append(i.icon ? medal(i.icon, i.tier) : el('span', 'q', '?')); if (i.tid && i.tid === D.worn) b.append(el('span', 'w', 'надет')); if (i.fresh) b.append(el('span', 'new'));
+    const b = el('button', `slt t${i.tier} ${i.got ? 'has' : 'not'}`); b.type = 'button'; b.setAttribute('aria-label', i.title || (i.k === 'it' ? 'Неизвестная находка' : 'Секретное достижение')); b.setAttribute('aria-pressed', String(cur.id === i.id)); b.dataset.id = i.id;
+    b.append(i.icon ? medal(i.icon, i.tier) : el('span', 'q', '?')); if (i.tid && i.tid === D.worn) b.append(el('span', 'w', 'надет')); if (i.fresh) b.append(el('span', 'new')); if (i.k === 'it' && i.n > 1) b.append(el('span', 'x', String(i.n)));
     if (!i.got && i.need > 1) { const p = el('span', 'pr'), x = el('i'); x.style.width = 100 * i.have / i.need + '%'; p.append(x); b.append(p); }
     b.onclick = () => { cur = i; draw(); grid2().querySelector(`[data-id="${CSS.escape(i.id)}"]`)?.focus({ preventScroll: true }); }; return b;
   });
@@ -81,6 +82,9 @@ function detail(i) {
     const on = D.worn === i.tid, b = el('button', on ? 'btn' : 'btn main', on ? 'Снять' : 'Надеть к нику'); b.type = 'button';
     b.onclick = async () => { b.disabled = true; try { const r = await fetch('/api/wear', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: on ? 0 : i.tid }) }), j = await r.json(); if (!r.ok) throw new Error(j.error); D.worn = j.worn; draw(); } catch (e) { toast(e.message || 'Нет связи'); b.disabled = false; } };
     d.append(b);
+  } else if (i.k === 'it') {
+    d.append(el('p', '', i.got ? i.hint : i.secret ? 'Никто не скажет, где это искать.' : i.key === 'key' ? 'Его роняют боссы на карте.' : 'Водится в озере на карте.'));
+    if (i.got) d.append(el('p', '', `У тебя: ${i.n}`)); const a = el('a', 'btn', 'На карту'); a.href = '/map'; d.append(a);
   } else if (i.got) d.append(el('p', '', i.hint), el('p', '', `Ты получил его ${i.n}-м, ${day(i.at)}`));
   else if (i.secret) d.append(el('p', '', 'Никто не скажет, за что его дают. Откроется, когда получишь.'));
   else { d.append(el('p', '', i.hint)); if (i.need > 1) { const b = el('div', 'pbar3'), x = el('i'); x.style.width = 100 * i.have / i.need + '%'; b.append(x); d.append(b, el('p', '', `${i.have} из ${i.need}`)); } }

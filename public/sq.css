@@ -25,12 +25,12 @@ button{cursor:pointer}
 ::selection{background:var(--acc);color:var(--acc-ink)}
 .disp,h1,h2{font-family:var(--disp);font-weight:700;letter-spacing:0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--line2);border-radius:var(--r);background:var(--bg3);color:var(--ink);font-weight:700;text-decoration:none;transition:background .15s,filter .15s}
-/* игровая клавиша: тёмный контур, блик сверху, толщина снизу. Цвет задаёт --f */
-.btn,.tw,.pb,.go{--p:4px;--f:#4b4079;border:0;clip-path:polygon(0 var(--p),var(--p) var(--p),var(--p) 0,calc(100% - var(--p)) 0,calc(100% - var(--p)) var(--p),100% var(--p),100% calc(100% - var(--p)),calc(100% - var(--p)) calc(100% - var(--p)),calc(100% - var(--p)) 100%,var(--p) 100%,var(--p) calc(100% - var(--p)),0 calc(100% - var(--p)));background:linear-gradient(color-mix(in srgb,var(--f) 84%,#fff) 0 50%,var(--f) 0);box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--f) 34%,#07040f),inset 0 8px 0 color-mix(in srgb,var(--f) 52%,#fff),inset 0 -10px 0 color-mix(in srgb,var(--f) 62%,#07040f);padding-block:4px 7px;font-weight:800;color:#fff}
-.btn:not(:disabled):hover,.tw:hover,.pb:not(:disabled):hover,.go:hover{filter:brightness(1.1);background:linear-gradient(color-mix(in srgb,var(--f) 84%,#fff) 0 50%,var(--f) 0)}
-.btn:not(:disabled):active,.tw:active,.pb:not(:disabled):active,.go:active{box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--f) 34%,#07040f),inset 0 9px 0 color-mix(in srgb,var(--f) 62%,#07040f);padding-block:9px 2px}
+/* кнопка: один чистый цвет, светлая кромка сверху, грань снизу. Цвет задаёт --f, цвет букв --fi */
+.btn,.tw,.pb,.go{--p:4px;--f:#4a56c8;--fi:#fff;border:0;background:var(--f);color:var(--fi);clip-path:polygon(0 var(--p),var(--p) var(--p),var(--p) 0,calc(100% - var(--p)) 0,calc(100% - var(--p)) var(--p),100% var(--p),100% calc(100% - var(--p)),calc(100% - var(--p)) calc(100% - var(--p)),calc(100% - var(--p)) 100%,var(--p) 100%,var(--p) calc(100% - var(--p)),0 calc(100% - var(--p)));box-shadow:inset 0 3px 0 color-mix(in srgb,var(--f) 62%,#fff),inset 0 -6px 0 color-mix(in srgb,var(--f) 74%,#0a0618);padding-block:3px 6px;font-weight:800;transition:background .12s}
+.btn:not(:disabled):hover,.tw:hover,.pb:not(:disabled):hover,.go:not(:disabled):hover{background:color-mix(in srgb,var(--f) 88%,#fff)}
+.btn:not(:disabled):active,.tw:active,.pb:not(:disabled):active,.go:not(:disabled):active{box-shadow:inset 0 3px 0 color-mix(in srgb,var(--f) 74%,#0a0618);padding-block:8px 1px}
 .btn:focus-visible,.tw:focus-visible,.pb:focus-visible,.go:focus-visible{outline:3px solid #fff;outline-offset:-8px}
-.btn.main,.pb{--f:var(--acc);color:var(--acc-ink)}.pb.ghost{--f:#4b4079;color:#fff}.go{--f:var(--y);color:#1b1400}.tw{--f:#9146ff}
+.btn.main,.pb{--f:var(--acc);--fi:var(--acc-ink)}.pb.ghost{--f:#4a56c8;--fi:#fff}.go{--f:#ffcf3a;--fi:#5a3a00}.go:disabled{--f:#3a3357;--fi:#a79dcb;cursor:default}.tw{--f:#9146ff}
 .btn:disabled{opacity:.5;cursor:default}
 .field{width:100%;height:46px;border-radius:var(--r);border:1px solid var(--line2);background:var(--field);padding:0 12px;font-size:16px;transition:border-color .15s}
 .field:focus{border-color:var(--acc);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
@@ -111,7 +111,6 @@ button.c:disabled{cursor:default}
 /* профиль, Twitch, баллы */
 .tw{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 18px;font-weight:800;text-decoration:none;width:100%}
 .tw svg{width:20px;height:20px;fill:currentColor;flex:none}
-.tw:hover{background:#7d33f0}
 img.ava{object-fit:cover;image-rendering:auto;flex:none}
 img.ava.px{image-rendering:pixelated}
 .guy{display:inline-block;flex:none;width:calc(16*var(--s));height:calc(24*var(--s));background-size:300% 100%;image-rendering:pixelated;animation:guy 1.4s steps(1) infinite}
@@ -299,10 +298,10 @@ button.cv,.face.cv{background-color:var(--bg2)}
 .fg-big{position:absolute;left:0;right:0;top:36%;text-align:center;font-size:clamp(34px,11vw,64px);line-height:1;color:#fff;text-shadow:0 3px 0 #000,0 0 18px rgba(0,0,0,.6);pointer-events:none}
 .fg-big.pop{animation:fgpop .22s ease-out}@keyframes fgpop{from{transform:scale(1.7);opacity:0}}
 .fg-pad{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;touch-action:none}
-.fg-pad button{grid-column:span 2;min-height:58px;border-radius:var(--r);border:1px solid var(--line2);background:var(--bg3);font-weight:800;font-size:15px;touch-action:none}
+.fg-pad button{--f:#3f4a8c;grid-column:span 2;min-height:60px;border:0;background:var(--f);color:#fff;font-weight:800;font-size:15px;touch-action:none;box-shadow:inset 0 3px 0 color-mix(in srgb,var(--f) 62%,#fff),inset 0 -6px 0 color-mix(in srgb,var(--f) 74%,#0a0618);padding:0 4px 4px}
 .fg-pad button:nth-child(-n+2){grid-column:span 3;font-size:22px}
-.fg-pad .on{filter:brightness(1.5);transform:translateY(2px)}.fg-pad .bl{border-color:#5fcde4;color:#bdeef7}.fg-pad .ja{border-color:#7cdb2f;color:#d5f5b8}.fg-pad .he{border-color:#ff7a1a;color:#ffd2ae}
-.fg-pad .he.fire{background:#ff7a1a;color:#111;box-shadow:0 0 18px rgba(255,122,26,.6)}.fg-pad.dim{opacity:.45}
+.fg-pad .on{filter:brightness(1.15);box-shadow:inset 0 3px 0 color-mix(in srgb,var(--f) 74%,#0a0618);padding:4px 4px 0}.fg-pad .bl{--f:#2c8fd6}.fg-pad .ja{--f:#3fa648}.fg-pad .he{--f:#d9622b}
+.fg-pad .he.fire{--f:#ffcf3a;color:#5a3a00}.fg-pad.dim{opacity:.45}
 .fg-tip{font-size:13px;color:var(--soft);text-align:center;line-height:1.4}
 .fg-looks{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.fg-looks button{padding:4px;border-radius:var(--r);border:1px solid var(--line2);background:var(--bg3)}.fg-looks canvas{display:block;width:100%;image-rendering:pixelated}.fg-looks [aria-pressed="true"]{border-color:var(--y);box-shadow:0 0 0 1px var(--y)}
 .fg-spec{width:720px;height:480px;display:grid;place-items:center}.fg-spec .fg-hud{font-size:20px;grid-template-columns:1fr 80px 1fr;padding:14px 18px}.fg-spec .fg-hp{height:18px}.fg-spec .fg-ra{height:8px}.fg-spec .fg-t{font-size:56px}.fg-spec .fg-big{font-size:80px}.fg-spec .fg-p em{font-size:18px}
@@ -371,5 +370,5 @@ nav.nav.hasdock{align-items:center;min-height:64px}
 }
 @media(max-width:350px){.dock a{font-size:10px}.dock i{width:48px;height:48px}}
 @media(max-width:760px){nav.nav.hasdock{z-index:30}}
-.btn:not(.main){--f:#57498f}
 @media(max-width:365px){.shelf2{grid-template-columns:repeat(2,34px);gap:6px 8px}.shelf2>*{width:34px}.room .fl{width:70px;height:80px}.room .wall{gap:6px}}
+@media(min-width:761px) and (max-width:1060px){nav.nav.hasdock{gap:8px}.dock{gap:0}.dock a{min-width:62px;font-size:12px;padding:2px 1px}.dock i{width:50px;height:50px}}

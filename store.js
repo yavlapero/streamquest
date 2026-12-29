@@ -4,6 +4,7 @@ import { CLAN_SCHEMA, clanStore } from './clans.js';
 import { MOD_SCHEMA, modStore } from './mod.js';
 import { SITE_SCHEMA, siteStore } from './site.js';
 import { BAG_SCHEMA, bagStore } from './bag.js';
+import { MAP_SCHEMA, mapStore } from './map.js';
 import { PULT_SCHEMA, pultStore } from './pult.js';
 import { QUEST_SCHEMA, questStore, BADGE_COLS, BADGE_JOIN, withBadge } from './quest.js';
 const SCHEMA = `
@@ -157,6 +158,7 @@ export const PERIODS = { month: '30 days', half: '182 days', year: '365 days' };
 export async function openStore(url) {
   const db = await connect(url);
   await db.exec(SCHEMA);
+  await db.exec(MAP_SCHEMA);
   await db.exec(QUEST_SCHEMA);
   await db.exec(CLAN_SCHEMA);
   await db.exec(MOD_SCHEMA);
@@ -176,6 +178,7 @@ export async function openStore(url) {
     ...mod,
     ...siteStore(db, one),
     ...bagStore(db, one, quest, clans),
+    ...mapStore(db, one, MIN_AGE_DAYS),
     ...pultStore(db, one, MIN_AGE_DAYS, quest.make, quest.give),
     kind: db.kind,
     raw: db.kind === 'memory' ? s => db.exec(s) : undefined, // только для тестов на временной базе
