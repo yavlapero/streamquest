@@ -1,0 +1,95 @@
+// Замки. Один и тот же строитель рисует и твой замок, и соседские: по уровню цитадели, зданиям и облику.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { INDEX, DATA, ATLAS } from './models.js';
+import { grit, rng, height, HUB } from './world.js';
+import { skullGeo } from './ship.js';
+const bin = Uint8Array.from(atob(DATA), c => c.charCodeAt(0)).buffer, cache = {};
+export function geo(name) {
+  if (cache[name]) return cache[name]; const m = INDEX[name], g = new THREE.BufferGeometry(), p = new Int16Array(bin, m.p, m.v * 3), n = new Int8Array(bin, m.n, m.v * 3), P = new Float32Array(m.v * 3), N = new Float32Array(m.v * 3); for (let i = 0; i < P.length; i++) { P[i] = p[i] / 32767 * m.s; N[i] = n[i] / 127; }
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(bin, m.u, m.v * 2).slice(), 2)); g.setIndex(new THREE.BufferAttribute(Uint32Array.from(m.v > 65535 ? new Uint32Array(bin, m.x, m.i) : new Uint16Array(bin, m.x, m.i)), 1)); return (cache[name] = g);
+}
+let img; export const ready = new Promise(r => { img = new Image(); img.onload = r; img.src = ATLAS; });
+// перекраска: крыши в цвет дома, камень холоднее, дерево темнее
+function atlas(hex) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, 256, 256); const d = g.getImageData(0, 0, 256, 256), t = new THREE.Color(hex), a = d.data, tr = [t.r, t.g, t.b].map(v => Math.pow(v, 1 / 2.2));
+  for (let i = 0; i < a.length; i += 4) { let r = a[i] / 255, q = a[i + 1] / 255, b = a[i + 2] / 255; const l = r * 0.3 + q * 0.59 + b * 0.11, blue = b > r * 1.25 && b - r > 0.16 && b > q * 1.03, green = q > r * 1.12 && q > b * 1.15;
+    if (blue) { const k = 0.4 + l * 1.15; r = tr[0] * k; q = tr[1] * k; b = tr[2] * k; } else if (green) { r = l * 0.68; q = l * 0.86 + 0.02; b = l * 0.5 + 0.01; } else { const s = 0.62, k = 0.93; r = (l + (r - l) * s) * k; q = (l + (q - l) * s) * k * 0.985; b = (l + (b - l) * s) * k * 0.96; } a[i] = Math.min(255, r * 255); a[i + 1] = Math.min(255, q * 255); a[i + 2] = Math.min(255, b * 255); }
+  g.putImageData(d, 0, 0); const x = new THREE.CanvasTexture(c); x.flipY = false; x.colorSpace = THREE.SRGBColorSpace; x.generateMipmaps = false; x.minFilter = THREE.LinearFilter; return x;
+}
+const mats = {}; export const atlasMat = hex => (mats[hex] ||= grit(new THREE.MeshStandardMaterial({ map: atlas(hex), roughness: 0.86 }), 'prop', 1));
+let stoneM; export const stoneMat = () => (stoneM ||= grit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }), 'prop', 0.8));
+const paintG = (g, col) => { g = g.index ? g.toNonIndexed() : g; const c = new THREE.Color(col), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
+const SM = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3();
+export const place = (g, x, y, z, ry = 0, s = 1, rx = 0, rz = 0) => g.clone().applyMatrix4(SM.compose(V1.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), V2.setScalar(s)));
+export const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), Cy = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n);
+
+// ---------- знамёна, огонь, дым ----------
+export const time = { value: 0 }, pk = { value: 1 };
+const SIGN = {
+  sword: x => { x.beginPath(); for (const [a, b] of [[32, 104], [28, 92], [28, 52], [16, 52], [16, 45], [29, 45], [29, 26], [35, 26], [35, 45], [48, 45], [48, 52], [36, 52], [36, 92]]) x.lineTo(a, b); x.fill(); },
+  skull: x => { x.beginPath(); x.arc(32, 56, 17, 0, 7); x.fill(); x.fillRect(23, 66, 18, 14); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(25, 57, 5, 0, 7); x.arc(39, 57, 5, 0, 7); x.fill(); for (const a of [27, 32, 37]) x.fillRect(a - 1, 73, 2, 8); x.globalCompositeOperation = 'source-over'; },
+  crown: x => { x.beginPath(); for (const [a, b] of [[14, 78], [11, 44], [22, 58], [32, 36], [42, 58], [53, 44], [50, 78]]) x.lineTo(a, b); x.fill(); },
+  axe: x => { for (const s of [-1, 1]) { x.save(); x.translate(32, 60); x.rotate(s * 0.6); x.fillRect(-2, -30, 4, 62); x.beginPath(); x.moveTo(2, -28); x.quadraticCurveTo(20, -30, 19, -12); x.quadraticCurveTo(12, -14, 2, -12); x.fill(); x.restore(); } },
+  tree: x => { x.fillRect(29, 60, 6, 34); for (const [a, b, r] of [[32, 46, 15], [20, 58, 9], [44, 58, 9]]) { x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); } for (const s of [-1, 1]) { x.beginPath(); x.moveTo(32, 86); x.lineTo(32 + s * 14, 100); x.lineTo(32 + s * 8, 100); x.lineTo(32, 94); x.fill(); } },
+  anchor: x => { x.fillRect(29, 40, 6, 50); x.fillRect(20, 48, 24, 5); x.lineWidth = 6; x.strokeStyle = x.fillStyle; x.beginPath(); x.arc(32, 36, 6, 0, 7); x.stroke(); x.beginPath(); x.arc(32, 74, 17, 0.2, 2.94); x.stroke(); },
+};
+const FG = new THREE.PlaneGeometry(0.62, 1.25, 4, 8); { FG.translate(0, -0.62, 0); const p = FG.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < -1.2) p.setY(i, -1.25 - 0.22 * (1 - Math.abs(p.getX(i)) / 0.31)); }
+export function signCanvas(sign, bg = '#d8d8d8', ink = '#ffd98a') { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'); const o = document.createElement('canvas'); o.width = 64; o.height = 128; const y = o.getContext('2d'); y.fillStyle = ink; SIGN[sign](y); x.fillStyle = bg; x.fillRect(0, 0, 64, 128); x.fillStyle = ink; x.fillRect(3, 4, 3, 120); x.fillRect(58, 4, 3, 120); x.drawImage(o, 0, 0); return c; }
+const signM = {}; function signMat(sign) { if (signM[sign]) return signM[sign]; const t = new THREE.CanvasTexture(signCanvas(sign)); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.9 }); m.onBeforeCompile = s => { s.uniforms.ut = time; s.vertexShader = 'uniform float ut;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float k=-position.y; vec3 w0=instanceMatrix[3].xyz; transformed.z+=sin(ut*2.6+k*3.5+w0.x*2.)*.1*k; transformed.x+=sin(ut*1.7+w0.z)*.05*k;'); }; return (signM[sign] = m); }
+export function banners(list, sign) { const im = new THREE.InstancedMesh(FG, signMat(sign), list.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color(); list.forEach(([a, b, d, ry, s, h], i) => { im.setMatrixAt(i, M.compose(new THREE.Vector3(a, b, d), q.setFromAxisAngle(up, ry), new THREE.Vector3(s, s, s))); im.setColorAt(i, col.set(h).multiplyScalar(1.25)); }); im.castShadow = true; im.computeBoundingSphere(); return im; }
+const puffM = {}; function puffMat(fire) {
+  return (puffM[fire] ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: fire ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { t: time, k: pk }, vertexShader: `attribute vec3 a; uniform float t,k; varying float f; varying vec2 q; void main(){ vec3 p=position; ${fire ? 'f=a.x*20.; q=vec2(a.z,0.); float s=1.25*a.y;' : 'f=fract(a.x+t*.11); p.y+=f*4.2*a.y; p.x+=f*f*3.2+sin(a.x*40.)*.2; float s=(.5+f*2.3)*a.y; q=vec2(0.);'} vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=s*k/-v.z; }`,
+    fragmentShader: fire ? `uniform float t; varying float f; varying vec2 q; float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);} float n(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(h(i),h(i+vec2(1,0)),u.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),u.x),u.y);} void main(){ vec2 p=gl_PointCoord*2.-1.; p.y=-p.y; float g=exp(-dot(p,p)*3.2)*.42; float y=p.y+.45; float w=n(vec2(p.x*3.+f,y*2.6-t*3.2+f))-.5; float d=1.-smoothstep(.0,.30,abs(p.x+w*.42*max(y,0.))+max(y,0.)*.30-.10*step(0.,y)*(1.-y)); d*=smoothstep(-.12,.08,y)*smoothstep(1.15,.35,y+w*.5); vec3 c=mix(vec3(1.,.32,.05),vec3(1.,.86,.42),d*smoothstep(.7,.1,y)); vec3 gl=vec3(1.,.45,.14); if(q.x>1.5){ c=mix(vec3(.08,.3,1.),vec3(.7,.92,1.),d); gl=vec3(.15,.45,1.);} else if(q.x>.5){ c=mix(vec3(.05,.8,.35),vec3(.7,1.,.8),d); gl=vec3(.15,1.,.45);} float fl=.85+.15*sin(t*11.+f*3.); gl_FragColor=vec4((c*d*1.5+gl*g)*fl,1.); }`
+      : `varying float f; void main(){ vec2 p=gl_PointCoord*2.-1.; float d=smoothstep(1.,.1,length(p)); gl_FragColor=vec4(mix(vec3(.10,.085,.08),vec3(.34,.30,.28),f),d*.42*smoothstep(0.,.12,f)*smoothstep(1.,.35,f)); }` }));
+}
+// запись огня: x, y, z, размер, вид (0 живой, 1 мёртвый, 2 синий)
+export function puffs(list, fire) { const n = fire ? 1 : 8, pos = [], a = []; for (const [x, y, z, s, kind = 0] of list) for (let i = 0; i < n; i++) { pos.push(x, y, z); a.push(i / n + Math.abs(x * 7.3 % 1), s, kind); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('a', new THREE.Float32BufferAttribute(a, 3)); g.computeBoundingSphere(); g.boundingSphere.radius += 6; const o = new THREE.Points(g, puffMat(fire)); o.renderOrder = fire ? 3 : 4; return o; }
+
+// ---------- сборщик: сюда складываем детали, на выходе три-четыре сетки ----------
+export function kit(col = 0x3a3a3a, sign = 'sword') {
+  const stone = [], parts = [], fires = [], smoke = [], flags = []; return { fires, smoke, flags, put(g, c, x, y, z, ry = 0, rx = 0, rz = 0) { stone.push(paintG(place(g, x, y, z, ry, 1, rx, rz), c)); }, add(n, x, y, z, ry = 0, s = 1) { parts.push(place(geo(n), x, y, z, ry, s)); },
+    done() { const G = new THREE.Group(), mesh = (l, m) => { if (!l.length) return; const o = new THREE.Mesh(mergeGeometries(l), m); o.castShadow = o.receiveShadow = true; G.add(o); }; mesh(stone, stoneMat()); mesh(parts, atlasMat(col)); if (flags.length) G.add(banners(flags, sign)); if (fires.length) G.add(puffs(fires, true)); if (smoke.length) G.add(puffs(smoke, false)); return G; } };
+}
+export const free = g => g?.traverse(o => { if (o.geometry && o.geometry !== FG) o.geometry.dispose(); o.dispose?.(); });
+const STONE = { grey: [0x77736b, 0x6a675f, 0x827d72, 0x5f5c56], sand: [0x9a8258, 0x8a7350, 0xa89067, 0x776344], black: [0x34343a, 0x2b2b30, 0x3f3f46, 0x242428], red: [0x6e3a33, 0x5c2f2a, 0x7c453c, 0x4d2723] }, WD = [0x4b3320, 0x3d2918, 0x57402a];
+export const radius = keep => (keep < 4 ? 6.7 : keep < 7 ? 7.7 : 8.7), ANG = [0.72, 1.32, 1.95, 2.62, -2.62, -1.95, -1.32, -0.72];
+// что стоит на участке: [модель, вперёд, вбок, поворот, размер]
+const LOOK = {
+  saw: t => [['lumbermill', 0, 0, 0, 1], ['resource_lumber', 0.9, 0.75, 0.4, 1.5], ...(t ? [['resource_lumber', 0.35, -1.05, 1.5, 1.6]] : [])],
+  quarry: t => [['rock_single_E', -0.45, 0, 0.4, 4.6], ['rock_single_E', -0.2, 0.75, 2, 3.6], ['rock_single_C', 0.1, -0.7, 1, 4], ['resource_stone', 0.75, 0.15, 0.3, 1.9], ['ladder', 0.25, 0.35, 0, 1.3], ...(t ? [['resource_stone', 0.8, -0.7, 1, 1.9], ['wheelbarrow', 1.15, 0.7, 1, 1.9]] : [])],
+  mine: t => [['mine', 0, 0, 0, 1.05], ...(t ? [['crate_long_A', 1, 0.6, 0.6, 1.8], ['wheelbarrow', 1.1, -0.5, 2, 1.9]] : [])],
+  farm: t => [['windmill', -0.2, 0.45, 0, 1.15], ['grain', 0.15, -0.72, 0, 0.62], ['sack', 0.9, 0.6, 1, 2.6], ...(t ? [['sack', 1, 0.3, 2, 2.6]] : [])],
+  store: t => [['tavern', 0, 0, 0, 1.12], ['barrel', 0.95, 0.5, 0, 1.9], ['crate_A_big', 0.95, -0.45, 0.4, 1.9], ...(t ? [['crate_A_big', 0.6, -0.95, 0.9, 2.1], ['barrel', 0.7, 0.95, 0, 1.9]] : [])],
+  barracks: t => [['barracks', 0, 0, 0, 1], ['weaponrack', 1.15, 0.55, 0, 2.1], ['target', 1.2, -0.6, 0.3, 2], ...(t ? [['weaponrack', 1.15, 0.1, 0, 2.1]] : [])],
+  hall: t => [['church', 0, 0, 0, 1.3], ...(t ? [['flag_blue', 0.9, 0.7, 0, 2.6], ['flag_blue', 0.9, -0.7, 0, 2.6]] : [])],
+  tower: t => [[t ? 'tower_catapult' : 'tower_A', 0, 0, 0, t ? 1.25 : 1.05], ['bucket_arrows' in INDEX ? 'bucket_arrows' : 'barrel', 0.8, 0.5, 0, 1.9]],
+};
+export function makeFort(v, o) { // o: keep, b, plots, busy, style, seed
+  const st = o.style, col = Number('0x' + st.roof), K = kit(col, st.sign), r = rng(o.seed + 11), ST = STONE[st.stone], pick = a => a[Math.floor(r() * a.length)], fk = Number(st.fire), y0 = v.y, gate = Math.atan2(HUB.z - v.z, HUB.x - v.x), R = radius(o.keep), T = o.keep < 4 ? 0 : o.keep < 7 ? 1 : 2, { put, add, fires, flags, smoke } = K, spots = {}, front = Math.PI / 2 - gate;
+  const at = (a, d) => { const x = v.x + Math.cos(a) * d, z = v.z + Math.sin(a) * d; return [x, height(x, z), z]; };
+  if (T) { // камень
+    const N = Math.round(R * 6.9), W = T === 2 ? 1.85 : 1.4, len = 2 * Math.PI * R / N * 1.06, gap = 1.0 / R;
+    for (let k = 0; k < N; k++) { const f = (k + 0.5) / N * 6.283, a = gate + f; if (f < gap || f > 6.283 - gap) continue; const [x, y, z] = at(a, R), t = -a + Math.PI / 2; put(B(len, W + 1.2, 0.42), pick(ST), x, y + (W - 1.2) / 2, z, t); put(B(len, 0.12, 0.56), ST[3], x, y + W - 0.14, z, t); for (const q of [-0.27, 0.27]) put(B(len * 0.3, 0.3, 0.16), pick(ST), x + Math.cos(a) * 0.16 - Math.sin(a) * q * len, y + W + 0.13, z + Math.sin(a) * 0.16 + Math.cos(a) * q * len, t); }
+    const C = T === 2 ? 10 : 8; for (let k = 0; k < C; k++) { const a = gate + (k + 0.5) / C * 6.283, [x, y, z] = at(a, R), H = W + (T === 2 ? 1.35 : 0.9); put(Cy(0.6, 0.74, H + 1.2, 12), pick(ST), x, y + (H - 1.2) / 2, z); put(Cy(0.75, 0.62, 0.26, 12), ST[3], x, y + H, z); if (k % 2) { put(Cy(0, 0.82, 1.3, 10), col, x, y + H + 0.75, z); put(Cy(0.02, 0.02, 0.5, 5), 0x2b2b2d, x, y + H + 1.55, z); } else { for (let q = 0; q < 7; q++) put(B(0.24, 0.3, 0.16), pick(ST), x + Math.cos(q * 0.9) * 0.62, y + H + 0.26, z + Math.sin(q * 0.9) * 0.62, -q * 0.9 + Math.PI / 2); fires.push([x, y + H + 0.38, z, 1.05, fk]); } if (T === 2 || k % 2) flags.push([x + Math.cos(a) * 0.78, y + H - 0.15, z + Math.sin(a) * 0.78, Math.PI / 2 - a, 0.95, col]); }
+    for (const s of [-1, 1]) { const [x, y, z] = at(gate + s * 1.18 / R, R + 0.05), H = W + 0.85; put(B(0.9, H + 1.2, 1), pick(ST), x, y + (H - 1.2) / 2, z, front); for (const [p, q] of [[-0.32, -0.36], [0.32, -0.36], [-0.32, 0.36], [0.32, 0.36]]) put(B(0.24, 0.3, 0.24), pick(ST), x - Math.sin(gate) * p + Math.cos(gate) * q, y + H + 0.14, z + Math.cos(gate) * p + Math.sin(gate) * q, front); flags.push([x + Math.cos(gate) * 0.55, y + H - 0.15, z + Math.sin(gate) * 0.55, front, 1.2, col]); }
+    const [gx, gy, gz] = at(gate, R); put(B(1.7, 0.5, 0.55), ST[3], gx, gy + W + 0.15, gz, front); for (let k = -2; k < 3; k++) put(B(0.05, W * 0.55, 0.1), 0x3a3c40, gx - Math.sin(gate) * k * 0.22, gy + W * 0.78, gz + Math.cos(gate) * k * 0.22, front);
+  } else { // частокол
+    const N = Math.round(R * 15.5), gap = 0.85 / R; for (let k = 0; k < N; k++) { const f = (k + 0.5) / N * 6.283, a = gate + f; if (f < gap || f > 6.283 - gap) continue; const [x, y, z] = at(a, R + (r() - 0.5) * 0.1), H = 1.05 + o.keep * 0.12 + r() * 0.35; put(Cy(0.14, 0.18, H + 0.8, 6), pick(WD), x, y + (H - 0.8) / 2, z, r() * 3, (r() - 0.5) * 0.1, (r() - 0.5) * 0.1); put(Cy(0, 0.14, 0.34, 6), 0x8d7048, x, y + H + 0.16, z); }
+    for (const s of [-1, 1]) { const [x, y, z] = at(gate + s * 0.95 / R, R); put(Cy(0.18, 0.22, 2.9, 7), WD[1], x, y + 1.2, z); flags.push([x + Math.cos(gate) * 0.2, y + 2.5, z + Math.sin(gate) * 0.2, front, 1.05, col]); } const [x, y, z] = at(gate, R); put(B(2.2, 0.2, 0.22), WD[0], x, y + 2.4, z, front); for (const s of [-1, 1]) put(new THREE.TorusGeometry(0.32, 0.055, 5, 8, 1.8), 0xb8ab8a, x - Math.sin(gate) * s * 0.4, y + 2.55, z + Math.cos(gate) * s * 0.4, front, 0, s > 0 ? 0 : 1.4);
+  }
+  for (const s of [-1, 1]) { const [fx, fy, fz] = at(gate + s * 1.35 / R, R + 1.05); put(Cy(0.17, 0.08, 0.2, 7), 0x232224, fx, fy + 0.62, fz); put(Cy(0.035, 0.05, 0.6, 5), 0x232224, fx, fy + 0.28, fz); fires.push([fx, fy + 0.78, fz, 1.25, fk]); }
+  for (let k = 0; k < 10; k++) { const a = gate + (k < 5 ? -1 : 1) * (2.1 + (k % 5) * 0.55) / R, [x, y, z] = at(a, R + 0.8), g = Cy(0, 0.075, 1.15, 5); g.rotateZ(-0.95); put(g, WD[k % 3], x, y + 0.28, z, -a); }
+  // цитадель
+  { const a = gate + Math.PI, d = 0.9, [x, y, z] = at(a, d); add(['tower_A', 'tower_B', 'castle'][T], x, y0 + (T === 1 ? 0.3 : 0), z, front, [1.45, 1.5, 1.5][T] + (o.keep % 3) * 0.08); if (T === 1) put(Cy(1.35, 1.55, 0.9, 8), ST[1], x, y0, z); if (T === 0) for (const s of [-1, 1]) add('home_A', ...at(a + s * 1.15, 1.9), front, 1.15); spots.keep = [x, y0 + [3.6, 4.6, 6.4][T], z]; if (o.busy === 'keep') add('scaffolding', x, y0, z, front, 1.75); }
+  // участки
+  const ring = R - 2.45; o.plots.forEach((k, i) => { const a = gate + ANG[i], [x, y, z] = at(a, ring), ry = Math.atan2(v.x - x, v.z - z), l = o.b[k], t = l < 4 ? 0 : 1, s = 0.98 + l * 0.034, f = Math.atan2(v.z - z, v.x - x); put(Cy(1.32, 1.42, 0.16, 9), ST[3], x, y + 0.02, z, a); for (const [n, dx, dz, rr, q] of LOOK[k](t)) add(n, x + Math.cos(f) * dx * s - Math.sin(f) * dz * s, y + 0.09, z + Math.sin(f) * dx * s + Math.cos(f) * dz * s, ry + rr, q * s); if (o.busy === k) add('scaffolding', x, y + 0.08, z, ry, 1.35); if (k === 'store' || k === 'mine') smoke.push([x, y + 1.6, z, 0.8]); if (l >= 7) flags.push([x + Math.cos(a) * 0.9, y + 2.7, z + Math.sin(a) * 0.9, ry, 0.8, col]), put(Cy(0.035, 0.045, 2.8, 5), 0x2c2018, x + Math.cos(a) * 0.95, y + 1.4, z + Math.sin(a) * 0.95); spots[k] = [x, y + 2.1, z]; });
+  if (T) for (let i = 0; i < 7; i++) { const [x, y, z] = at(gate + (ANG[i] + (ANG[i + 1] < ANG[i] ? ANG[i + 1] + 6.283 : ANG[i + 1])) / 2, R - 1.15); add(i % 2 ? 'home_A' : 'home_B', x, y, z, Math.atan2(v.x - x, v.z - z), 0.95); if (i % 2) smoke.push([x, y + 1.3, z, 0.55]); }
+  // двор
+  const [yx, yy, yz] = at(gate, 2.6); if (st.yard === 'none') { fires.push([yx, yy + 0.1, yz, 1.6, fk]); for (let k = 0; k < 5; k++) put(Cy(0.05, 0.06, 0.55, 5), WD[1], yx, yy + 0.06, yz, k * 1.25, Math.PI / 2 - 0.3); }
+  if (st.yard === 'sword') { put(new THREE.DodecahedronGeometry(0.6), ST[1], yx, yy + 0.15, yz, 0.4); put(B(0.2, 1.7, 0.07), 0xb4bcc4, yx, yy + 1.25, yz, front, 0, 0.08); put(B(0.75, 0.12, 0.14), 0xa8792c, yx - 0.05, yy + 2.1, yz, front, 0, 0.08); put(Cy(0.06, 0.06, 0.5, 7), 0x3a2417, yx - 0.07, yy + 2.38, yz, 0, 0, 0.08); put(new THREE.SphereGeometry(0.11, 8, 6), 0xa8792c, yx - 0.1, yy + 2.68, yz); }
+  if (st.yard === 'obelisk') { put(Cy(0.62, 0.75, 0.3, 8), ST[3], yx, yy + 0.1, yz); put(Cy(0.2, 0.36, 2.3, 4), ST[1], yx, yy + 1.35, yz, front + 0.785); put(Cy(0, 0.21, 0.4, 4), col, yx, yy + 2.7, yz, front + 0.785); }
+  if (st.yard === 'skull') { put(Cy(0.5, 0.65, 0.5, 8), ST[3], yx, yy + 0.2, yz); const g = skullGeo(9); g.scale(0.62, 0.62, 0.62); put(g, 0xb3a785, yx, yy + 1.05, yz, front); fires.push([yx, yy + 1.1, yz, 0.9, fk || 1]); }
+  for (let k = 0; k < 8; k++) { const [x, y, z] = at(gate + (r() - 0.5) * 1.3, 2.4 + r() * 1.6); if (Math.hypot(x - yx, z - yz) > 0.95) add(pick(['barrel', 'crate_A_big', 'weaponrack', 'crate_long_A', 'sack']), x, y, z, r() * 6, 1.7); }
+  const G = K.done(); G.userData = { gate, R, spots, door: at(gate, R + 1.6) }; return G;
+}

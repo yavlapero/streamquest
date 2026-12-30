@@ -46,6 +46,7 @@
 /* карта на главной: широкая полоса, на телефоне видно середину */
 .land .in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 48px;align-items:end}.land .lgo{min-width:230px}.land .go{width:100%}.land .lgo p{margin-top:8px;color:#d9d3ee;font-weight:700;font-size:15px;min-height:24px}
 .strip{display:block;height:460px;margin-top:28px;overflow:hidden;position:relative;box-shadow:0 -4px 0 #2a2145,0 4px 0 #2a2145;background:#120e20}.strip canvas{position:absolute;left:50%;top:0;width:max(1640px,100%);transform:translateX(-50%);image-rendering:pixelated}
+.isl{background:#1c1512 url(/kingdom-wide.jpg) center/cover}
 @media(max-width:900px){.land .in{grid-template-columns:minmax(0,1fr)}.strip{height:345px}.strip canvas{width:1230px;transform:translateX(-24%);left:0}}
 /* дальше: темнота и свет только на том, что важно */
 .sec{padding:76px 0 8px}
@@ -107,6 +108,11 @@ body .sfoot{max-width:1192px}
   </div>
   <canvas class="crowd" id="crowd" aria-hidden="true"></canvas>
   <canvas id="fall" aria-hidden="true" hidden></canvas>
+</section>
+
+<section class="sec land">
+  <div class="in"><div><h2>Остров на десять домов</h2><p class="sub">Новая большая игра, пока проба. Строй замок, собирай войско и уводи корабль за черепами. Соседи ещё придуманы, время идёт быстрее настоящего.</p></div><div class="lgo"><a class="go" href="/kingdom">На остров</a></div></div>
+  <a class="strip isl" href="/kingdom" tabindex="-1" aria-hidden="true"></a>
 </section>
 
 <section class="sec land">

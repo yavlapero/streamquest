@@ -327,7 +327,7 @@ async function shop(req, res, url) {
 }
 
 // ---------- страницы ----------
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml' };
 // файлы читаем один раз: держим и сжатую копию, и метку версии, чтобы браузер не качал заново то, что у него уже есть
 const files = new Map();
 const addFile = (f, src, body = Buffer.from(src)) => files.set(f, { body, gz: /\.(js|css|html|svg|txt)$/.test(f) ? zlib.gzipSync(body, { level: 9 }) : null, tag: '"' + crypto.createHash('sha1').update(body).digest('base64url').slice(0, 16) + '"' });
@@ -346,7 +346,7 @@ function sendFile(req, res, f, type) {
   const gz = x.gz && /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
   send(res, 200, gz ? x.gz : x.body, type, { 'Cache-Control': f.endsWith('.woff2') ? 'public, max-age=31536000, immutable' : 'no-cache', ETag: x.tag, Vary: 'Accept-Encoding', ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
 }
-const ROUTES = [[/^\/$/, 'index.html'], [/^\/me$/, 'me.html'], [/^\/bag$/, 'bag.html'], [/^\/map$/, 'map.html'], [/^\/swap$/, 'swap.html'], [/^\/top$/, 'top.html'], [/^\/studio$/, 'studio.html'], [/^\/mod$/, 'mod.html'], [/^\/help$/, 'help.html'], [/^\/rules$/, 'rules.html'], [/^\/privacy$/, 'privacy.html'], [/^\/contact$/, 'contact.html'], [/^\/clans$/, 'clan.html'], [/^\/clan\/[A-Za-z0-9]{2,4}$/, 'clan.html'], [/^\/u\/[a-z0-9_]{1,25}$/, 'u.html'],
+const ROUTES = [[/^\/$/, 'index.html'], [/^\/me$/, 'me.html'], [/^\/bag$/, 'bag.html'], [/^\/map$/, 'map.html'], [/^\/swap$/, 'swap.html'], [/^\/kingdom$/, 'kingdom.html'], [/^\/top$/, 'top.html'], [/^\/studio$/, 'studio.html'], [/^\/mod$/, 'mod.html'], [/^\/help$/, 'help.html'], [/^\/rules$/, 'rules.html'], [/^\/privacy$/, 'privacy.html'], [/^\/contact$/, 'contact.html'], [/^\/clans$/, 'clan.html'], [/^\/clan\/[A-Za-z0-9]{2,4}$/, 'clan.html'], [/^\/u\/[a-z0-9_]{1,25}$/, 'u.html'],
   [/^\/h\/[A-Z0-9]{5}$/, 'host.html'], [/^\/p\/[A-Z0-9]{5}$/, 'play.html'], [/^\/o\/[A-Z0-9]{5}$/, 'overlay.html'],
   [/^\/c\/[a-z0-9_]{1,25}$/, 'play.html'], [/^\/c\/[a-z0-9_]{1,25}\/obs$/, 'overlay.html']];
 
@@ -403,7 +403,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (p === '/faq') { res.writeHead(302, { Location: '/help' }); return res.end(); }
   if (p === '/robots.txt') return send(res, 200, `User-agent: *\nDisallow: /api/\nDisallow: /auth/\nDisallow: /h/\nDisallow: /o/\nDisallow: /mod\nSitemap: ${origin(req)}/sitemap.xml\n`, TYPES['.txt']);
-  if (p === '/sitemap.xml') return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/top', '/clans', '/help', '/rules', '/privacy', '/contact'].map(x => `<url><loc>${origin(req)}${x}</loc></url>`).join('')}</urlset>`, TYPES['.xml']);
+  if (p === '/sitemap.xml') return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', '/kingdom', '/top', '/clans', '/help', '/rules', '/privacy', '/contact'].map(x => `<url><loc>${origin(req)}${x}</loc></url>`).join('')}</urlset>`, TYPES['.xml']);
   if (p === '/.well-known/security.txt') return send(res, 200, `Contact: ${origin(req)}/contact?topic=question\nExpires: ${new Date(Date.now() + 180 * 864e5).toISOString()}\nPreferred-Languages: ru, en, es\n`, TYPES['.txt']);
   const ch = p.match(/^\/c\/([a-z0-9_]{1,25})$/);
   if (ch && needStore) return chanPage(req, res, ch[1]).catch(() => sendFile(req, res, 'play.html', TYPES['.html']));

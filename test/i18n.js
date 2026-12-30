@@ -10,7 +10,7 @@ const js = (src, f) => { const t = parse(src, { ecmaVersion: 'latest', sourceTyp
   const htmlish = s => { if (/<[a-z]/i.test(s)) { for (const p of s.split(/<[^>]*>/)) add(p, f); for (const m of s.matchAll(/(?:placeholder|aria-label|title|alt)="([^"]*)"/g)) add(m[1], f); } else add(s, f); };
   simple(t, { Literal(n) { if (typeof n.value === 'string') htmlish(n.value); }, TemplateLiteral(n) { htmlish(n.quasis.map(q => q.value.cooked).join('{}')); } }); };
 for (const f of fs.readdirSync(D + 'public')) {
-  if (f === 'sea3d.js' || f.startsWith('i18n')) continue;
+  if (f === 'sea3d.js' || f.startsWith('kingdom') /* проба острова пока только на русском */ || f.startsWith('i18n')) continue;
   const s = fs.readFileSync(D + 'public/' + f, 'utf8');
   if (f.endsWith('.js')) js(s, f);
   if (f.endsWith('.html')) { for (const m of s.matchAll(/<script>([\s\S]*?)<\/script>/g)) js(m[1], f);
